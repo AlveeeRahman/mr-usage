@@ -12,4 +12,7 @@ ignore = [
   "RUSTSEC-2026-0370", # zvariant unmaintained
   "RUSTSEC-2026-0371", # zbus_names unmaintained
   "RUSTSEC-2026-0372", # zvariant_derive unmaintained
+  # chrono is in Cargo.lock only as an optional dependency of serde_with (via tauri-utils);
+  # `cargo tree -i chrono --target all` finds no path, so it is never compiled. No patched version.
+  "RUSTSEC-2026-0543", # chrono unmaintained
 ]
