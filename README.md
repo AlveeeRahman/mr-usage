@@ -1,3 +1,5 @@
+**[mr-usage on BuildForPeople](https://buildforpeople.dev/p/mr-usage)** is the main page for this project: what it does, who it is for and how to get it.
+
 <p align="center">
   <a href="https://alveeerahman.github.io/mr-usage/"><img src="docs/assets/icon.png" alt="Mr. Usage" width="128" height="128"></a>
 </p>
