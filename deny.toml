@@ -31,6 +31,7 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant via secret-service 5 / zbus 5; no release on zbus 6 yet" },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names via secret-service 5 / zbus 5; no release on zbus 6 yet" },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive via secret-service 5 / zbus 5; no release on zbus 6 yet" },
+  { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained; no patched version exists" },
 ]
 
 [licenses]
