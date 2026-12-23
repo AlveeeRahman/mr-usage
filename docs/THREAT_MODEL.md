@@ -60,6 +60,7 @@ A key can do what its vendor lets it do, whatever this app uses it for, so the a
 | SendGrid | Custom Access, `user.credits.read` only |
 | Soniox | Usage and limits only |
 | Vast.ai | `user_read` only |
+| Venice AI | Inference Only |
 
 What the app does about it:
 

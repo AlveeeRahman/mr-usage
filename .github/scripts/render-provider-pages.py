@@ -313,7 +313,7 @@ PROVIDERS = [
         endpoint='`POST https://api.runpod.io/graphql`', auth='',
         docs='https://graphql-spec.runpod.io/',
         cost="RunPod's pages state no price for reading the account; the query starts no pod.",
-        note='Make a separate Read Only or Restricted key just for Mr. Usage. RunPod does not say whether those open this call, and it is untested with a real key. A key set to All can create and delete pods and spend your balance. Shows the prepaid balance and the current hourly burn. RunPod says this GraphQL API retires in early 2027.',
+        note='Make a separate Read Only key just for Mr. Usage. If the card says the key was rejected, make a Restricted one. A key set to All can create and delete pods and spend your balance. Shows the prepaid balance and the current hourly burn. RunPod says this GraphQL API retires in early 2027.',
     ),
     dict(
         id='vast', name='Vast.ai',
@@ -443,7 +443,7 @@ PROVIDERS = [
         endpoint='GET https://api.you.com/v1/billing/account_balance', auth='X-API-Key: <key>',
         docs='https://you.com/docs/api-reference/billing/get-account-balance',
         cost="You.com's page states no price for this call. It is an account lookup, not a search.",
-        note='A key without the billing scope cannot read the balance, and the card says so.',
+        note='Make a separate key just for Mr. Usage and set a spending cap on it at You.com. A key without the billing scope cannot read the balance, and the card says so.',
     ),
     dict(
         id='venice', name='Venice AI',
@@ -452,8 +452,8 @@ PROVIDERS = [
         card='Main number: dollars left, which is your US dollar balance plus any bundled plan credits. Details: the bundled credits, your DIEM balance and when it renews, when the key expires, and any amount owed. An account with DIEM and no dollars shows DIEM as the main number.',
         endpoint='GET https://api.venice.ai/api/v1/api_keys/rate_limits', auth='Authorization: Bearer <key>',
         docs='https://docs.venice.ai/api-reference/endpoint/api_keys/rate_limits',
-        cost="Venice's page states no price for this call. It reads the key's limits and balances and runs no model.",
-        note="Works with an ordinary inference key. If you limited the key to certain IP addresses, this computer's address has to be among them.",
+        cost="Venice documents this call as free. It reads the key's limits and balances and runs no model.",
+        note="Make an Inference Only key just for Mr. Usage. An Admin key can also make and delete your other keys. If you limited the key to certain IP addresses, this computer's address has to be among them.",
     ),
     dict(
         id='openuncensored', name='OpenUncensored',
@@ -483,7 +483,7 @@ PROVIDERS = [
         endpoint='GET https://api.poe.com/usage/current_balance', auth='Authorization: Bearer <key>',
         docs='https://creator.poe.com/api-reference/getCurrentBalance',
         cost="Poe's page states no price for this call. It reads the balance and runs no model.",
-        note='',
+        note='Poe describes no limited key. Any key can also spend your points and, until January 10, 2027, change or delete API bots you made, so make a separate one just for Mr. Usage.',
     ),
     dict(
         id='nanogpt', name='NanoGPT',
