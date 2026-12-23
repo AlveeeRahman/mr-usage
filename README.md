@@ -16,7 +16,7 @@
 
 **Documentation**: [alveeerahman.github.io/mr-usage](https://alveeerahman.github.io/mr-usage/)
 
-**mr-usage** is one window that shows how much of each paid API you have left: 59 providers
+**mr-usage** is one window that shows how much of each paid API you have left: 58 providers
 across search and scraping, research and data, LLM inference, speech and media, email,
 compute, quantum and SEO, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod,
 Azure Quantum and Ahrefs. Every card reads the vendor's own documented usage endpoint with
@@ -34,6 +34,19 @@ of each vendor you gave it a key for, and to GitHub when you press Check for upd
 </picture>
 
 The window on Linux, with example readings.
+
+## What you see
+
+<table>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/cards-dark.png"><img src="docs/assets/cards-light.png" width="400" alt="Two cards. ElevenLabs is nearly out. SerpApi is low and open, with a line of today's readings"></picture><br><b>Your cards.</b> The big number is what you have left, or what you have spent where the provider reports only that. Open a card for a line of today's readings.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/all-apis-dark.png"><img src="docs/assets/all-apis-light.png" width="400" alt="The All APIs page, with a button for each category and a row for each provider that has a key"></picture><br><b>All APIs.</b> Everything you have a key for, then the rest. Pick a category or search by name.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/add-key-dark.png"><img src="docs/assets/add-key-light.png" width="400" alt="The add screen for ElevenLabs, with a note on which key to make above the key field and the address the key is sent to below it"></picture><br><b>Adding a key.</b> Before you paste, you see which kind of key to make and the only address it is sent to.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-dark.png"><img src="docs/assets/tour-light.png" width="400" alt="Step 2 of the tour, Make a safe key: only for Mr. Usage, read-only, with a spending cap"></picture><br><b>The tour.</b> It opens the first time you start the app. This step shows how to make a safe key.</td>
+</tr>
+</table>
 
 ## Install
 
@@ -183,7 +196,6 @@ Every card has the same layout. The big figure is the main number: what you have
 | Provider | What the card shows |
 | --- | --- |
 | Azure Quantum | Main number: free job hours left in the workspace's largest hours quota, shown as hours and minutes, out of that quota. Details: which quota is being counted, hours on hold for queued jobs, when the month resets, and every other quota row (for example FPGA hours or concurrent jobs) as used against its limit. The card needs your workspace address as a setting. |
-| IBM Quantum | No reading yet. The card explains that IBM Quantum needs a token exchange with a second host, which the app does not do. |
 
 **SEO and marketing**
 
