@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#121214">
 <title>Mr. Usage: a desktop API credit monitor</title>
-<meta name="description" content="A desktop API credit monitor: see what you have left at 57 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
+<meta name="description" content="A desktop API credit monitor: see what you have left at 62 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
 <link rel="canonical" href="https://alveeerahman.github.io/mr-usage/">
 <link rel="icon" type="image/png" sizes="1024x1024" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mr. Usage">
 <meta property="og:title" content="Mr. Usage: a desktop API credit monitor">
-<meta property="og:description" content="A desktop API credit monitor: see what you have left at 57 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
+<meta property="og:description" content="A desktop API credit monitor: see what you have left at 62 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
 <meta property="og:url" content="https://alveeerahman.github.io/mr-usage/">
 <meta property="og:image" content="https://alveeerahman.github.io/mr-usage/assets/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -25,7 +25,7 @@
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "name": "Mr. Usage",
-  "description": "A desktop API credit monitor: see what you have left at 57 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.",
+  "description": "A desktop API credit monitor: see what you have left at 62 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.",
   "url": "https://alveeerahman.github.io/mr-usage/",
   "codeRepository": "https://github.com/AlveeeRahman/mr-usage",
   "programmingLanguage": ["Rust", "TypeScript"],
@@ -178,7 +178,7 @@
 
   <header class="hero">
     <h1>What you have left on each paid API</h1>
-    <p class="tag">One window for what you have left at 57 paid APIs: search and scraping, research and data, LLM inference, speech and media, compute, quantum and SEO. How much is left, when each plan renews, what you have spent. Keys go into your operating system's credential store and never come back to the window.</p>
+    <p class="tag">One window for what you have left at 62 paid APIs: search and scraping, research and data, LLM inference, speech and media, email, compute, quantum and SEO. How much is left, when each plan renews, what you have spent. Keys go into your operating system's credential store and never come back to the window.</p>
     <div class="ctas">
       <a class="cta primary" href="#install">Install</a>
       <a class="cta" href="https://github.com/AlveeeRahman/mr-usage/releases/latest">Latest release</a>
@@ -197,8 +197,8 @@
       <div class="card"><h3>Keys stay in the system store</h3><p>Keychain on macOS, Credential Manager on Windows, the Secret Service on Linux. The app reads a key at poll time, wraps it in a zeroizing type, and drops it.</p></div>
       <div class="card"><h3>Nothing on disk but your settings</h3><p>Usage numbers and today's history live in memory. They are wiped at midnight, when you press Wipe history now, and when the app quits.</p></div>
       <div class="card"><h3>Low and Nearly out, in words</h3><p>A yellow Low badge under 20% left and a red Nearly out badge under 5%, with the word next to the colour, so the state never depends on colour alone.</p></div>
-      <div class="card"><h3>No account, no server, no analytics</h3><p>The only network traffic is the usage call to each vendor you added a key for, over TLS 1.2 or newer, to a fixed host list.</p></div>
-      <div class="card"><h3>Checked on every push</h3><p>371 tests on three operating systems, a real keystore round trip with a core-dump leak scan, an end-to-end run through WebDriver, and installer smoke tests for every package.</p></div>
+      <div class="card"><h3>No account, no server, no analytics</h3><p>The only network traffic is the usage call to each vendor you added a key for, over TLS 1.2 or newer, to a fixed list of calls.</p></div>
+      <div class="card"><h3>Checked on every push</h3><p>408 tests on three operating systems, a real keystore round trip with a core-dump leak scan, an end-to-end run through WebDriver, and installer smoke tests for every package.</p></div>
     </div>
   </section>
 
@@ -263,6 +263,14 @@
     <tr><td><a href="providers/fishaudio.html">Fish Audio</a></td><td>Main number: API credit left in dollars. Details: package credit, reserved credit, and any amount owed.</td></tr>
     <tr><td><a href="providers/soniox.html">Soniox</a></td><td>Main number: what the key&#x27;s project has spent this month, in dollars. Details: how many requests it made.</td></tr>
     <tr><td><a href="providers/gradium.html">Gradium</a></td><td>Main number: credits left in this billing period, out of the credits allocated for it. Details: when the credits roll over.</td></tr>
+    <tr><td><a href="providers/deepl.html">DeepL</a></td><td>Main number: characters left, out of the plan&#x27;s limit. With no limit set, the card shows the characters used this period instead. Details: when the period ends, the key&#x27;s own limit when it has one, and speech minutes used.</td></tr>
+    </table>
+    <h3>Email</h3>
+    <table>
+    <tr><th>Provider</th><th>What the card shows</th></tr>
+    <tr><td><a href="providers/resend.html">Resend</a></td><td>Main number: emails left on whichever limit runs out first, today&#x27;s or this month&#x27;s, out of that limit. Details: both limits, and when the one shown resets.</td></tr>
+    <tr><td><a href="providers/sendgrid.html">SendGrid</a></td><td>Main number: email credits left, out of the credits on the account. Details: when they reset, and how far over the limit the account is.</td></tr>
+    <tr><td><a href="providers/brevo.html">Brevo</a></td><td>Main number: email credits left. Brevo reports no total, so there is no meter. Details: SMS credits, and each email plan when there is more than one.</td></tr>
     </table>
     <h3>Compute</h3>
     <table>
@@ -290,6 +298,7 @@
     <tr><td><a href="providers/majestic.html">Majestic</a></td><td>Main number: retrieval units left, the units spent whenever backlinks are returned. The renewal date is the earliest subscription expiry. Details: analysis units, index item units, detailed reports left, how many subscriptions the account has, and whether one is active.</td></tr>
     <tr><td><a href="providers/keywordseverywhere.html">Keywords Everywhere</a></td><td>Main number: prepaid credits left. Credits do not reset, so there is no limit and no renewal date.</td></tr>
     <tr><td><a href="providers/openseo.html">OpenSEO</a></td><td>Main number: credits left, plan and purchased together. Details: what they are worth in dollars.</td></tr>
+    <tr><td><a href="providers/similarweb.html">Similarweb</a></td><td>Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details.</td></tr>
     </table>
   </section>
 

@@ -709,6 +709,77 @@ Not yet verified: Whether the call is free. Keys of projects in Soniox's regiona
 
 Not yet verified: Error statuses and bodies. Whether the call is free.
 
+## DeepL
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET /v2/usage`, `Authorization: DeepL-Auth-Key <key>`; `api.deepl.com` for Pro and `api-free.deepl.com` for Free | Verified 2026-12-23 | https://developers.deepl.com/api-reference/usage-and-quota/check-usage-and-limits |
+| Free keys end in `:fx` | Verified 2026-12-23 | https://developers.deepl.com/docs/getting-started/auth |
+| 200 body `{character_count, character_limit}`; Pro adds `api_key_character_count`, `api_key_character_limit`, speech minutes, `start_time` and `end_time`. 1000000000000 means no limit is set | Verified 2026-12-23 | the endpoint's page |
+| `GET /v2/usage` is the only call the scope `usage:read` allows | Verified 2026-12-23 | https://developers.deepl.com/docs/admin/permission-scopes |
+| Permissions are offered on the API Pro, Developer, Growth and Enterprise plans. Free is not named | Verified 2026-12-23 | https://developers.deepl.com/docs/admin/api-key-permissions |
+| 403 for a wrong key and for a missing scope, with "Missing required scope(s): ..." in `message`; 429 and 529 too many requests; 456 quota used up | Verified 2026-12-23 | the endpoint's page and the permissions page |
+| Cost of the call | Not stated | the endpoint's page |
+| Fixtures `deepl_200_free.json`, `deepl_200_pro.json`, `deepl_403_scope.json` | Values of the page's examples; the 403 is the documented message form with this scope in it | the endpoint's page and the permissions page |
+
+Not yet verified: Whether a Free account can limit a key. Whether the call is free.
+
+## Resend
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.resend.com/usage`, `Authorization: Bearer <key>` | Verified 2026-12-23 | https://resend.com/docs/api-reference/usage/retrieve-usage |
+| Keys start with `re_` | Verified 2026-12-23 | same page (the example request) |
+| It needs a Full access key | Verified 2026-12-23 | https://resend.com/changelog/account-usage-api ("Call GET /usage with a full access API key.") |
+| There are two kinds of key. Full access can create, read, update and delete anything in the account and send mail. Sending access can only send, and gets 401 `restricted_api_key` elsewhere. Nothing narrower can read usage, OAuth scopes included | Verified 2026-12-23 | https://resend.com/docs/dashboard/api-keys/permissions |
+| `emails.daily` and `emails.monthly` are `{used, limit, sent, received, resets_at}`. The daily limit is null on a paid sending plan, the monthly limit is always a number | Verified 2026-12-23 | the endpoint's page |
+| Errors `{statusCode, name, message}`: 400 or 401 "API key is invalid", 403 suspended, not active or missing a scope, 429 | Verified 2026-12-23 | https://resend.com/docs/api-reference/errors |
+| Cost of the call | Not stated | the endpoint's page |
+| Fixtures `resend_200.json`, `resend_401_restricted.json` | Values of the page's example; the 401 is built from the errors page | the endpoint's page and the errors page |
+
+Not yet verified: Whether the call is free, and whether it has its own rate limit.
+
+## SendGrid
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.sendgrid.com/v3/user/credits`, `Authorization: Bearer <key>`; EU regional subusers use `api.eu.sendgrid.com` | Verified 2026-12-23 | https://www.twilio.com/docs/sendgrid/api-reference/users-api/retrieve-your-credit-balance |
+| 200 body `{remain, total, overage, used, last_reset, next_reset, reset_frequency}` | Verified 2026-12-23 | same page |
+| The scope is `user.credits.read` | Verified 2026-12-23 | https://www.twilio.com/docs/sendgrid/api-reference/api-key-permissions |
+| A Custom Access key gets only the endpoints and levels picked for it; a key made without scopes has Full Access | Verified 2026-12-23 | https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys, https://www.twilio.com/docs/sendgrid/api-reference/api-keys/create-api-keys |
+| Errors `{errors: [{field, message}]}`: 401 for a wrong key, an address that is not allowed, a disabled account or "Maximum credits exceeded"; 403 "Access Forbidden" for a missing scope; 429 | Verified 2026-12-23 | https://support.sendgrid.com/hc/en-us/articles/18322114821403, https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/errors |
+| Cost of the call | Not stated | the endpoint's page |
+| Fixtures `sendgrid_200.json`, `sendgrid_403.json` | Values of the page's example; the 403 is built from the two error pages | as above |
+
+Not yet verified: That `user.credits.read` alone opens this endpoint, since no page says so in words. What SendGrid's own key form calls that permission. Whether the call is free.
+
+## Brevo
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.brevo.com/v3/account`, header `api-key` | Verified 2026-12-23 | https://developers.brevo.com/reference/get-account |
+| `plan: [{type, credits, creditsType, startDate, endDate}]`, `type` one of `payAsYouGo`, `free`, `subscription`, `sms`; `credits` is what is left. The same reply carries the owner's name, email, company, address, relay login and a marketing automation key | Verified 2026-12-23 | same page |
+| A Restricted key reaches only the resources picked for it (None, Read, Read/write or All); a Full key reaches everything; keys made before permissions existed are Full | Verified 2026-12-23 | https://help.brevo.com/hc/en-us/articles/209467485 |
+| Errors `{code, message}`: 401 wrong or missing key, 403 missing permission, 402, 429 | Verified 2026-12-23 | https://developers.brevo.com/docs/how-it-works |
+| An account can refuse unknown IP addresses. The page gives no status or text for that | Verified 2026-12-23 | https://developers.brevo.com/docs/ip-security |
+| Cost of the call | Not stated | the endpoint's page |
+| Fixture `brevo_200.json` | The page's plan example; every other value is made up | the endpoint's page |
+
+Not yet verified: What Brevo's key form calls the permission for this call. Whether the call is free.
+
+## Similarweb
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.similarweb.com/capabilities?api_key=<key>`; the page documents no header | Verified 2026-12-23 | https://developers.similarweb.com/docs/check-capabilities |
+| `remaining_hits`: "Remaining data credits at the account level." The rest lists countries and dates | Verified 2026-12-23 | same page |
+| The call costs no data credits | Verified 2026-12-23 | same page |
+| 403 is "Invalid API key / No Credits", 429 too many requests. No body is published | Verified 2026-12-23 | https://developers.similarweb.com/docs/error-codes-rest |
+| Any key works for every API, and no permissions are described. An admin can cap a user's credits | Verified 2026-12-23 | https://support.similarweb.com/hc/en-us/articles/22469174026397 |
+| Fixture `similarweb_200.json` | The page's shortened example, closed off with one country | the endpoint's page |
+
+Not yet verified: How large the full reply is. Which plans include the API.
+
 ## Install scripts
 
 | Fact | State | Source |

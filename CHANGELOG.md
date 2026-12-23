@@ -6,11 +6,13 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Added
 
-- Fourteen more providers, fifty-seven in all.
+- Nineteen more providers, sixty-two in all.
   - LLM inference: Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
-  - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox and Gradium.
+  - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox, Gradium and DeepL.
+  - Email, a new group: Resend, SendGrid and Brevo.
   - Search and scraping: You.com.
-  - SEO and marketing: OpenSEO.
+  - SEO and marketing: OpenSEO and Similarweb.
+- The add form shows what to know about a provider before you paste a key, such as which kind of key to make.
 - Signed downloads. The checksum list of every release is signed, and each installer carries a build attestation. SECURITY.md shows how to verify a download.
 
 ### Removed
@@ -24,6 +26,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Security
 
+- The app now has one list of the calls it can make: method, host and path for each provider. Anything else is refused before it is sent, so a key that can also send mail is never used for that by the app.
 - vite, serde and serde_json are updated past published advisories and a withdrawn release.
 
 ## [1.0.0] - 2026-10-17

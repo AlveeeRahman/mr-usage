@@ -595,6 +595,56 @@ PROVIDERS = [
         cost="Gradium's page states no price for this call. It reads the balance and makes no speech.",
         note='',
     ),
+    dict(
+        id='deepl', name='DeepL',
+        head='Check how many DeepL characters you have left',
+        lead="Mr. Usage reads DeepL's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: characters left, out of the plan's limit. With no limit set, the card shows the characters used this period instead. Details: when the period ends, the key's own limit when it has one, and speech minutes used.",
+        card="Main number: characters left, out of the plan's limit. With no limit set, the card shows the characters used this period instead. Details: when the period ends, the key's own limit when it has one, and speech minutes used.",
+        endpoint='GET https://api.deepl.com/v2/usage, or https://api-free.deepl.com/v2/usage for a Free key', auth='Authorization: DeepL-Auth-Key <key> header.',
+        docs='https://developers.deepl.com/api-reference/usage-and-quota/check-usage-and-limits',
+        cost="DeepL's page states no price for this call.",
+        note='Make a separate key just for Mr. Usage with only the usage:read permission. DeepL offers that on its Pro, Developer, Growth and Enterprise API plans. A key without that limit can also translate, which uses up your characters.',
+    ),
+    dict(
+        id='resend', name='Resend',
+        head='Check how many Resend emails you have left',
+        lead="Mr. Usage reads Resend's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets.",
+        card="Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets.",
+        endpoint='GET https://api.resend.com/usage', auth='Authorization: Bearer <key> header.',
+        docs='https://resend.com/docs/api-reference/usage/retrieve-usage',
+        cost="Resend's page states no price for this call.",
+        note='Resend shows usage only to a Full access key. That key can also send mail and change or delete anything in your Resend account. Make a separate one just for Mr. Usage, so you can delete it without touching the key your website sends with. The app itself can make only the one call below with it.',
+    ),
+    dict(
+        id='sendgrid', name='SendGrid',
+        head='Check how many SendGrid credits you have left',
+        lead="Mr. Usage reads SendGrid's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: email credits left, out of the credits on the account. Details: when they reset, and how far over the limit the account is.",
+        card='Main number: email credits left, out of the credits on the account. Details: when they reset, and how far over the limit the account is.',
+        endpoint='GET https://api.sendgrid.com/v3/user/credits', auth='Authorization: Bearer <key> header.',
+        docs='https://www.twilio.com/docs/sendgrid/api-reference/users-api/retrieve-your-credit-balance',
+        cost="SendGrid's page states no price for this call.",
+        note='Make a separate key just for Mr. Usage. In SendGrid pick Custom Access and allow only reading your credits (scope user.credits.read). That key cannot send mail. The keys of EU regional subusers use another address and are not supported.',
+    ),
+    dict(
+        id='brevo', name='Brevo',
+        head='Check how many Brevo credits you have left',
+        lead="Mr. Usage reads Brevo's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: email credits left. Brevo reports no total, so there is no meter. Details: SMS credits, and each email plan when there is more than one.",
+        card='Main number: email credits left. Brevo reports no total, so there is no meter. Details: SMS credits, and each email plan when there is more than one.',
+        endpoint='GET https://api.brevo.com/v3/account', auth='api-key header.',
+        docs='https://developers.brevo.com/reference/get-account',
+        cost="Brevo's page states no price for this call.",
+        note="Make a separate key just for Mr. Usage. In Brevo pick Restricted permissions and allow only Read access to your account details. The reply also holds the owner's name, email and address. The app never reads those fields, and a test fails the build if a struct ever names them.",
+    ),
+    dict(
+        id='similarweb', name='Similarweb',
+        head='Check how many Similarweb data credits you have left',
+        lead="Mr. Usage reads Similarweb's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details.",
+        card='Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details.',
+        endpoint='GET https://api.similarweb.com/capabilities?api_key=<key>', auth='api_key query parameter, the only way the page documents.',
+        docs='https://developers.similarweb.com/docs/check-capabilities',
+        cost='Similarweb says that querying this endpoint costs no data credits.',
+        note='Similarweb has no key that can only read this, so the key can also pull reports, which uses credits. Make a separate one just for Mr. Usage. An admin can also cap the credits of the user who owns it.',
+    ),
 ]
 # fmt: on
 
@@ -722,7 +772,7 @@ def page(p: dict) -> str:
     <tr><th>Call</th><td><code>{esc(p['endpoint'])}</code></td></tr>
     <tr><th>Authentication</th><td>{esc(p['auth'])}</td></tr>
     <tr><th>Verified against</th><td><a href="{esc(p['docs'])}" rel="noopener">{esc(p['docs'])}</a></td></tr>
-    <tr><th>Anything else contacted</th><td>Nothing. The host is on a per-provider allowlist checked before every request, redirects are off, and the connection is TLS 1.2 or newer.</td></tr>
+    <tr><th>Anything else contacted</th><td>Nothing. The method, host and path are on a per-provider list checked before every request, redirects are off, and the connection is TLS 1.2 or newer.</td></tr>
   </table>
   <p>The app shows you this exact address before you save a key, and <a href="{REPO}/blob/main/docs/SOURCES.md">docs/SOURCES.md</a> records where each fact came from and when it was read.</p>
 

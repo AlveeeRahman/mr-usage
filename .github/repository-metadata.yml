@@ -19,10 +19,10 @@ sitemap_url: https://alveeerahman.github.io/mr-usage/sitemap.xml
 primary_keyword: "desktop API credit monitor"
 
 title: "Mr. Usage: a desktop API credit monitor"
-description: "A desktop API credit monitor: see what you have left at 57 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain."
+description: "A desktop API credit monitor: see what you have left at 62 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain."
 
 # GitHub's About box takes at most 350 characters; this is the same text, shortened.
-about: "Desktop API credit monitor: see what you have left at 57 paid APIs (Firecrawl, SerpApi, OpenRouter, DeepSeek, ElevenLabs, RunPod, Ahrefs and more). Keys stay in your OS keychain. Rust, Tauri 2."
+about: "Desktop API credit monitor: see what you have left at 62 paid APIs (Firecrawl, SerpApi, OpenRouter, DeepSeek, ElevenLabs, RunPod, Ahrefs and more). Keys stay in your OS keychain. Rust, Tauri 2."
 
 version: "0.1.0"
 license_spdx: MIT OR Apache-2.0
@@ -33,7 +33,7 @@ author:
   url: https://github.com/AlveeeRahman
 
 # Facts that the README, the Pages <head> and the release notes repeat.
-providers: [Firecrawl, SerpApi, Elicit, Context7, Tavily, OpenRouter, Apify, Hunter, Runway, Brave Search, SearchApi.io, ScrapingBee, Bright Data, Linkup, Crawlbase, DeepSeek, Moonshot (Kimi), Vercel AI Gateway, Novita AI, fal.ai, SiliconFlow, ElevenLabs, Deepgram, D-ID, HeyGen, Stability AI, Black Forest Labs, Luma, Recraft, RunPod, Vast.ai, DigitalOcean, Azure Quantum, IBM Quantum, Ahrefs, Moz, Semrush, SE Ranking, Serpstat, Mangools, DataForSEO, Majestic, Keywords Everywhere, You.com, Venice AI, OpenUncensored, Ollama, Poe, NanoGPT, Higgsfield, Kling AI, WaveSpeedAI, Meshy, OpenSEO, Fish Audio, Soniox, Gradium]
+providers: [Firecrawl, SerpApi, Elicit, Context7, Tavily, OpenRouter, Apify, Hunter, Runway, Brave Search, SearchApi.io, ScrapingBee, Bright Data, Linkup, Crawlbase, DeepSeek, Moonshot (Kimi), Vercel AI Gateway, Novita AI, fal.ai, SiliconFlow, ElevenLabs, Deepgram, D-ID, HeyGen, Stability AI, Black Forest Labs, Luma, Recraft, RunPod, Vast.ai, DigitalOcean, Azure Quantum, IBM Quantum, Ahrefs, Moz, Semrush, SE Ranking, Serpstat, Mangools, DataForSEO, Majestic, Keywords Everywhere, You.com, Venice AI, OpenUncensored, Ollama, Poe, NanoGPT, Higgsfield, Kling AI, WaveSpeedAI, Meshy, OpenSEO, Fish Audio, Soniox, Gradium, DeepL, Resend, SendGrid, Brevo, Similarweb]
 tauri: "2.12.4"
 key_storage: macOS Keychain, Windows Credential Manager, Linux Secret Service (service name "mr-usage")
 history: in memory only, wiped at local midnight and on exit
@@ -212,6 +212,21 @@ network_surfaces:
   - component: crates/core/src/providers/gradium.rs
     hosts: [api.gradium.ai]
     purpose: "Gradium: the documented balance call https://api.gradium.ai/api/usages/credits, with the user's own key."
+  - component: crates/core/src/providers/deepl.rs
+    hosts: [api.deepl.com, api-free.deepl.com]
+    purpose: "DeepL: the documented usage endpoint https://api.deepl.com/v2/usage (api-free.deepl.com for a Free key), with the user's own key."
+  - component: crates/core/src/providers/resend.rs
+    hosts: [api.resend.com]
+    purpose: "Resend: the documented usage endpoint https://api.resend.com/usage, with the user's own key."
+  - component: crates/core/src/providers/sendgrid.rs
+    hosts: [api.sendgrid.com]
+    purpose: "SendGrid: the documented usage endpoint https://api.sendgrid.com/v3/user/credits, with the user's own key."
+  - component: crates/core/src/providers/brevo.rs
+    hosts: [api.brevo.com]
+    purpose: "Brevo: the documented usage endpoint https://api.brevo.com/v3/account, with the user's own key."
+  - component: crates/core/src/providers/similarweb.rs
+    hosts: [api.similarweb.com]
+    purpose: "Similarweb: the documented usage endpoint https://api.similarweb.com/capabilities, with the user's own key."
 # GitHub allows 20. Lowercase words separated by hyphens, describing what the software
 # is rather than how good it is.
 topics:

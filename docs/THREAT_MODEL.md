@@ -1,11 +1,11 @@
 # Threat model
 
-Last reviewed 2026-10-16. Update this file in the same commit as any change that moves a trust boundary.
+Last reviewed 2026-12-23. Update this file in the same commit as any change that moves a trust boundary.
 
 ## What the app protects
 
-1. API keys for the 57 providers in the registry. A leaked key lets someone spend the user's credits. An OpenSEO key can do more: whatever the user can do in OpenSEO through its MCP server. The app sends it to one fixed call. That call reads the balance and, on a new hosted account's first call, also sets up its billing record. It uses no credits.
-2. Account details the vendors echo back. SerpApi's account call returns the key and the account email in its response body. Hunter's returns the owner's name and email. OpenRouter's returns the first and last characters of the key as a label, plus user and workspace identifiers. OpenSEO's returns the account email, NanoGPT's a wallet address and Fish Audio's an account id. The parsers leave these fields out of their structs, and `crates/core/tests/source_audit.rs` fails the build if a struct names one of them.
+1. API keys for the 62 providers in the registry. A leaked key lets someone spend the user's credits. Some keys can do more, and "Keys that can do more than read" below says which. An OpenSEO key can do more: whatever the user can do in OpenSEO through its MCP server. The app sends it to one fixed call. That call reads the balance and, on a new hosted account's first call, also sets up its billing record. It uses no credits.
+2. Account details the vendors echo back. SerpApi's account call returns the key and the account email in its response body. Hunter's returns the owner's name and email. OpenRouter's returns the first and last characters of the key as a label, plus user and workspace identifiers. OpenSEO's returns the account email, NanoGPT's a wallet address and Fish Audio's an account id. Brevo's returns the owner's name, email, street address and mail relay login. The parsers leave these fields out of their structs, and `crates/core/tests/source_audit.rs` fails the build if a struct names one of them.
 3. Usage numbers. They are low value, but no record of them should outlive the day.
 
 ## Trust boundaries
@@ -19,8 +19,8 @@ Last reviewed 2026-10-16. Update this file in the same commit as any change that
 | Crash dumps | No | On Linux the process marks itself non-dumpable and sets the core-file limit to zero at startup. |
 | The settings file | No | Holds poll interval, enabled providers and theme only. A test fails the build if a secret-like field name ever appears in it. |
 | The webview (HTML/JS) | No | It sees a key once, in the input field, at paste time. It never gets a key back from Rust. It cannot make network requests (`connect-src 'none'`. Tauri's IPC falls back from its custom-protocol `fetch` to `postMessage`, which CSP does not govern) and can only call the commands listed in `src-tauri/capabilities/main.json`. |
-| The network | No | TLS 1.2 or newer through rustls with the ring provider. Redirects are disabled. A per-provider host allowlist is checked before every request. |
-| Vendor responses | No | Bodies are capped at 64 KiB, parsed into structs that leave out echoed secrets, and the raw buffer is zeroized. Vendor error strings are stripped of control characters, truncated, scrubbed and shown with `textContent`, never as HTML. |
+| The network | No | TLS 1.2 or newer through rustls with the ring provider. Redirects are disabled. Every request is checked against `crates/core/src/requests.rs`, one list of the method, host and path each provider may use. |
+| Vendor responses | No | Bodies are capped in size, parsed into structs that leave out echoed secrets, and the raw buffer is zeroized. Vendor error strings are stripped of control characters, truncated, scrubbed and shown with `textContent`, never as HTML. |
 
 ## Attacks considered
 
@@ -33,10 +33,33 @@ Last reviewed 2026-10-16. Update this file in the same commit as any change that
 | Hostile webview content (XSS) | Strict CSP: no inline scripts, no remote origins, `object-src 'none'`. `withGlobalTauri` is false. Prototype freezing is on. All vendor text goes into `textContent`. Devtools are compiled out of release builds. A navigation guard refuses any page outside the app's own origin, so a remote page can never run with the app's IPC (checked end to end). | A 0-day in the system webview. |
 | Unclean shutdown leaves state behind | SIGTERM, SIGINT and window close all go through Tauri's exit path: history wiped, webview folder deleted, exit code 0. In AppImage extract-and-run mode the runtime stays as the parent and forwards no signals, so the app sets `PR_SET_PDEATHSIG` and follows the runtime out. Installer smoke tests check exit codes, leftover helper processes and leftover files on Linux, macOS and Windows. | `SIGKILL` and power loss skip the exit path. The Linux webview folder then sits in `$XDG_RUNTIME_DIR` until the next launch sweeps it or the session ends. |
 | Frontend calls a command it should not | `tauri-build`'s `AppManifest::commands` restricts the app's command set. The capability file grants each command by name, plus event listening. No HTTP, shell, filesystem or opener plugin is linked. | None known. |
-| Network attacker (MITM) | rustls with the platform verifier, TLS 1.2 minimum, `https_only`, redirects off, host allowlist. | A CA the user's OS trusts that issues a fraudulent certificate. The app trusts the OS trust store, as the OS does. |
-| Redirect or DNS trick sends the key to another host | Redirects are disabled. The URL host is checked against the provider's allowlist before the request is built. | DNS hijack to an attacker host that also holds a valid certificate for the vendor's name. This collapses into the CA case above. |
+| Network attacker (MITM) | rustls with the platform verifier, TLS 1.2 minimum, `https_only`, redirects off, request list. | A CA the user's OS trusts that issues a fraudulent certificate. The app trusts the OS trust store, as the OS does. |
+| Redirect or DNS trick sends the key to another host | Redirects are disabled. The method, host and path are checked against the provider's rows in `requests.rs` before the request is built. | DNS hijack to an attacker host that also holds a valid certificate for the vendor's name. This collapses into the CA case above. |
 | Malicious dependency | Exact version pins, committed lockfiles, `cargo-deny` (licenses, duplicate crypto crates, advisories), `cargo-audit`, `npm audit`, npm install scripts disabled through `.npmrc`, GitHub Actions pinned to commit SHAs. | A compromised release of a pinned crate published before an advisory exists. |
 | Tampered release binary | SHA-256 sums are published next to each release artifact. | The macOS build is unsigned, so Gatekeeper cannot vouch for it. Build from source if you need assurance. |
+
+| A bug, or a vendor reply that tries to steer the app, turns a usage check into another call, such as sending mail | `net::Http` refuses a method, host or path that `requests.rs` does not list for that provider. A client that was not given a provider can send nothing. Tests pin the rows of the five providers added last and fail if their mail, translation or report calls get through, and `source_audit.rs` fails the build if any code outside `net.rs` opens a connection. | The query string and the fixed POST bodies are not on the list. They are constants in the provider modules, apart from dates and the key. |
+
+## Keys that can do more than read
+
+A stolen key can do whatever its vendor allows, whatever this app uses it for. These five are named because three of them can send mail in the user's name. The limits come from each vendor's own pages, listed in `docs/SOURCES.md`.
+
+| Provider | The key the card asks for | The worst a thief could do with it | With a full key instead |
+| --- | --- | --- | --- |
+| Resend | A separate Full access key. Nothing narrower can read usage | Send mail from the user's domains, use up the email quota, read the mail in the account, and change or delete domains and other keys | The same |
+| SendGrid | Custom Access, `user.credits.read` only | Read the credit numbers | Send mail, change settings |
+| Brevo | Restricted, Read on account details only | Read the owner's name, email and address, and the credit numbers | Send campaigns, export contacts |
+| DeepL | `usage:read` only, where the plan offers it | Read the usage numbers | Translate, which uses up the plan's characters |
+| Similarweb | A separate key. No limit is offered | Pull reports, which uses up the data credits | The same |
+
+What the app does about it:
+
+- It asks for the narrowest key the vendor offers, before the key is pasted, and says plainly when there is none.
+- It can use each of these keys for one read-only call and nothing else, as the last row above says.
+- It asks for a key of its own. A leaked or doubted key can then be deleted at the vendor without stopping the user's website, which uses another one. For Resend that holds only until the thief uses the key, because a Full access key can also delete the website's key.
+- Forget key and `--forget-keys` remove the key from this computer. They do not cancel it at the vendor.
+
+It cannot stop someone who runs code as the user from reading a key out of the credential store.
 
 ## Known residual risks
 
@@ -44,7 +67,7 @@ These are copies of a secret that the app cannot zeroize because they live in co
 
 1. The webview. When you paste a key, the JavaScript engine holds the string. JS strings are immutable and garbage-collected. The app clears the input field, but it cannot wipe the engine's copy.
 2. Tauri IPC decoding. The `save_key` argument arrives as JSON. serde_json builds intermediate values that are freed without zeroizing.
-3. HTTP stack. reqwest copies the `Authorization` header into a `HeaderValue` (marked sensitive, so it is not logged or HPACK-indexed) and hyper copies it into socket buffers. For SerpApi, the key also sits in the request `Url`, because SerpApi only accepts it as a query parameter. SerpApi also echoes the key back in the response body, and hyper's receive buffers hold that copy.
+3. HTTP stack. reqwest copies the `Authorization` header into a `HeaderValue` (marked sensitive, so it is not logged or HPACK-indexed) and hyper copies it into socket buffers. For SerpApi, Semrush, Crawlbase and Similarweb, the key also sits in the request `Url`, because they document it only as a query parameter. SerpApi also echoes the key back in the response body, and hyper's receive buffers hold that copy.
 4. Credential-store client. On Linux, keyring talks to the Secret Service over D-Bus through zbus, using an encrypted session (`crypto-rust`). The plaintext still passes through zbus and the crypto code before encryption. The automated leak test checks the app's own wrapper against an in-memory store. The core-dump leak test in `.github/scripts/leak-test-linux.sh` checks the full path against the real daemon. Results are recorded in `docs/SOURCES.md`.
 5. Same-user attacker. Anyone running code as you can ask the keystore for the keys, read this process's memory (except on Linux, where the non-dumpable flag also blocks `ptrace` attach by processes without `CAP_SYS_PTRACE`), or install a keylogger. This is outside the model by design.
 

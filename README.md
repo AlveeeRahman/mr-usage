@@ -16,13 +16,14 @@
 
 **Documentation**: [alveeerahman.github.io/mr-usage](https://alveeerahman.github.io/mr-usage/)
 
-**mr-usage** is one window that shows how much of each paid API you have left: 57 providers
-across search and scraping, research and data, LLM inference, speech and media, compute,
-quantum and SEO, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod,
+**mr-usage** is one window that shows how much of each paid API you have left: 62 providers
+across search and scraping, research and data, LLM inference, speech and media, email,
+compute, quantum and SEO, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod,
 Azure Quantum and Ahrefs. Every card reads the vendor's own documented usage endpoint with
 an API key you create there: no cookies, no private endpoints, and no call that costs money.
 No provider here asks for a separate admin or management key. If you limit what a key may
-do, leave it able to read your balance or usage. Paste a key once.
+do, leave it able to read your balance or usage. Resend shows usage only to a Full access key,
+which can also send mail, so its card asks for a separate one. Paste a key once.
 It goes into the credential store your operating system already has (Keychain on macOS,
 Credential Manager on Windows, GNOME Keyring or KWallet on Linux) and never comes back to
 the window. The app has no account, no server and no analytics. The only thing it talks to
@@ -76,7 +77,7 @@ Each release's checksum list is signed with Sigstore and every installer has Git
 ```mermaid
 flowchart LR
     paste["You paste a key once"] --> store[("OS credential store<br/>Keychain · Credential Manager · Secret Service")]
-    store -- "read at poll time,<br/>zeroized after" --> poller["Poller<br/>one request per provider,<br/>host allowlist, TLS 1.2+"]
+    store -- "read at poll time,<br/>zeroized after" --> poller["Poller<br/>one request per provider,<br/>only listed calls, TLS 1.2+"]
     poller --> vendor["Vendor usage endpoint<br/>the documented one, nothing else"]
     vendor --> card["Card in the window<br/>remaining · limit · renewal · today's line"]
     card -. "memory only,<br/>wiped at midnight and on quit" .-> card
@@ -85,7 +86,7 @@ flowchart LR
 ## First run
 
 1. Open Mr. Usage. The "Add provider" panel is open on first run.
-2. Pick a provider, paste its API key and press Save key. The panel shows the exact web address the app will call for that provider. The field clears as soon as the key is saved.
+2. Pick a provider, paste its API key and press Save key. The panel shows the exact web address the app will call for that provider, and which kind of key to make where that matters. The field clears as soon as the key is saved.
 3. A card appears and fills in within about 15 seconds: what is left, out of what, when the plan renews, and a small chart of today's readings.
 
 Repeat for each provider you use. A card gets a yellow "Low" badge under 20% left and a red "Nearly out" badge under 5%.
@@ -153,6 +154,15 @@ Every card has the same layout. The big figure is the main number: what you have
 | Fish Audio | Main number: API credit left in dollars. Details: package credit, reserved credit, and any amount owed. |
 | Soniox | Main number: what the key's project has spent this month, in dollars. Details: how many requests it made. |
 | Gradium | Main number: credits left in this billing period, out of the credits allocated for it. Details: when the credits roll over. |
+| DeepL | Main number: characters left, out of the plan's limit. With no limit set, the card shows the characters used this period instead. Details: when the period ends, the key's own limit when it has one, and speech minutes used. |
+
+**Email**
+
+| Provider | What the card shows |
+| --- | --- |
+| Resend | Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets. |
+| SendGrid | Main number: email credits left, out of the credits on the account. Details: when they reset, and how far over the limit the account is. |
+| Brevo | Main number: email credits left. Brevo reports no total, so there is no meter. Details: SMS credits, and each email plan when there is more than one. |
 
 **Compute**
 
@@ -183,8 +193,9 @@ Every card has the same layout. The big figure is the main number: what you have
 | Majestic | Main number: retrieval units left, the units spent whenever backlinks are returned. The renewal date is the earliest subscription expiry. Details: analysis units, index item units, detailed reports left, how many subscriptions the account has, and whether one is active. |
 | Keywords Everywhere | Main number: prepaid credits left. Credits do not reset, so there is no limit and no renewal date. |
 | OpenSEO | Main number: credits left, plan and purchased together. Details: what they are worth in dollars. |
+| Similarweb | Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details. |
 
-Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to 24 hours, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI and Meshy document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
+Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to 24 hours, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI, Meshy and Similarweb document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
 
 ## What it keeps, and where
 
@@ -238,7 +249,7 @@ This removes the keys from your credential store, then the app, then its setting
 | Gate | What runs |
 | --- | --- |
 | Lints | `cargo fmt --check` and `cargo clippy -D warnings`, with `unwrap`, `expect`, `panic!` and print macros denied outside tests |
-| Tests on three operating systems | 371 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
+| Tests on three operating systems | 408 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
 | Minimum Rust version | The core crate on Rust 1.90 with the locked dependency graph |
 | Real keystore | Round trip and a core-dump leak scan against GNOME Keyring |
 | End to end | The real Linux build driven through WebDriver: save a key, see it land in the Secret Service, watch the first poll |
