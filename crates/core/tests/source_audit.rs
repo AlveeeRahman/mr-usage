@@ -160,6 +160,12 @@ fn providers_do_not_deserialize_echoed_identity_fields() {
             &["label", "creator_user_id", "workspace_id", "organization_id"][..],
         ),
         ("openrouter.rs", "Budget", &["guardrail_id", "budget_id"][..]),
+        ("higgsfield.rs", "Usage", &["auth_method"][..]),
+        ("kling.rs", "Pack", &["resource_pack_id"][..]),
+        ("nanogpt.rs", "Body", &["deposit"][..]),
+        ("openseo.rs", "ToolResult", &[" content:"][..]),
+        ("openseo.rs", "WhoAmI", &["user_email", "scopes"][..]),
+        ("youcom.rs", "Data", &[" id:"][..]),
     ] {
         let body = struct_body(file, name);
         for field in fields {

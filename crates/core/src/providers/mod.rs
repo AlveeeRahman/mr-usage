@@ -26,17 +26,25 @@ pub mod elicit;
 pub mod fal;
 pub mod firecrawl;
 pub mod heygen;
+pub mod higgsfield;
 pub mod hunter;
 pub mod ibmquantum;
 pub mod keywordseverywhere;
+pub mod kling;
 pub mod linkup;
 pub mod luma;
 pub mod majestic;
 pub mod mangools;
+pub mod meshy;
 pub mod moonshot;
 pub mod moz;
+pub mod nanogpt;
 pub mod novita;
+pub mod ollama;
 pub mod openrouter;
+pub mod openseo;
+pub mod openuncensored;
+pub mod poe;
 pub mod recraft;
 pub mod runpod;
 pub mod runway;
@@ -50,8 +58,11 @@ pub mod siliconflow;
 pub mod stability;
 pub mod tavily;
 pub mod vast;
+pub mod venice;
 pub mod vercelgateway;
+pub mod wavespeed;
 pub mod xai;
+pub mod youcom;
 
 /// Every provider the app knows about, in display order.
 pub fn registry() -> Vec<Arc<dyn Provider>> {
@@ -71,6 +82,7 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(brightdata::BrightData),
         Arc::new(linkup::Linkup),
         Arc::new(crawlbase::Crawlbase),
+        Arc::new(youcom::YouCom),
         Arc::new(deepseek::DeepSeek),
         Arc::new(moonshot::Moonshot),
         Arc::new(vercelgateway::VercelGateway),
@@ -78,6 +90,11 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(fal::Fal),
         Arc::new(siliconflow::SiliconFlow),
         Arc::new(xai::XAi),
+        Arc::new(venice::Venice),
+        Arc::new(openuncensored::OpenUncensored),
+        Arc::new(ollama::Ollama),
+        Arc::new(poe::Poe),
+        Arc::new(nanogpt::NanoGpt),
         Arc::new(elevenlabs::ElevenLabs),
         Arc::new(deepgram::Deepgram),
         Arc::new(did::DId),
@@ -86,6 +103,10 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(bfl::BlackForestLabs),
         Arc::new(luma::Luma),
         Arc::new(recraft::Recraft),
+        Arc::new(higgsfield::Higgsfield),
+        Arc::new(kling::Kling),
+        Arc::new(wavespeed::WaveSpeed),
+        Arc::new(meshy::Meshy),
         Arc::new(runpod::RunPod),
         Arc::new(vast::Vast),
         Arc::new(digitalocean::DigitalOcean),
@@ -100,6 +121,7 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(dataforseo::DataForSeo),
         Arc::new(majestic::Majestic),
         Arc::new(keywordseverywhere::KeywordsEverywhere),
+        Arc::new(openseo::OpenSeo),
     ]
 }
 
@@ -108,13 +130,15 @@ pub(crate) const MAX_VENDOR_TEXT: usize = 200;
 
 /// Pull a human-readable message out of an error body. Handles the shapes
 /// the vendors document: `{"error": "text"}`, `{"error": {"message": "text"}}`
-/// (with `code` as a string or, at OpenRouter, a number) and
-/// `{"message": "text"}`.
+/// (with `code` as a string or, at OpenRouter, a number), `{"message": "text"}`
+/// and `{"error": <number>, "message": "text"}`.
 pub(crate) fn error_message(body: &[u8]) -> Option<String> {
     #[derive(Deserialize)]
     #[serde(untagged)]
     enum ErrorField {
         Text(String),
+        /// NanoGPT sends a number here and the text in `message`.
+        Number(#[expect(dead_code, reason = "only its shape matters")] serde_json::Number),
         Object {
             message: Option<String>,
             code: Option<serde_json::Value>,
@@ -142,6 +166,31 @@ pub(crate) fn error_message(body: &[u8]) -> Option<String> {
         (Some(ErrorField::Text(t)), None) => t,
         (_, Some(m)) => m,
         _ => return None,
+    };
+    let clean = redact::vendor_text(&text, MAX_VENDOR_TEXT);
+    (!clean.is_empty()).then_some(clean)
+}
+
+/// The text of a FastAPI-style `{"detail": "text"}` body, or the first `msg`
+/// of `{"detail": [{"loc", "msg", "type"}]}`.
+pub(crate) fn detail_message(body: &[u8]) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Item {
+        msg: Option<String>,
+    }
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Detail {
+        Text(String),
+        Items(Vec<Item>),
+    }
+    #[derive(Deserialize)]
+    struct Envelope {
+        detail: Detail,
+    }
+    let text = match serde_json::from_slice::<Envelope>(body).ok()?.detail {
+        Detail::Text(t) => t,
+        Detail::Items(items) => items.into_iter().find_map(|i| i.msg)?,
     };
     let clean = redact::vendor_text(&text, MAX_VENDOR_TEXT);
     (!clean.is_empty()).then_some(clean)
@@ -179,6 +228,13 @@ pub(crate) fn count(v: Option<f64>) -> Option<u64> {
 /// A non-negative dollar amount as whole cents, rounded to the nearest cent.
 pub(crate) fn cents(usd: Option<f64>) -> Option<u64> {
     usd.filter(|n| n.is_finite() && *n >= 0.0).map(|n| (n * 100.0).round() as u64)
+}
+
+/// A dollar balance that may be below zero, as (cents left, cents owed). One of
+/// the two is always zero.
+pub(crate) fn signed_cents(usd: f64) -> Option<(u64, u64)> {
+    let size = cents(Some(usd.abs()))?;
+    Some(if usd < 0.0 { (0, size) } else { (size, 0) })
 }
 
 /// `$12.34` from cents.
@@ -221,6 +277,7 @@ mod tests {
                 "brightdata",
                 "linkup",
                 "crawlbase",
+                "youcom",
                 "deepseek",
                 "moonshot",
                 "vercelgateway",
@@ -228,6 +285,11 @@ mod tests {
                 "fal",
                 "siliconflow",
                 "xai",
+                "venice",
+                "openuncensored",
+                "ollama",
+                "poe",
+                "nanogpt",
                 "elevenlabs",
                 "deepgram",
                 "did",
@@ -236,6 +298,10 @@ mod tests {
                 "bfl",
                 "luma",
                 "recraft",
+                "higgsfield",
+                "kling",
+                "wavespeed",
+                "meshy",
                 "runpod",
                 "vast",
                 "digitalocean",
@@ -250,6 +316,7 @@ mod tests {
                 "dataforseo",
                 "majestic",
                 "keywordseverywhere",
+                "openseo",
             ]
         );
     }
@@ -301,7 +368,22 @@ mod tests {
             error_message(br#"{"error":"Rate limit exceeded","message":"Slow down."}"#).as_deref(),
             Some("Rate limit exceeded. Slow down.")
         );
+        assert_eq!(
+            error_message(br#"{"error":400,"message":"Unexpected error"}"#).as_deref(),
+            Some("Unexpected error")
+        );
+        assert_eq!(error_message(br#"{"error":400}"#), None);
         assert_eq!(error_message(b"<html>"), None);
+        assert_eq!(
+            detail_message(br#"{"detail":"Invalid credentials"}"#).as_deref(),
+            Some("Invalid credentials")
+        );
+        assert_eq!(
+            detail_message(br#"{"detail":[{"loc":["query"]},{"msg":"Field required"}]}"#).as_deref(),
+            Some("Field required")
+        );
+        assert_eq!(detail_message(br#"{"detail":""}"#), None);
+        assert_eq!(detail_message(br#"{"message":"m"}"#), None);
         assert_eq!(
             error_code(br#"{"error":{"code":"usage_unavailable","message":"m"}}"#).as_deref(),
             Some("usage_unavailable")
@@ -316,6 +398,10 @@ mod tests {
         assert_eq!(cents(Some(74.5)), Some(7450));
         assert_eq!(cents(Some(0.005)), Some(1));
         assert_eq!(cents(None), None);
+        assert_eq!(signed_cents(4.18), Some((418, 0)));
+        assert_eq!(signed_cents(-1.5), Some((0, 150)));
+        assert_eq!(signed_cents(0.0), Some((0, 0)));
+        assert_eq!(signed_cents(f64::NAN), None);
         assert_eq!(dollars(7450), "$74.50");
         assert_eq!(dollars(5), "$0.05");
         assert_eq!(whole(500.784475), "500");
