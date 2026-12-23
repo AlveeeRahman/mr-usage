@@ -39,7 +39,7 @@
   "downloadUrl": "https://github.com/AlveeeRahman/mr-usage/releases/latest",
   "author": {
     "@type": "Person",
-    "name": "Alvee Rahman",
+    "name": "Mr Pirate",
     "url": "https://github.com/AlveeeRahman"
   }
 }
@@ -62,7 +62,7 @@
   "license": "https://github.com/AlveeeRahman/mr-usage/blob/HEAD/LICENSE-MIT",
   "author": {
     "@type": "Person",
-    "name": "Alvee Rahman",
+    "name": "Mr Pirate",
     "url": "https://github.com/AlveeeRahman"
   }
 }
@@ -93,7 +93,7 @@
       "name": "Does checking usage cost credits?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. OpenRouter, Apify and Runway do not say, and the page for each says so."
+        "text": "No vendor here lists it as billable. SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb and Venice AI document the call as free. OpenSEO's source says it uses no credits. Firecrawl's open-source server bills nothing for it, and a live account confirmed that. The page for each provider says what its vendor writes about the call."
       }
     },
     {
@@ -119,6 +119,22 @@
         "@type": "Answer",
         "text": "macOS (Apple silicon and Intel), Windows, and Linux as a .deb, .rpm or AppImage. One install command per platform is on this page."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I update Mr. Usage?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Run the install command again. It closes the app if it is open, puts the newest version in place of the old one and opens it again. Your settings, pins, window and keys stay. You can also run a downloaded installer over your copy."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does macOS ask about my keys after an update?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The builds are not signed with an Apple certificate, so macOS may ask once for each saved key whether the new version can use it. Enter your Mac password and choose Always Allow. If you choose Deny, that card says it cannot read its key, and the key stays saved."
+      }
     }
   ]
 }
@@ -130,10 +146,16 @@
   body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.65 system-ui, -apple-system, "Segoe UI", "Cantarell", "Noto Sans", sans-serif; }
   a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
   .wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; }
-  nav { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding: 1rem 0; border-bottom:1px solid var(--line); }
+  nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; padding: 1rem 0; border-bottom:1px solid var(--line); }
   nav .brand { display:flex; align-items:center; gap:.55rem; font-weight:700; color:var(--ink); font-size:1.05rem; }
   nav .brand .mark { width:26px; height:26px; border-radius:7px; }
   nav .links { display:flex; gap:1.25rem; font-size:.95rem; }
+  .jump { display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem 1.25rem; margin:1.4rem 0 0; padding:0; list-style:none; font-size:.95rem; }
+  .pair { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:1.25rem; margin:1.4rem 0; }
+  .pair figure { margin:0; }
+  .pair img { width:100%; height:auto; display:block; border-radius:12px; border:1px solid var(--line); }
+  .pair figcaption { color:var(--sub); font-size:.9rem; margin-top:.6rem; }
+  @media (max-width: 30rem) { .pair { grid-template-columns: 1fr; } }
   .hero { padding: 4.5rem 0 2.5rem; text-align:center; }
   .hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height:1.1; letter-spacing:-0.02em; margin:0 0 1rem; }
   .hero .tag { color: var(--sub); font-size: 1.2rem; max-width: 44rem; margin: 0 auto 1.8rem; }
@@ -184,6 +206,13 @@
       <a class="cta" href="https://github.com/AlveeeRahman/mr-usage/releases/latest">Latest release</a>
       <a class="cta" href="https://github.com/AlveeeRahman/mr-usage">Source on GitHub</a>
     </div>
+    <ul class="jump">
+      <li><a href="#first-start">First start</a></li>
+      <li><a href="#update">Update</a></li>
+      <li><a href="#settings">Notifications and settings</a></li>
+      <li><a href="#remove">Remove keys and uninstall</a></li>
+      <li><a href="#wrong">If something looks wrong</a></li>
+    </ul>
     <figure class="shot">
       <img src="assets/window-dark.png" alt="Mr. Usage with six pinned cards. The line on top says ElevenLabs is nearly out. Its card shows 3,870 of 100,000 characters left, and SerpApi has 31 of 250 searches left" width="2560" height="1600">
       <figcaption>The window on Linux, with example readings.</figcaption>
@@ -304,8 +333,87 @@
     <pre><code>curl -fsSL https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.sh | sh</code></pre>
     <p>Windows, in PowerShell:</p>
     <pre><code>irm https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.ps1 | iex</code></pre>
-    <p>The command picks the right package for your machine, checks it against the release's checksum list, installs it and clears the "downloaded from the internet" flag, so the app opens without a detour through security settings. To install by hand instead, download from <a href="https://github.com/AlveeeRahman/mr-usage/releases/latest">GitHub Releases</a>. The <a href="https://github.com/AlveeeRahman/mr-usage#install">README</a> lists which file is which and what macOS and Windows will say about an unsigned app.</p>
-    <p>To uninstall, run the same command with <code>--uninstall</code> (macOS, Linux) or <code>-Uninstall</code> (Windows). It removes the keys from your credential store, then the app, then its settings.</p>
+    <p>The command picks the right package for your machine, checks it against the release's checksum list, installs it and clears the "downloaded from the internet" flag, so the app opens without a detour through security settings. To install by hand instead, download from <a href="https://github.com/AlveeeRahman/mr-usage/releases/latest">GitHub Releases</a>. The <a href="https://github.com/AlveeeRahman/mr-usage#install">README</a> lists which file is which.</p>
+    <p>An app you install by hand gets one warning on its first start, because the builds are not signed with an Apple or Microsoft certificate.</p>
+    <ul>
+      <li>On macOS, open System Settings, click Privacy &amp; Security, scroll down and click Open Anyway.</li>
+      <li>On Windows, click More info, then Run anyway.</li>
+    </ul>
+  </section>
+
+  <section id="first-start" class="narrow">
+    <h2>First start</h2>
+    <p>A tour of four short steps opens the first time: find your API, make a safe key, paste it, and what to do if a key leaks. You can skip it, and Settings can open it again.</p>
+    <h3>Make a safe key</h3>
+    <p>On the provider's own site, make a separate key just for Mr. Usage. Make it read-only and give it a spending cap where the provider offers that. The key must still be able to read your balance or usage. No provider here asks for a separate admin or management key.</p>
+    <p>If the key ever leaks, delete it on the provider's site. Nothing else you run uses it, so nothing else stops.</p>
+    <h3>Add the key</h3>
+    <ol>
+      <li>Press Add your first key and find the provider.</li>
+      <li>Read the note above the key field. It says which kind of key to make. The screen also shows the only address the key is sent to.</li>
+      <li>Paste the key and press Save key. The field clears as soon as the key is saved.</li>
+      <li>The first reading arrives within a few seconds: what is left, out of what, and when the plan renews.</li>
+    </ol>
+    <div class="pair">
+      <figure>
+        <img src="assets/tour-dark.png" alt="Step 2 of the tour, Make a safe key: only for Mr. Usage, read-only, with a spending cap" width="920" height="1520" loading="lazy">
+        <figcaption>Step 2 of the tour.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/add-key-dark.png" alt="The screen for adding an ElevenLabs key. A note says which key to make, and the address the key is sent to is shown below the Save key button" width="920" height="1520" loading="lazy">
+        <figcaption>Adding a key, with ElevenLabs as the example.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="update" class="narrow">
+    <h2>Update</h2>
+    <p>Run the <a href="#install">install command</a> again. It closes the app if it is open, puts the newest version in place of the old one and opens it again. Your settings, pins, window and keys stay.</p>
+    <h3>macOS asks about your keys</h3>
+    <p>macOS may ask once for each saved key whether the new version can use it, because the builds are not signed with an Apple certificate. Enter your Mac password and choose Always Allow. If you choose Deny, that card says it cannot read its key, and the key stays saved.</p>
+    <h3>Update from a downloaded installer</h3>
+    <p>You can also run a downloaded installer over your copy. On macOS or Linux, quit Mr. Usage first. On a Mac, drag the app from the <code>.dmg</code> onto Applications and choose Replace.</p>
+    <h3>Go back to an older version</h3>
+    <p>The install command never replaces a newer version with an older one. To go back on purpose on macOS or Linux, name the version:</p>
+    <pre><code>curl -fsSL https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.sh | sh -s -- --version v1.0</code></pre>
+    <p>On Windows, in PowerShell:</p>
+    <pre><code>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.ps1))) -Version v1.0</code></pre>
+    <p>Your keys stay. Version 1.0 cannot read the settings of a newer version, so it starts with fresh ones.</p>
+  </section>
+
+  <section id="settings" class="narrow">
+    <h2>Notifications and settings</h2>
+    <table>
+    <tr><th>Setting</th><th>What it does</th></tr>
+    <tr><td>Check every</td><td>How often the cards refresh: 1, 5, 15 or 30 minutes, or 1 hour. It starts at 5 minutes. Some providers allow fewer checks, and their cards show the real interval.</td></tr>
+    <tr><td>Notify me</td><td>Sends a system notification when a provider gets low or nearly out. It is off until you turn it on. Low is under 20% left and Nearly out is under 5%. A balance with no limit goes by how long it lasts at today's pace: under three days, and under one.</td></tr>
+    <tr><td>Theme</td><td>Light, dark (true black), or the same as your system.</td></tr>
+    <tr><td>Wipe today's history</td><td>Clears today's readings now. They also go at midnight and when you quit.</td></tr>
+    <tr><td>Check for updates</td><td>Asks GitHub for the newest version number, only when you press it. It sends no key and downloads nothing.</td></tr>
+    <tr><td>Take the tour</td><td>Opens the four steps from the first start again.</td></tr>
+    </table>
+    <p>Pins are on the cards themselves. A pinned card stays on the first page, and you can drag the pinned cards into any order.</p>
+  </section>
+
+  <section id="remove" class="narrow">
+    <h2>Remove keys and uninstall</h2>
+    <p>Remove all keys, in Settings, empties every key the app saved in one step. To remove a single key, open its card and press Forget key.</p>
+    <p>To uninstall on macOS or Linux:</p>
+    <pre><code>curl -fsSL https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.sh | sh -s -- --uninstall</code></pre>
+    <p>To uninstall on Windows, in PowerShell:</p>
+    <pre><code>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.ps1))) -Uninstall</code></pre>
+    <p>Both commands remove the keys from your credential store, then the app, then its settings.</p>
+    <p>Your system's own "Remove program" leaves the keys behind, because operating systems treat them as your data and not the app's. If you uninstall that way, press Remove all keys first, or run <code>mr-usage --forget-keys</code>.</p>
+  </section>
+
+  <section id="wrong" class="narrow">
+    <h2>If something looks wrong</h2>
+    <ul>
+      <li>"No Secret Service is running" on Linux: the app needs GNOME Keyring, KWallet or KeePassXC. The <code>.deb</code> and <code>.rpm</code> bring in GNOME Keyring when you install them. On other setups, install one of the three, then log out and in again.</li>
+      <li>"Rejected this key": the key is wrong, expired or for a different product. Paste a fresh one from the vendor's dashboard.</li>
+      <li>A provider that asks for fewer checks, or has a problem of its own: the card says so and tries again later. Open the card to read the provider's own message.</li>
+      <li>The AppImage does nothing when you double-click it: install FUSE (<code>fuse3</code> on most distributions), or use the <code>.deb</code> or <code>.rpm</code>.</li>
+    </ul>
   </section>
 
   <section class="narrow">
@@ -321,15 +429,17 @@
   <h3>How do I check my OpenRouter balance?</h3>
   <p>Add your OpenRouter key to Mr. Usage. It reads the key's own record and shows the dollars left on its credit limit, the workspace budget where the key has no limit, and this month's spend.</p>
   <h3>Does checking usage cost credits?</h3>
-  <p>SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. OpenRouter, Apify and Runway do not say, and the page for each says so.</p>
+  <p>No vendor here lists it as billable. SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb and Venice AI document the call as free. OpenSEO's source says it uses no credits. Firecrawl's open-source server bills nothing for it, and a live account confirmed that. The page for each provider says what its vendor writes about the call.</p>
   <h3>Where are my API keys stored?</h3>
   <p>In your operating system's credential store under the service name mr-usage: Keychain on macOS, Credential Manager on Windows, the Secret Service on Linux. The app reads a key at the moment it calls the vendor and drops it afterwards. It never writes a key to a file of its own and never sends one back to the window.</p>
   <h3>Is Mr. Usage free?</h3>
   <p>Yes. It is open source under MIT or Apache-2.0, has no account and no paid tier, and talks to nothing but the usage endpoint of each vendor you gave it a key for, and to GitHub when you press Check for updates.</p>
   <h3>Which operating systems does it run on?</h3>
   <p>macOS (Apple silicon and Intel), Windows, and Linux as a .deb, .rpm or AppImage. One install command per platform is on this page.</p>
-
-  
+  <h3>How do I update Mr. Usage?</h3>
+  <p>Run the install command again. It closes the app if it is open, puts the newest version in place of the old one and opens it again. Your settings, pins, window and keys stay. You can also run a downloaded installer over your copy.</p>
+  <h3>Why does macOS ask about my keys after an update?</h3>
+  <p>The builds are not signed with an Apple certificate, so macOS may ask once for each saved key whether the new version can use it. Enter your Mac password and choose Always Allow. If you choose Deny, that card says it cannot read its key, and the key stays saved.</p>
   </section>
 
   <footer>
