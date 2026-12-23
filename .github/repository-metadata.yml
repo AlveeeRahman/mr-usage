@@ -38,9 +38,12 @@ tauri: "2.12.4"
 key_storage: macOS Keychain, Windows Credential Manager, Linux Secret Service (service name "mr-usage")
 history: in memory only, wiped at local midnight and on exit
 
-# Every network connection the software opens. Nothing else is contacted: no update
-# check, no telemetry. reqwest honours HTTPS_PROXY if the user sets it.
+# Every network connection the software opens. Nothing else is contacted, and there is no
+# telemetry. reqwest honours HTTPS_PROXY if the user sets it.
 network_surfaces:
+  - component: crates/core/src/updates.rs
+    hosts: [api.github.com]
+    purpose: "The newest version number, from https://api.github.com/repos/AlveeeRahman/mr-usage/releases/latest, only when the user presses Check for updates. No key is sent and nothing is downloaded."
   - component: crates/core/src/providers/firecrawl.rs
     hosts: [api.firecrawl.dev]
     purpose: "Firecrawl: the documented usage endpoint https://api.firecrawl.dev/v2/team/credit-usage, with the user's own key."

@@ -13,6 +13,8 @@ const COMMANDS: &[&str] = &[
     "update_layout",
     "set_provider_config",
     "wipe_now",
+    "forget_all_keys",
+    "check_for_updates",
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {

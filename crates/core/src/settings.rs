@@ -11,8 +11,9 @@ pub const DEFAULT_POLL_SECS: u64 = 5 * 60;
 pub const MIN_POLL_SECS: u64 = 60;
 pub const MAX_POLL_SECS: u64 = 24 * 60 * 60;
 const MAX_FILE_BYTES: u64 = 64 * 1024;
-/// A provider's extra setting is an identifier, never prose.
-const MAX_CONFIG_CHARS: usize = 200;
+/// A provider's extra setting is an identifier, never prose. The longest one
+/// is an Azure workspace address, which can pass 300 characters.
+const MAX_CONFIG_CHARS: usize = 512;
 pub const MIN_WINDOW_WIDTH: u32 = 360;
 pub const MIN_WINDOW_HEIGHT: u32 = 480;
 
@@ -36,7 +37,7 @@ pub enum View {
 
 /// Where the window was when the app last quit, in logical pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
 pub struct WindowGeometry {
     pub x: i32,
     pub y: i32,
@@ -45,8 +46,10 @@ pub struct WindowGeometry {
     pub maximized: bool,
 }
 
+/// Fields this version does not know are ignored on load and gone after the
+/// next save, so going back to an older version keeps every setting it has.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
 pub struct Settings {
     /// Global poll interval. Each provider is polled no faster than its own floor.
     pub poll_interval_secs: u64,
@@ -84,6 +87,13 @@ impl Default for Settings {
     }
 }
 
+/// The value of a provider's extra setting as it will be stored, or `None`
+/// when it cannot be: empty, too long, or holding control characters.
+pub fn clean_config(value: &str) -> Option<&str> {
+    let value = value.trim();
+    (!value.is_empty() && value.chars().count() <= MAX_CONFIG_CHARS && !value.chars().any(char::is_control)).then_some(value)
+}
+
 /// Keep known ids once each, in their first order of appearance.
 fn known_once(ids: &mut Vec<String>, known_ids: &[&str]) {
     let mut seen = Vec::new();
@@ -111,11 +121,7 @@ impl Settings {
             .provider_config
             .into_iter()
             .filter(|(id, _)| known_ids.contains(&id.as_str()))
-            .filter_map(|(id, value)| {
-                let value = value.trim();
-                (!value.is_empty() && value.chars().count() <= MAX_CONFIG_CHARS && !value.chars().any(char::is_control))
-                    .then(|| (id, value.to_owned()))
-            })
+            .filter_map(|(id, value)| clean_config(&value).map(|v| (id, v.to_owned())))
             .collect();
         if let Some(w) = &mut self.window {
             w.width = w.width.max(MIN_WINDOW_WIDTH);
@@ -146,6 +152,9 @@ impl Settings {
     /// carries the process id and a counter, so two processes cannot stage
     /// onto the same path. On any failure the temp file is removed and the
     /// old file stays as it was.
+    ///
+    /// On Unix the file and the folder are the owner's alone: a workspace
+    /// address or a project id is no key, but it is nobody else's business.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         use std::io::Write;
         use std::sync::atomic::{AtomicU32, Ordering};
@@ -156,14 +165,24 @@ impl Settings {
         let name = path
             .file_name()
             .ok_or_else(|| std::io::Error::other("settings path has no file name"))?;
-        std::fs::create_dir_all(dir)?;
+        let mut folder = std::fs::DirBuilder::new();
+        folder.recursive(true);
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+            folder.mode(0o700);
+            options.mode(0o600);
+        }
+        folder.create(dir)?;
         let json = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
 
         let mut staged = name.to_os_string();
         staged.push(format!(".{}.{}.tmp", std::process::id(), STAGED.fetch_add(1, Ordering::Relaxed)));
         let tmp = dir.join(staged);
         let written = (|| {
-            let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            let mut file = options.open(&tmp)?;
             file.write_all(&json)?;
             file.sync_all()?;
             std::fs::rename(&tmp, path)
@@ -220,9 +239,14 @@ mod tests {
     }
 
     #[test]
-    fn unknown_fields_are_rejected() {
-        let tampered = br#"{"pollIntervalSecs":300,"enabled":[],"theme":"system","apiKey":"x"}"#;
-        assert!(serde_json::from_slice::<Settings>(tampered).is_err());
+    fn unknown_fields_are_ignored_and_never_written_back() {
+        // As a newer version, or a hand edit, would leave it.
+        let newer = br#"{"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","apiKey":"x",
+            "window":{"x":1,"y":2,"width":800,"height":600,"maximized":false,"screen":3}}"#;
+        let s: Settings = serde_json::from_slice(newer).unwrap();
+        assert_eq!((s.poll_interval_secs, s.theme), (900, Theme::Dark));
+        assert_eq!(s.enabled, vec!["serpapi".to_owned()]);
+        assert!(!serde_json::to_string(&s).unwrap().contains("apiKey"));
     }
 
     #[test]
@@ -371,5 +395,39 @@ mod tests {
         );
         assert_eq!(std::fs::read(&victim).unwrap(), b"untouched");
         assert!(!path.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_settings_file_is_readable_by_its_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new("mode");
+        let nested = dir.0.join("app");
+        let path = nested.join("settings.json");
+        Settings::default().save(&path).unwrap();
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&path), 0o600);
+        assert_eq!(mode(&nested), 0o700);
+        // A file an older version left readable is tightened by the next save.
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        Settings::default().save(&path).unwrap();
+        assert_eq!(mode(&path), 0o600);
+    }
+
+    #[test]
+    fn a_full_length_azure_workspace_address_is_kept() {
+        let address = format!(
+            "https://{}.eastus.quantum.azure.com/subscriptions/{}/resourceGroups/{}/providers/Microsoft.Quantum/workspaces/{}",
+            "w".repeat(54),
+            "0".repeat(36),
+            "g".repeat(90),
+            "w".repeat(54)
+        );
+        let s = Settings {
+            provider_config: [("serpapi".to_owned(), address.clone())].into_iter().collect(),
+            ..Settings::default()
+        }
+        .sanitized(IDS);
+        assert_eq!(s.provider_config.get("serpapi"), Some(&address));
     }
 }

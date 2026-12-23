@@ -6,7 +6,10 @@
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
 
+use base64::prelude::*;
+use secrecy::{ExposeSecret, SecretString};
 use tracing_subscriber::fmt::MakeWriter;
+use zeroize::Zeroizing;
 
 const REDACTED: &str = "[redacted]";
 
@@ -24,6 +27,12 @@ const MARKERS: &[&str] = &[
     "authorization",
     "proxy-authorization",
 ];
+
+/// A word that ends in one of these after a `_`, `-` or `.` names a secret
+/// (`xi-api-key`, `client_secret`), and so does one that ends in one of
+/// `MARKER_ENDINGS` with no separator (`accessToken`).
+const MARKER_LAST_PARTS: &[&str] = &["key", "token", "secret", "password", "passwd", "credential", "signature"];
+const MARKER_ENDINGS: &[&str] = &["apikey", "token", "secret", "password"];
 
 /// HTTP auth scheme names. After a marker, a scheme word is redacted and the
 /// redaction carries on to the credential that follows it
@@ -71,8 +80,35 @@ pub fn redact_url(raw: &str) -> String {
 
 /// Scrub free text: URLs lose their query strings, values after secret
 /// markers are replaced, and key-shaped tokens are replaced.
+///
+/// Percent-encoded ASCII is decoded first, so `api%5Fkey%3D...` is seen for
+/// what it is.
 pub fn scrub(text: &str) -> String {
-    scrub_tokens(&scrub_urls(text))
+    scrub_tokens(&scrub_urls(&decode_percent_ascii(text)))
+}
+
+/// Decode `%XX` wherever it stands for a printable ASCII character, however
+/// many times it was encoded. Anything else is left as it is. Working on the
+/// end of the output keeps this linear, and leaves nothing for a second pass.
+fn decode_percent_ascii(text: &str) -> String {
+    if !text.contains('%') {
+        return text.to_owned();
+    }
+    fn tail(out: &str) -> Option<char> {
+        let [.., b'%', hi, lo] = out.as_bytes() else { return None };
+        let digit = |b: u8| char::from(b).to_digit(16);
+        let c = char::from_u32(digit(*hi)? * 16 + digit(*lo)?)?;
+        c.is_ascii_graphic().then_some(c)
+    }
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        out.push(c);
+        while let Some(decoded) = tail(&out) {
+            out.truncate(out.len() - 3);
+            out.push(decoded);
+        }
+    }
+    out
 }
 
 fn scrub_urls(text: &str) -> String {
@@ -81,15 +117,13 @@ fn scrub_urls(text: &str) -> String {
     while let Some(start) = find_url_start(rest) {
         out.push_str(&rest[..start]);
         let candidate = &rest[start..];
-        let mut end = candidate
-            .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>' | '`' | ')' | ']' | '}' | ','))
-            .unwrap_or(candidate.len());
         // A URL inside another URL's path or query ("https://a/go?to=https://b/x")
         // is scrubbed on its own. Left inside the outer URL's path, its userinfo
         // and query would come through untouched.
-        if let Some(inner) = find_url_start(&candidate[1..end]) {
-            end = inner + 1;
-        }
+        let nested = find_url_start(&candidate[1..]).map_or(candidate.len(), |i| i + 1);
+        let mut end = candidate[..nested]
+            .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>' | '`' | ')' | ']' | '}' | ','))
+            .unwrap_or(nested);
         // A URL this function already scrubbed ends in "?[redacted]", and ']'
         // is a terminator. Take that bracket with the URL, or a second pass
         // would rewrite the query and leave the bracket behind, growing the
@@ -104,12 +138,15 @@ fn scrub_urls(text: &str) -> String {
     out
 }
 
+/// Where the first `http://` or `https://` starts, in any letter case.
 fn find_url_start(text: &str) -> Option<usize> {
-    let lower = text.to_ascii_lowercase();
-    match (lower.find("https://"), lower.find("http://")) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (a, b) => a.or(b),
-    }
+    let bytes = text.as_bytes();
+    text.match_indices("://").find_map(|(i, _)| {
+        ["https", "http"].iter().find_map(|scheme| {
+            let start = i.checked_sub(scheme.len())?;
+            bytes[start..i].eq_ignore_ascii_case(scheme.as_bytes()).then_some(start)
+        })
+    })
 }
 
 fn is_word_char(c: char) -> bool {
@@ -119,6 +156,7 @@ fn is_word_char(c: char) -> bool {
 fn scrub_tokens(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut redact_next = false;
+    let mut last_visible = ' ';
     let mut chars = text.char_indices().peekable();
     while let Some(&(start, c)) = chars.peek() {
         if is_word_char(c) {
@@ -140,13 +178,18 @@ fn scrub_tokens(text: &str) -> String {
             } else {
                 out.push_str(word);
             }
-            redact_next = is_marker(word) || (redact_next && is_auth_scheme(word));
+            redact_next = is_marker(word) || names_a_key(word, &text[end..]) || (redact_next && is_auth_scheme(word));
+            last_visible = 'a';
         } else {
             out.push(c);
             chars.next();
-            // A newline ends any "marker: value" pair.
-            if c == '\n' {
+            // A newline ends any "marker: value" pair, unless the value is
+            // still to come ("token":\n "...").
+            if c == '\n' && !matches!(last_visible, ':' | '=') {
                 redact_next = false;
+            }
+            if !c.is_whitespace() {
+                last_visible = c;
             }
         }
     }
@@ -156,6 +199,16 @@ fn scrub_tokens(text: &str) -> String {
 fn is_marker(word: &str) -> bool {
     let lower = word.to_ascii_lowercase();
     MARKERS.iter().any(|m| lower == *m)
+        || MARKER_ENDINGS.iter().any(|m| lower.ends_with(m))
+        || lower
+            .rsplit_once(['_', '-', '.'])
+            .is_some_and(|(_, last)| MARKER_LAST_PARTS.contains(&last))
+}
+
+/// `key` on its own is an ordinary word, so it counts only with a value
+/// behind it: `key=...`, `"key": "..."`, `Invalid API key: ...`.
+fn names_a_key(word: &str, rest: &str) -> bool {
+    word.eq_ignore_ascii_case("key") && rest.trim_start_matches(['"', '\'', ' ']).starts_with([':', '='])
 }
 
 fn is_auth_scheme(word: &str) -> bool {
@@ -178,12 +231,96 @@ fn looks_like_key(word: &str) -> bool {
         })
 }
 
-/// Strip control characters, collapse whitespace, truncate and scrub a string
-/// that came from a vendor before it is shown to the user.
+/// Characters that take no space or change the reading direction. In vendor
+/// text they can only mislead: they split a word a rule would have caught, or
+/// make a line read differently from what it says.
+pub(crate) fn is_invisible(c: char) -> bool {
+    matches!(c,
+        '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+        | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{fff9}'..='\u{fffb}' | '\u{e0000}'..='\u{e007f}')
+}
+
+/// Shortest run of characters shared with the key that counts as part of it.
+const SHARED_RUN: usize = 10;
+
+/// Remove `key` from `text`: the whole key, any piece of it at least
+/// `SHARED_RUN` characters long, and the same for its percent-encoded and
+/// base64 forms, in any letter case. The other rules guess from a value's
+/// shape or its neighbours. This one knows the key, so it also catches a
+/// vendor that echoes back a key no rule would recognise.
+pub fn without_key(text: &str, key: &SecretString) -> String {
+    let key = key.expose_secret();
+    let mut encoded = Zeroizing::new(String::with_capacity(key.len() * 3));
+    for b in key.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            encoded.push(char::from(b));
+        } else {
+            encoded.push('%');
+            for nibble in [b >> 4, b & 15] {
+                encoded.push(char::from_digit(u32::from(nibble), 16).unwrap_or('0'));
+            }
+        }
+    }
+    let base64 = Zeroizing::new(BASE64_STANDARD.encode(key));
+    let mut out = text.to_owned();
+    for form in [key, encoded.as_str(), base64.as_str()] {
+        out = without_runs(&out, form, SHARED_RUN.min(form.len()));
+    }
+    // "login:password" as one key: either half alone is still a secret.
+    if let Some((login, password)) = key.split_once(':') {
+        for half in [login, password] {
+            out = without_runs(&out, half, half.len().min(SHARED_RUN));
+        }
+    }
+    out
+}
+
+/// Replace every stretch of at least `min` bytes that `text` shares with
+/// `secret`. Slow on long input by design, so callers cap the text first.
+fn without_runs(text: &str, secret: &str, min: usize) -> String {
+    let (t, k) = (text.as_bytes(), secret.as_bytes());
+    // Three characters in common mean nothing, even when they are all there is.
+    if min < 4 || t.len() < min {
+        return text.to_owned();
+    }
+    let shared = |at: usize| {
+        (0..k.len())
+            .map(|from| {
+                t[at..]
+                    .iter()
+                    .zip(&k[from..])
+                    .take_while(|(a, b)| a.eq_ignore_ascii_case(b))
+                    .count()
+            })
+            .max()
+            .unwrap_or(0)
+    };
+    let mut out = String::with_capacity(text.len());
+    let (mut copied, mut at) = (0, 0);
+    while at + min <= t.len() {
+        let run = if text.is_char_boundary(at) { shared(at) } else { 0 };
+        if run < min {
+            at += 1;
+            continue;
+        }
+        let mut end = at + run;
+        while !text.is_char_boundary(end) {
+            end += 1;
+        }
+        out.push_str(&text[copied..at]);
+        out.push_str(REDACTED);
+        (copied, at) = (end, end);
+    }
+    out.push_str(&text[copied..]);
+    out
+}
+
+/// Strip control and invisible characters, collapse whitespace, truncate and
+/// scrub a string that came from a vendor before it is shown to the user.
 pub fn vendor_text(raw: &str, max_chars: usize) -> String {
     let mut cleaned = String::with_capacity(raw.len().min(max_chars * 4));
     let mut last_space = false;
-    for c in raw.chars() {
+    for c in raw.chars().filter(|c| !is_invisible(*c)) {
         let c = if c.is_control() || c.is_whitespace() { ' ' } else { c };
         if c == ' ' {
             if last_space {
@@ -448,5 +585,92 @@ mod tests {
         assert!(!out.contains(FC_KEY), "{out}");
         assert!(!out.contains("api_key"), "{out}");
         assert!(!out.contains("Authorization"), "{out}");
+    }
+
+    #[test]
+    fn compound_marker_names_are_scrubbed() {
+        for text in [
+            "app_api_key=ab12cd",
+            "xi-api-key: ab12cd",
+            "x-key: ab12cd",
+            "x-subscription-token: ab12cd",
+            "client_secret=ab12cd",
+            "{\"refresh_token\": \"ab12cd\"}",
+            "accessToken: ab12cd",
+            "Invalid API key: ab12cd",
+            "?key=ab12cd",
+        ] {
+            let out = scrub(text);
+            assert!(!out.contains("ab12cd"), "{text} -> {out}");
+            assert_eq!(scrub(&out), out);
+        }
+        // Prose about keys is left readable.
+        for text in ["Create a key in the console.", "The key is not on this plan", "max_tokens reached"] {
+            assert_eq!(scrub(text), text);
+        }
+    }
+
+    #[test]
+    fn percent_encoding_does_not_hide_a_marker() {
+        for text in [
+            "api%5Fkey%3Dab12cd",
+            "api%255Fkey%253Dab12cd",
+            "to=https%3A%2F%2Fu%3Aab12cd%40h%2Fp",
+        ] {
+            let out = scrub(text);
+            assert!(!out.contains("ab12cd"), "{text} -> {out}");
+            assert_eq!(scrub(&out), out);
+        }
+        assert_eq!(scrub("50% of 100%"), "50% of 100%");
+    }
+
+    #[test]
+    fn a_value_on_the_line_after_its_marker_is_scrubbed() {
+        let out = scrub("{\"token\":\n  \"ab12cd\"}");
+        assert!(!out.contains("ab12cd"), "{out}");
+        // Without a separator, a newline still ends the pair.
+        assert_eq!(scrub("no token\nnext line"), "no [redacted]\nnext line");
+    }
+
+    #[test]
+    fn vendor_text_drops_invisible_and_direction_changing_characters() {
+        let out = vendor_text("pay\u{202e}load\u{200b} a\u{feff}b\u{2066}c", 100);
+        assert_eq!(out, "payload abc");
+    }
+
+    #[test]
+    fn scrubbing_a_large_hostile_body_stays_fast() {
+        for unit in ["http://a ", "http://", "%25", "key=", "a/"] {
+            let text = unit.repeat(64 * 1024 / unit.len());
+            let started = std::time::Instant::now();
+            let _ = scrub(&text);
+            let took = started.elapsed();
+            assert!(took < std::time::Duration::from_secs(2), "{unit:?} took {took:?}");
+        }
+    }
+
+    #[test]
+    fn the_key_itself_is_removed_in_every_form() {
+        let key = |k: &str| SecretString::from(k.to_owned());
+        let k = key("my+plain/word=key");
+        for text in [
+            "bad key my+plain/word=key.",
+            "bad key MY+PLAIN/WORD=KEY.",
+            "bad key my%2Bplain%2Fword%3Dkey.",
+            "bad key bXkrcGxhaW4vd29yZD1rZXk=.",
+            "bad key plain/word...",
+        ] {
+            let out = without_key(text, &k);
+            assert!(out.starts_with("bad key [redacted]"), "{text} -> {out}");
+            assert!(!out.to_ascii_lowercase().contains("plain"), "{text} -> {out}");
+        }
+        // A short piece is not proof of anything and stays.
+        assert_eq!(without_key("a plain word", &k), "a plain word");
+        // Either half of a login:password pair is a secret on its own.
+        let pair = key("me@example.com:hunter2");
+        assert_eq!(without_key("user me@example.com, hunter2", &pair), "user [redacted], [redacted]");
+        // Shorter than the shared run, and text that is not ASCII.
+        assert_eq!(without_key("key abcd é", &key("abcd")), "key [redacted] é");
+        assert_eq!(without_key("ключ-пароль!", &key("ключ-пароль")), "[redacted]!");
     }
 }

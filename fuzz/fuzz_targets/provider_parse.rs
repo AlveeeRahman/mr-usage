@@ -1,4 +1,5 @@
-//! Every provider parser against arbitrary status codes and bodies.
+//! Every provider parser against arbitrary status codes and bodies, and what
+//! the window would get out of it once the poller has cleaned it.
 //!
 //! Must hold for any input: no panic, and an error carries a short, clean
 //! sentence (non-empty, no control characters, within the vendor-text budget
@@ -16,6 +17,8 @@ const MAX_ERROR_CHARS: usize = 201 + 40;
 
 fuzz_target!(|data: &[u8]| {
     let [selector, status, body @ ..] = data else { return };
+    // A key no rule about shapes would recognise.
+    fuzz::check_reply(*selector, *status, body, &"plainwordkey".to_owned().into());
     if let Err(e) = fuzz::parse(*selector, *status, body) {
         let text = e.to_string();
         assert!(!text.is_empty(), "empty error text");

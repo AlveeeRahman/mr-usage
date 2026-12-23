@@ -235,7 +235,7 @@
     <tr><td><a href="providers/deepseek.html">DeepSeek</a></td><td>Main number: total balance, in the currency DeepSeek bills you in (yuan or dollars). Details: how much of it was granted by DeepSeek and how much you topped up, and a warning when the balance is too low to run inference.</td></tr>
     <tr><td><a href="providers/moonshot.html">Moonshot (Kimi)</a></td><td>Main number: spendable balance in dollars, which is cash plus vouchers. Details: the voucher balance and the cash balance separately, and a warning when inference is blocked. A negative cash balance means you owe Moonshot money.</td></tr>
     <tr><td><a href="providers/vercelgateway.html">Vercel AI Gateway</a></td><td>Main number: the team&#x27;s remaining AI Gateway credit in dollars. Details: everything spent since the account opened, labelled Used so far. Vercel does not report a monthly figure.</td></tr>
-    <tr><td><a href="providers/novita.html">Novita AI</a></td><td>Main number: spendable balance in dollars. When the account has a credit line, the main number counts down from that line. Details: the topped-up balance and any amount owed.</td></tr>
+    <tr><td><a href="providers/novita.html">Novita AI</a></td><td>Main number: spendable balance in dollars. It includes the credit line when the account has one. Details: the topped-up balance, the credit line and any amount owed.</td></tr>
     <tr><td><a href="providers/siliconflow.html">SiliconFlow</a></td><td>Main number: total balance in dollars. Details: how much of it was granted by SiliconFlow and how much you topped up.</td></tr>
     <tr><td><a href="providers/venice.html">Venice AI</a></td><td>Main number: dollars left, which is your US dollar balance plus any bundled plan credits. Details: the bundled credits, your DIEM balance and when it renews, when the key expires, and any amount owed. An account with DIEM and no dollars shows DIEM as the main number.</td></tr>
     <tr><td><a href="providers/openuncensored.html">OpenUncensored</a></td><td>Main number: dollars left to spend, after usage that has not been billed yet. Details: that unbilled usage, and any amount owed when the balance is below zero.</td></tr>
@@ -305,7 +305,7 @@
 
   <section class="narrow">
     <h2>Where your keys live</h2>
-    <p>macOS Keychain, Windows Credential Manager, or the Secret Service on Linux (GNOME Keyring, KWallet, KeePassXC), under the service name <code>mr-usage</code>. The app reads a key at the moment it calls the vendor, wraps it in a zeroizing type, and drops it. There is no server, no account, no analytics and no update check.</p>
+    <p>macOS Keychain, Windows Credential Manager, or the Secret Service on Linux (GNOME Keyring, KWallet, KeePassXC), under the service name <code>mr-usage</code>. The app reads a key at the moment it calls the vendor, wraps it in a zeroizing type, and drops it. There is no server, no account and no analytics. The app looks for a new version only when you press the button for it.</p>
     <p>The full security design is in the <a href="https://github.com/AlveeeRahman/mr-usage/blob/main/docs/THREAT_MODEL.md">threat model</a> and every external fact is sourced in <a href="https://github.com/AlveeeRahman/mr-usage/blob/main/docs/SOURCES.md">SOURCES.md</a>.</p>
   </section>
 

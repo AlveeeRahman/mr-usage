@@ -10,7 +10,8 @@
 //! into its base data directory whether or not incognito is on (observed
 //! 2026-10-16 with WebKitGTK 4.1), so the whole base directory is a
 //! per-launch folder in `$XDG_RUNTIME_DIR` (a user-only tmpfs cleared at
-//! logout), removed when the app exits. Incognito is left off there: it adds
+//! logout), or in the temp folder when there is none, that only this user can
+//! open and that is removed when the app exits. Incognito is left off there: it adds
 //! nothing on top of a throwaway directory, and wry 0.57 disables WebKit
 //! automation for incognito contexts, which would make the WebDriver
 //! end-to-end test impossible.
@@ -59,6 +60,17 @@ pub fn create_main(app: &mut App, saved: Option<WindowGeometry>) -> tauri::Resul
 
     builder.build()?;
     Ok(())
+}
+
+/// Show the window that is already open, when the app is started a second time.
+#[cfg(not(target_os = "macos"))]
+pub fn bring_forward(app: &AppHandle) {
+    let Some(window) = app.get_webview_window("main") else { return };
+    for step in [window.unminimize(), window.show(), window.set_focus()] {
+        if let Err(e) = step {
+            tracing::warn!(error = %e, "could not bring the window forward");
+        }
+    }
 }
 
 /// True when the top-left corner, in logical pixels, lies inside one of the
@@ -140,15 +152,29 @@ pub fn cleanup(handle: &AppHandle) {
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use std::os::unix::fs::DirBuilderExt;
+    use std::hash::{BuildHasher, RandomState};
+    use std::io::ErrorKind;
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
     use std::path::{Path, PathBuf};
 
     const PREFIX: &str = "mr-usage-webview-";
 
-    fn base() -> PathBuf {
-        std::env::var_os("XDG_RUNTIME_DIR")
-            .map(PathBuf::from)
-            .filter(|p| p.is_dir())
+    #[allow(unsafe_code)]
+    fn own_uid() -> u32 {
+        // SAFETY: takes nothing, returns a number and cannot fail.
+        unsafe { libc::geteuid() }
+    }
+
+    fn is_ours(path: &Path) -> bool {
+        std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && m.uid() == own_uid())
+    }
+
+    /// The session's runtime folder, when it is what the XDG specification
+    /// promises: ours, and closed to everyone else. Otherwise the shared temp
+    /// folder.
+    fn base(runtime: Option<PathBuf>) -> PathBuf {
+        runtime
+            .filter(|p| std::fs::metadata(p).is_ok_and(|m| m.is_dir() && m.uid() == own_uid() && m.mode() & 0o077 == 0))
             .unwrap_or_else(std::env::temp_dir)
     }
 
@@ -158,22 +184,75 @@ mod linux {
         let Ok(entries) = std::fs::read_dir(base) else { return };
         for entry in entries.flatten() {
             let name = entry.file_name();
-            let Some(pid) = name.to_str().and_then(|n| n.strip_prefix(PREFIX)) else {
+            let Some(rest) = name.to_str().and_then(|n| n.strip_prefix(PREFIX)) else {
                 continue;
             };
-            if pid.parse::<u32>().is_ok() && !Path::new("/proc").join(pid).exists() {
+            // Before 1.1 the name ended at the PID.
+            let pid = rest.split('-').next().unwrap_or(rest);
+            if pid.parse::<u32>().is_ok() && !Path::new("/proc").join(pid).exists() && is_ours(&entry.path()) {
                 let _ = std::fs::remove_dir_all(entry.path());
             }
         }
     }
 
     pub fn prepare() -> tauri::Result<PathBuf> {
-        let base = base();
-        sweep(&base);
-        let dir = base.join(format!("{PREFIX}{}", std::process::id()));
-        // A folder with our PID can only be a leftover from a reused PID.
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
-        Ok(dir)
+        Ok(prepare_in(&base(std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from)))?)
+    }
+
+    /// A new folder that only this user can open. The random part of the name
+    /// keeps another user of a shared temp folder from taking it first, and
+    /// `create` refuses a name that is taken, so nothing planted is ever used.
+    fn prepare_in(base: &Path) -> std::io::Result<PathBuf> {
+        sweep(base);
+        let mut tries = 0;
+        loop {
+            // Each `RandomState` is seeded by the system's random source.
+            let random = RandomState::new().hash_one(tries);
+            let dir = base.join(format!("{PREFIX}{}-{random:016x}", std::process::id()));
+            match std::fs::DirBuilder::new().mode(0o700).create(&dir) {
+                Ok(()) => return Ok(dir),
+                Err(e) if e.kind() == ErrorKind::AlreadyExists && tries < 8 => tries += 1,
+                Err(e) => return Err(e),
+            }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use std::os::unix::fs::PermissionsExt;
+
+        use super::*;
+
+        fn mode(path: &Path, bits: u32) {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(bits)).unwrap();
+        }
+
+        #[test]
+        fn the_folder_is_private_and_a_planted_name_does_not_stop_startup() {
+            let base = std::env::temp_dir().join(format!("mr-usage-window-test-{}", std::process::id()));
+            std::fs::create_dir_all(&base).unwrap();
+            // What another user could prepare for a process id, before 1.1.
+            std::fs::write(base.join(format!("{PREFIX}{}", std::process::id())), b"planted").unwrap();
+            // A crashed run's folder. No process has this id: the kernel's limit is lower.
+            let stale = base.join(format!("{PREFIX}4294967295-00"));
+            std::fs::create_dir(&stale).unwrap();
+            let (a, b) = (prepare_in(&base).unwrap(), prepare_in(&base).unwrap());
+            assert_ne!(a, b);
+            assert_eq!(std::fs::metadata(&a).unwrap().mode() & 0o777, 0o700);
+            assert!(!stale.exists());
+            std::fs::remove_dir_all(&base).unwrap();
+        }
+
+        #[test]
+        fn a_runtime_folder_open_to_others_is_not_used() {
+            let dir = std::env::temp_dir().join(format!("mr-usage-runtime-test-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            mode(&dir, 0o700);
+            assert_eq!(base(Some(dir.clone())), dir);
+            mode(&dir, 0o755);
+            assert_eq!(base(Some(dir.clone())), std::env::temp_dir());
+            assert_eq!(base(None), std::env::temp_dir());
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
     }
 }

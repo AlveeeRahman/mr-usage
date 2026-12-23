@@ -41,10 +41,12 @@ npm run typecheck && npm audit --audit-level=low
 Fuzzing, with nightly Rust and [cargo-fuzz](https://rust-fuzz.github.io/book/cargo-fuzz.html) (`cargo install cargo-fuzz`). The targets live in `fuzz/fuzz_targets/` and are built from the core crate's `fuzzing` feature, which the app never enables. CI runs each one for a minute on every push; locally a run keeps going until you stop it or it finds a crash, which it writes to `fuzz/artifacts/`:
 
 ```sh
+python3 .github/scripts/seed-fuzz.py       # start from the documented replies
 cargo +nightly fuzz list
-cargo +nightly fuzz run provider_parse     # every provider parser, any status and body
+cargo +nightly fuzz run provider_parse     # every provider parser, and what the window gets from it
 cargo +nightly fuzz run redact             # scrubbing is idempotent and never exceeds its budget
 cargo +nightly fuzz run error_message      # the shared error-body reader
+cargo +nightly fuzz run user_input         # typed settings never send a key elsewhere
 ```
 
 Linux only, with an unlocked Secret Service running:
@@ -62,6 +64,18 @@ bash .github/scripts/smoke-linux.sh deb target/release/bundle/deb/*.deb
 bash .github/scripts/smoke-macos.sh target/release/bundle/dmg/*.dmg
 pwsh .github/scripts/smoke-windows.ps1 -Kind nsis -Installer <setup.exe>
 ```
+
+Update tests, which install the published 1.0, use it, put the new build over it while it is open, and check that the settings, the window's place and a saved key are still there and that one copy is left. They need a build newer than 1.0:
+
+```sh
+bash .github/scripts/update-linux.sh deb target/release/bundle/deb/*.deb
+bash .github/scripts/update-macos.sh target/release/bundle/dmg/*.dmg
+pwsh .github/scripts/update-windows.ps1
+```
+
+To try the macOS build by hand before a release, open the newest `install-smoke` run on `main` on GitHub and download `mr-usage-mac-apple-silicon` from the bottom of its page (you have to be signed in, and it is kept for two weeks). Then `sh installers/install.sh --from <the unpacked folder>`.
+
+What an update relies on, so none of it may change: the product name `Mr. Usage`, the identifier `io.github.alveeerahman.mr-usage`, the program name `mr-usage`, and a version that goes up. Tauri derives the Windows installers' ids from the product name.
 
 The same jobs run the user-facing installer against the fresh packages (`installers/install.sh --from <dir>`, `installers/install.ps1 -From <dir>`) and then uninstall with it, so the path a user takes is the path that is tested.
 
@@ -84,15 +98,17 @@ To remove a provider that a release already had, also add its id and name to `RE
 
 ## Release
 
-Add a `## [0.2.0] - YYYY-MM-DD` section to `CHANGELOG.md` first, moving the entries from "Unreleased" under it; the workflow copies that section into the release notes and stops, before building anything, when the tag has no section. Then:
+Tags, headings and release titles carry one decimal place (`v1.1`). Cargo, npm and Tauri insist on three parts, so `Cargo.toml`, `package.json`, `package-lock.json` and `src-tauri/tauri.conf.json` say `1.1.0`. `bash .github/scripts/set-version.sh 1.1` writes all four, and `bash .github/scripts/check-release.sh v1.1` tells you whether they agree.
+
+Add a `## [1.1] - YYYY-MM-DD` section to `CHANGELOG.md`, moving the entries from "Unreleased" under it; the workflow copies that section into the release notes. Merge both, wait for the checks on `main`, then:
 
 ```sh
-git tag v0.2.0 && git push origin v0.2.0
+git tag v1.1 && git push origin v1.1
 ```
 
-The release workflow builds macOS (Apple silicon and Intel), Windows and Linux, uploads everything to a draft release, appends `SHA256SUMS.txt` with a Sigstore signature of it and a build-provenance attestation for every installer, and then installs that draft on a fresh runner of each OS through `installers/install.sh --version v0.2.0` and `installers/install.ps1 -Version v0.2.0`, and uninstalls it again. Review the draft on GitHub and publish it. The install scripts fetch the latest published release, so a draft is invisible to users until you publish.
+Before it builds anything the release workflow checks that the tag matches the version in every file, that the commit is on `main`, that every CI and installer check passed on that very commit, and that no new advisory applies. It then builds macOS (Apple silicon and Intel), Windows and Linux with no write access and no caches, uploads everything to a draft release, adds `SHA256SUMS.txt` with a Sigstore signature of it and a build-provenance attestation for every installer, and then installs that draft on a fresh runner of each OS through `installers/install.sh --version v1.1` and `installers/install.ps1 -Version v1.1`, and uninstalls it again. Review the draft on GitHub and publish it. The install scripts fetch the latest published release, so a draft is invisible to users until you publish.
 
-The tag can also be given to the workflow by hand (Actions, release, Run workflow, fill in `tag`), for a machine that cannot push tags. The draft is the same, and GitHub creates the git tag when it is published. Tick `publish` on that form and the workflow publishes the draft itself, but only after the installers were built, checksummed and test-installed on a fresh runner of each OS. A stale draft for the same tag is removed first, and a tag that is already published stops the run. Tick `replace` as well, and only to repair a broken release, to remove the published release and its git tag and rebuild them from the commit the workflow runs on. The draft is created once, in the `prepare` job, and the four builders upload into it by id; letting each builder find-or-create the draft is a race that can split the installers across two releases with the same tag (tauri-apps/tauri-action#914).
+The tag can also be given to the workflow by hand (Actions, release, Run workflow, fill in `tag`), for a machine that cannot push tags. The draft is the same, and GitHub creates the git tag when it is published. Tick `publish` on that form and the workflow publishes the draft itself, but only after the installers were built, checksummed and test-installed on a fresh runner of each OS. A stale draft for the same tag is removed first, and a tag that is already published stops the run. Tick `replace` as well, and only to repair a broken release, to remove the published release and its git tag and rebuild them from the commit the workflow runs on. The draft is created once, in the `prepare` job, and filled by the `checksums` job from what the four builders hand over.
 
 `main` is protected by a repository ruleset: changes arrive through pull requests, the CI and installer checks must pass on the pull request's head, and force pushes and deletion are refused. Create a branch, push it, open a pull request, and merge when the checks are green.
 
@@ -100,6 +116,6 @@ Do not push a change to any file under `.github/workflows/` to `main` while a re
 
 ### Delivery rehearsal
 
-Run the same workflow by hand (Actions → release → Run workflow, or `gh workflow run release.yml --ref main`). It builds a throwaway draft named `v0.0.0-ci.<run number>`, runs the checksum and install jobs against it, and deletes the draft at the end. Nothing is published and no git tag is created. Use it after changing the bundler config, the install scripts or the release workflow itself. It costs four build runners, two of them macOS.
+Run the same workflow by hand (Actions → release → Run workflow, or `gh workflow run release.yml --ref main`). It builds a throwaway draft named `v0.0.0-ci.<run number>`, runs the checksum and install jobs against it, and deletes the draft and the built files at the end. No release is published and no git tag is created. The provenance and signing steps are skipped, because both write to a public log that cannot be edited, so they first run on the real draft, before anyone publishes it. The run's page and its log are public like every other run, and a signed-in GitHub user can fetch the built files from it until the last job removes them. Use it after changing the bundler config, the install scripts or the release workflow itself. It costs four build runners, two of them macOS.
 
 The scripts find a draft through `GH_TOKEN`: `install.sh` then downloads with `gh`, and `install.ps1` reads the API asset URLs. Users never set that variable and take the public download path.

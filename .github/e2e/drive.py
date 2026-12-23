@@ -89,6 +89,14 @@ try:
     check("the start removes the old xAI key from the OS keystore", not stored("xai"))
     check("the start leaves other entries alone", stored("e2e-bystander"))
 
+    # A provider with an extra setting: updates from the poller must not wipe
+    # what the user is typing. Changing the interval sends one per provider.
+    js("const s=document.getElementById('add-provider'); s.value='azurequantum'; s.dispatchEvent(new Event('change'));")
+    js("document.getElementById('add-config').value = 'half typed';")
+    js("const i=document.getElementById('poll-interval'); i.value='900'; i.dispatchEvent(new Event('change'));")
+    wait_for("return document.getElementById('settings-status').textContent==='Saved.'", 10)
+    time.sleep(1)
+    check("an update keeps a half-typed identifier", js("return document.getElementById('add-config').value") == "half typed")
     js("const s=document.getElementById('add-provider'); s.value='serpapi'; s.dispatchEvent(new Event('change'));")
     check("endpoint shown before saving", js("return document.getElementById('add-endpoint').textContent") == "https://serpapi.com/account.json")
     req("POST", f"/session/{sid}/element/{el('#add-key')}/value", {"text": KEY})
@@ -121,6 +129,41 @@ try:
     check("forget removes the key from the OS keystore", "serpapi" not in secret_search())
     js("const t=document.getElementById('theme'); t.value='system'; t.dispatchEvent(new Event('change'));")
     shot("04-after-forget.png")
+    for _ in range(20):
+        saved = json.load(open(SETTINGS))
+        if "xai" not in json.dumps(saved): break
+        time.sleep(0.5)
+    check("the settings file no longer names xAI", "xai" not in json.dumps(saved), json.dumps(saved))
+    check("the other settings survive the update", saved["enabled"][:1] == ["deepseek"] and saved["pinned"] == ["deepseek"]
+          and saved["pollIntervalSecs"] == 900 and saved["providerConfig"] == {"deepgram": "project-1"})
+
+    # Commands called the way the window calls them, through the granted IPC.
+    def call(command, args):
+        js("const [c, a] = arguments; window.__answer = null; window.__TAURI_INTERNALS__.invoke(c, a)"
+           ".then(v => { window.__answer = {ok: v}; }, e => { window.__answer = {error: String(e)}; });", command, args)
+        return wait_for("return window.__answer", 30) or {}
+    for provider in ("serpapi", "tavily"):
+        call("save_key", {"providerId": provider, "key": KEY})
+    before_removal = secret_search()
+    refused = call("forget_all_keys", {"confirmed": False})
+    check("removing every key needs a yes", "Confirm first" in refused.get("error", "") and "serpapi" in before_removal and secret_search() == before_removal, str(refused))
+    removed = call("forget_all_keys", {"confirmed": True})
+    left = secret_search()
+    check("every key is removed at once", "error" not in removed and "serpapi" not in left and "tavily" not in left, str(removed))
+    check("and every card with it", wait_for("return document.querySelectorAll('.card.keyed').length===0 ? 'gone' : null", 10))
+
+    # The network may be missing or GitHub may refuse. Both have to be readable.
+    update = call("check_for_updates", {})
+    found = update.get("ok") or {}
+    check("the update check answers in words or with a version",
+          (set(found) == {"current", "latest", "updateAvailable", "releasesPage"} and found["releasesPage"].startswith("https://github.com/"))
+          or update.get("error", "").startswith(("GitHub", "Network error", "Something between")), str(update))
+
+    # A second start hands over to the window that is open.
+    second = subprocess.run([APP], capture_output=True, text=True, timeout=30)
+    running = subprocess.run(["pgrep", "-c", "-x", "mr-usage"], capture_output=True, text=True).stdout.strip()
+    check("a second start ends at once and leaves one copy", second.returncode == 0 and running == "1", f"exit {second.returncode}, running {running}")
+    check("the open window still answers", js("return document.readyState") == "complete")
     before = js("return location.href")
     js("setTimeout(() => { location.href = 'https://example.com/'; }, 0); return true")
     time.sleep(3)
@@ -129,14 +172,6 @@ try:
 finally:
     try: req("DELETE", f"/session/{sid}")
     except Exception as e: print("delete session:", e)
-
-for _ in range(20):
-    saved = json.load(open(SETTINGS))
-    if "xai" not in json.dumps(saved): break
-    time.sleep(0.5)
-check("the settings file no longer names xAI", "xai" not in json.dumps(saved), json.dumps(saved))
-check("the other settings survive the update", saved["enabled"][:1] == ["deepseek"] and saved["pinned"] == ["deepseek"]
-      and saved["pollIntervalSecs"] == 900 and saved["providerConfig"] == {"deepgram": "project-1"})
 
 json.dump(results, open(os.path.join(OUT, "results.json"), "w"), indent=1)
 print("SUMMARY", sum(ok for _, ok, _ in results), "/", len(results))

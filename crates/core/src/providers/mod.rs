@@ -239,13 +239,28 @@ pub(crate) fn cents(usd: Option<f64>) -> Option<u64> {
     usd.filter(|n| n.is_finite() && *n >= 0.0).map(|n| (n * 100.0).round() as u64)
 }
 
+/// True when a vendor's error line says the key was refused. Vendors that
+/// answer HTTP 200 for everything leave only the text to go by. "Keyword" and
+/// "author" are everyday words at an SEO vendor and say nothing about the key,
+/// and a web page is an outage or a block, not an answer.
+pub(crate) fn blames_key(text: &str) -> bool {
+    if text.trim_start().starts_with('<') {
+        return false;
+    }
+    let lower = text.to_ascii_lowercase().replace("keyword", "");
+    ["key", "unauth", "authoriz", "authoris", "authenticat"]
+        .iter()
+        .any(|w| lower.contains(w))
+}
+
 /// A finite number a vendor sent as a string.
 pub(crate) fn decimal(raw: Option<&str>) -> Option<f64> {
     raw?.trim().parse::<f64>().ok().filter(|n| n.is_finite())
 }
 
-/// A dollar balance that may be below zero, as (cents left, cents owed). One of
-/// the two is always zero.
+/// A balance that may be below zero, as (cents left, cents owed). One of the two
+/// is always zero. A debt is a reading, not a broken reply: the card shows zero
+/// left and what is owed.
 pub(crate) fn signed_cents(usd: f64) -> Option<(u64, u64)> {
     let size = cents(Some(usd.abs()))?;
     Some(if usd < 0.0 { (0, size) } else { (size, 0) })
@@ -478,5 +493,24 @@ mod tests {
         assert_eq!(dollars(7450), "$74.50");
         assert_eq!(dollars(5), "$0.05");
         assert_eq!(whole(500.784475), "500");
+    }
+
+    /// Prepaid accounts can go below zero. That is a debt, not a broken reply.
+    #[test]
+    fn a_negative_balance_is_a_debt_for_every_dollar_balance_vendor() {
+        let (ok, now) = (reqwest::StatusCode::OK, jiff::Timestamp::UNIX_EPOCH);
+        for (name, result) in [
+            ("brightdata", brightdata::parse(ok, None, br#"{"balance":-3.2}"#, now)),
+            ("linkup", linkup::parse(ok, None, br#"{"balance":-3.2}"#, now)),
+            ("vercelgateway", vercelgateway::parse(ok, None, br#"{"balance":"-3.2"}"#, now)),
+            (
+                "siliconflow",
+                siliconflow::parse(ok, None, br#"{"data":{"totalBalance":"-3.2"}}"#, now),
+            ),
+        ] {
+            let s = result.unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(s.remaining, Some(0), "{name}");
+            assert!(s.extra.contains(&("Owed".to_owned(), "$3.20".to_owned())), "{name}: {:?}", s.extra);
+        }
     }
 }

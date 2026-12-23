@@ -208,12 +208,12 @@ PROVIDERS = [
     dict(
         id='novita', name='Novita AI',
         head='Check your Novita AI balance',
-        lead="Mr. Usage reads Novita AI's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: spendable balance in dollars. When the account has a credit line, the main number counts down from that line. Details: the topped-up balance and any amount owed.",
-        card='Main number: spendable balance in dollars. When the account has a credit line, the main number counts down from that line. Details: the topped-up balance and any amount owed.',
+        lead="Mr. Usage reads Novita AI's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: spendable balance in dollars. It includes the credit line when the account has one. Details: the topped-up balance, the credit line and any amount owed.",
+        card='Main number: spendable balance in dollars. It includes the credit line when the account has one. Details: the topped-up balance, the credit line and any amount owed.',
         endpoint='`GET https://api.novita.ai/openapi/v1/billing/balance/detail`', auth='`Authorization: Bearer <key>` header.',
         docs='https://docs.novita.ai/api-reference/basic-get-user-balance',
         cost='the balance call is a billing lookup, not a model request; the docs list no price and it consumes no balance.',
-        note='Shows the spendable balance. The limit, when shown, is the credit line Novita lets you owe.',
+        note='Shows the spendable balance. It includes the credit line, when Novita gives the account one.',
     ),
     dict(
         id='fal', name='fal.ai',

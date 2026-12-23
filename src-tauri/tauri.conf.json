@@ -73,6 +73,20 @@
           "gnome-keyring"
         ]
       }
+    },
+    "windows": {
+      "allowDowngrades": false,
+      "nsis": {
+        "installerHooks": "windows/update-in-place.nsh"
+      },
+      "wix": {
+        "fragmentPaths": [
+          "windows/one-copy.wxs"
+        ],
+        "componentGroupRefs": [
+          "OneCopy"
+        ]
+      }
     }
   }
 }
