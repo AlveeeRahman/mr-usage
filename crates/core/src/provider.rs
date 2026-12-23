@@ -19,7 +19,7 @@ pub enum Unit {
     Searches,
     /// Context7 counts requests.
     Requests,
-    /// Elicit reports a percentage of plan usage, not a count.
+    /// Ollama reports a percentage of plan usage, not a count.
     Percent,
     /// Money in US cents.
     Usd,

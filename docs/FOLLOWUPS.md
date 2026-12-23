@@ -5,7 +5,7 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 ## Needs a live account
 
 1. Live verification. Every provider is verified against vendor documentation, and each 1.0.0 provider's section in `docs/SOURCES.md` lists what its docs leave unverified (Brave's headers on a rejected request, Semrush over https, the Keywords Everywhere host, DataForSEO's limits table, the exact bad-key codes of Majestic and Serpstat). Firecrawl and SerpApi have been run with real keys (2026-10-17). Do the same for the rest and record the date and the fields seen.
-2. Cost of the usage call. Firecrawl's is confirmed free on the hosted service (credits unchanged across polls on a live account). SerpApi, Context7 and Hunter document their call as free. Elicit, Tavily, OpenRouter, Apify and Runway do not say, so poll twice with no other usage and compare.
+2. Cost of the usage call. Firecrawl's is confirmed free on the hosted service (credits unchanged across polls on a live account). SerpApi, Context7 and Hunter document their call as free. Tavily, OpenRouter, Apify and Runway do not say, so poll twice with no other usage and compare.
 
 ## Release and distribution
 
@@ -51,6 +51,7 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 29. Checked on 2026-12-23 and not added:
     - Admin, service or organization key needed: Exa, MiniMax, Cartesia, Parallel.
     - xAI was in 1.0 and is out, because it shows a balance only to a Management key, which can also manage a team's keys.
+    - Mangools and Elicit were in 1.0 and are out, because hardly anyone was found using their APIs.
     - OpenAI spend is out for now, because it needs an organization Admin key. OpenAI documents no balance.
     - Anthropic's usage and cost pages say keys scoped to a single workspace do not work for those endpoints.
     - No documented endpoint for what is left or spent: Abacus.AI (other people's tools call an account address on its RouteLLM host, but Abacus.AI's own docs and Python client do not mention it), Wispr Flow, AssemblyAI, Gladia, Hume, Speechify, Resemble AI (a billing call with no described contents), Browser Use (the current v4 API has none).

@@ -98,15 +98,15 @@ To remove a provider that a release already had, also add its id and name to `RE
 
 ## Release
 
-Tags, headings and release titles carry one decimal place (`v1.1`). Cargo, npm and Tauri insist on three parts, so `Cargo.toml`, `package.json`, `package-lock.json` and `src-tauri/tauri.conf.json` say `1.1.0`. `bash .github/scripts/set-version.sh 1.1` writes all four, and `bash .github/scripts/check-release.sh v1.1` tells you whether they agree.
+Tags, headings and release titles carry one decimal place (`v1.2`). Cargo, npm and Tauri insist on three parts, so `Cargo.toml`, `package.json`, `package-lock.json` and `src-tauri/tauri.conf.json` say `1.2.0`. `bash .github/scripts/set-version.sh 1.2` writes all four, and `bash .github/scripts/check-release.sh v1.2` tells you whether they agree.
 
-Add a `## [1.1] - YYYY-MM-DD` section to `CHANGELOG.md`, moving the entries from "Unreleased" under it; the workflow copies that section into the release notes. Merge both, wait for the checks on `main`, then:
+Add a `## [1.2] - YYYY-MM-DD` section to `CHANGELOG.md`, moving the entries from "Unreleased" under it; the workflow copies that section into the release notes. Merge both, wait for the checks on `main`, then:
 
 ```sh
-git tag v1.1 && git push origin v1.1
+git tag v1.2 && git push origin v1.2
 ```
 
-Before it builds anything the release workflow checks that the tag matches the version in every file, that the commit is on `main`, that every CI and installer check passed on that very commit, and that no new advisory applies. It then builds macOS (Apple silicon and Intel), Windows and Linux with no write access and no caches, uploads everything to a draft release, adds `SHA256SUMS.txt` with a Sigstore signature of it and a build-provenance attestation for every installer, and then installs that draft on a fresh runner of each OS through `installers/install.sh --version v1.1` and `installers/install.ps1 -Version v1.1`, and uninstalls it again. Review the draft on GitHub and publish it. The install scripts fetch the latest published release, so a draft is invisible to users until you publish.
+Before it builds anything the release workflow checks that the tag matches the version in every file, that the commit is on `main`, that every CI and installer check passed on that very commit, and that no new advisory applies. It then builds macOS (Apple silicon and Intel), Windows and Linux with no write access and no caches, uploads everything to a draft release, adds `SHA256SUMS.txt` with a Sigstore signature of it and a build-provenance attestation for every installer, and then installs that draft on a fresh runner of each OS through `installers/install.sh --version v1.2` and `installers/install.ps1 -Version v1.2`, and uninstalls it again. Review the draft on GitHub and publish it. The install scripts fetch the latest published release, so a draft is invisible to users until you publish.
 
 The tag can also be given to the workflow by hand (Actions, release, Run workflow, fill in `tag`), for a machine that cannot push tags. The draft is the same, and GitHub creates the git tag when it is published. Tick `publish` on that form and the workflow publishes the draft itself, but only after the installers were built, checksummed and test-installed on a fresh runner of each OS. A stale draft for the same tag is removed first, and a tag that is already published stops the run. Tick `replace` as well, and only to repair a broken release, to remove the published release and its git tag and rebuild them from the commit the workflow runs on. The draft is created once, in the `prepare` job, and filled by the `checksums` job from what the four builders hand over.
 

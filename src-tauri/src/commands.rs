@@ -350,11 +350,13 @@ mod tests {
             .unwrap();
         app.poller.key_saved("tavily");
         // Left by an earlier release, and not deleted at the start.
-        app.keystore.set("xai", &SecretString::from("xai-0123456789".to_owned())).unwrap();
+        for (id, _) in RETIRED {
+            app.keystore.set(id, &SecretString::from("old-0123456789".to_owned())).unwrap();
+        }
         // The settings file cannot be written here. The keys are gone all the same.
         assert!(app.forget_everything().await.unwrap_err().contains("settings file"));
         assert!(app.poller.keyed_ids().is_empty() && app.settings().enabled.is_empty());
-        for id in ["firecrawl", "tavily", "xai"] {
+        for id in ["firecrawl", "tavily", "elicit", "mangools", "xai"] {
             assert!(app.keystore.get(id).unwrap().is_none(), "{id}");
         }
     }

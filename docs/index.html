@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#121214">
 <title>Mr. Usage: a desktop API credit monitor</title>
-<meta name="description" content="A desktop API credit monitor: see what you have left at 61 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
+<meta name="description" content="A desktop API credit monitor: see what you have left at 59 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
 <link rel="canonical" href="https://alveeerahman.github.io/mr-usage/">
 <link rel="icon" type="image/png" sizes="1024x1024" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mr. Usage">
 <meta property="og:title" content="Mr. Usage: a desktop API credit monitor">
-<meta property="og:description" content="A desktop API credit monitor: see what you have left at 61 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
+<meta property="og:description" content="A desktop API credit monitor: see what you have left at 59 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
 <meta property="og:url" content="https://alveeerahman.github.io/mr-usage/">
 <meta property="og:image" content="https://alveeerahman.github.io/mr-usage/assets/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -25,7 +25,7 @@
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "name": "Mr. Usage",
-  "description": "A desktop API credit monitor: see what you have left at 61 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.",
+  "description": "A desktop API credit monitor: see what you have left at 59 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.",
   "url": "https://alveeerahman.github.io/mr-usage/",
   "codeRepository": "https://github.com/AlveeeRahman/mr-usage",
   "programmingLanguage": ["Rust", "TypeScript"],
@@ -93,7 +93,7 @@
       "name": "Does checking usage cost credits?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. Elicit, OpenRouter, Apify and Runway do not say, and the card for each says so."
+        "text": "SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. OpenRouter, Apify and Runway do not say, and the card for each says so."
       }
     },
     {
@@ -178,7 +178,7 @@
 
   <header class="hero">
     <h1>What you have left on each paid API</h1>
-    <p class="tag">One window for what you have left at 61 paid APIs: search and scraping, research and data, LLM inference, speech and media, email, compute, quantum and SEO. How much is left, when each plan renews, what you have spent. Keys go into your operating system's credential store and never come back to the window.</p>
+    <p class="tag">One window for what you have left at 59 paid APIs: search and scraping, research and data, LLM inference, speech and media, email, compute, quantum and SEO. How much is left, when each plan renews, what you have spent. Keys go into your operating system's credential store and never come back to the window.</p>
     <div class="ctas">
       <a class="cta primary" href="#install">Install</a>
       <a class="cta" href="https://github.com/AlveeeRahman/mr-usage/releases/latest">Latest release</a>
@@ -198,7 +198,7 @@
       <div class="card"><h3>Nothing on disk but your settings</h3><p>Usage numbers and today's history live in memory. They are wiped at midnight, when you press Wipe history now, and when the app quits.</p></div>
       <div class="card"><h3>Low and Nearly out, in words</h3><p>A yellow Low badge under 20% left and a red Nearly out badge under 5%, with the word next to the colour, so the state never depends on colour alone.</p></div>
       <div class="card"><h3>No account, no server, no analytics</h3><p>The only network traffic is the usage call to each vendor you added a key for, and a version check when you press the button. Both use TLS 1.2 or newer and a fixed list of calls.</p></div>
-      <div class="card"><h3>Checked on every push</h3><p>More than 440 tests on three operating systems, a real keystore round trip with a core-dump leak scan, an end-to-end run through WebDriver, and installer smoke tests for every package.</p></div>
+      <div class="card"><h3>Checked on every push</h3><p>More than 430 tests on three operating systems, a real keystore round trip with a core-dump leak scan, an end-to-end run through WebDriver, and installer smoke tests for every package.</p></div>
     </div>
   </section>
 
@@ -224,7 +224,6 @@
     <h3>Research and data</h3>
     <table>
     <tr><th>Provider</th><th>What the card shows</th></tr>
-    <tr><td><a href="providers/elicit.html">Elicit</a></td><td>Main number: the percentage of the plan still unused, out of 100. Details: when the period ends, whether Elicit still allows usage, and extra-usage spend in dollars against its cap.</td></tr>
     <tr><td><a href="providers/context7.html">Context7</a></td><td>Main number: requests left this month, out of the plan&#x27;s included requests. Details: the plan name, when usage resets, requests made this month, and on paid plans the extra requests and their cost against the spending limit.</td></tr>
     <tr><td><a href="providers/hunter.html">Hunter</a></td><td>Main number: searches left, out of the plan&#x27;s searches. Details: the plan name, verifications left, and on plans with one shared credit pool the pool itself (the search count is then an estimate drawn from that pool).</td></tr>
     </table>
@@ -292,7 +291,6 @@
     <tr><td><a href="providers/semrush.html">Semrush</a></td><td>Main number: Standard API units left. Semrush reports no limit and no renewal date, so there is no meter and no details.</td></tr>
     <tr><td><a href="providers/seranking.html">SE Ranking</a></td><td>Main number: Data API units left, out of the subscription total. The renewal date is the subscription&#x27;s expiry. Details: the subscription status and its start date.</td></tr>
     <tr><td><a href="providers/serpstat.html">Serpstat</a></td><td>Main number: API credits left, out of the plan&#x27;s maximum. Serpstat counts one credit per result line, so a 100-row report costs 100 credits. Details: credits used this period, and extension credits left. Serpstat reports no renewal date.</td></tr>
-    <tr><td><a href="providers/mangools.html">Mangools</a></td><td>Mangools gives every tool its own allowance, called a pool: SERP lookups, related keywords, trends, backlink rows, and so on. Main number: SERP lookups left, out of that pool&#x27;s limit, with the pool&#x27;s reset time as the renewal date. Details: each other named pool as left out of limit, and a count of any pools the Mangools docs do not name.</td></tr>
     <tr><td><a href="providers/dataforseo.html">DataForSEO</a></td><td>Main number: account balance in dollars. Details: how much you have deposited in total, how much you spent today, and the daily and per-minute spending limits. Paste your API login and password as one key in the form login:password.</td></tr>
     <tr><td><a href="providers/majestic.html">Majestic</a></td><td>Main number: retrieval units left, the units spent whenever backlinks are returned. The renewal date is the earliest subscription expiry. Details: analysis units, index item units, detailed reports left, how many subscriptions the account has, and whether one is active.</td></tr>
     <tr><td><a href="providers/keywordseverywhere.html">Keywords Everywhere</a></td><td>Main number: prepaid credits left. Credits do not reset, so there is no limit and no renewal date.</td></tr>
@@ -324,7 +322,7 @@
   <h3>How do I check my OpenRouter balance?</h3>
   <p>Add your OpenRouter key to Mr. Usage. It reads the key's own record and shows the dollars left on its credit limit, the workspace budget where the key has no limit, and this month's spend.</p>
   <h3>Does checking usage cost credits?</h3>
-  <p>SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. Elicit, OpenRouter, Apify and Runway do not say, and the card for each says so.</p>
+  <p>SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. OpenRouter, Apify and Runway do not say, and the card for each says so.</p>
   <h3>Where are my API keys stored?</h3>
   <p>In your operating system's credential store under the service name mr-usage: Keychain on macOS, Credential Manager on Windows, the Secret Service on Linux. The app reads a key at the moment it calls the vendor and drops it afterwards. It never writes a key to a file of its own and never sends one back to the window.</p>
   <h3>Is Mr. Usage free?</h3>

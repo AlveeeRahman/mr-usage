@@ -30,20 +30,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | Errors are `{"error": "<text>"}`. 401 for an invalid key, 429 for the hourly throughput limit or no searches left, 403 for a deleted account | Verified | https://serpapi.com/api-status-and-error-codes. 401 and 429 examples copied verbatim to fixtures |
 | Live response | Verified live, 2026-10-17 | macOS build, real key: 200 of 250 searches left, renewal 2026-11-15, extra credits 0, this hour 0 of 250, all parsed and shown on the card. |
 
-## Elicit
-
-| Fact | State | Source |
-| --- | --- | --- |
-| `GET https://elicit.com/api/v2/usage`, `Authorization: Bearer elk_live_...` | Verified | https://docs.elicit.com/ ("Usage" → "Get usage status") and https://docs.elicit.com/openapi.json (OpenAPI 3.1.0, API version 2.0.0, server `https://elicit.com/api/v2`, security scheme `BearerAuth`) |
-| 200 body `GetUsageResponse`: `hasUsageRemaining` (boolean), `percentUsed` (number), `periodStart` and `periodEnd` (ISO 8601 strings), `extraUsage` (`{limitUsdCents: integer or null, spentUsdCents: integer}` or null). All five required | Verified | openapi.json `components.schemas.GetUsageResponse` and `ExtraUsage` |
-| Usage is reported as a percentage, not a credit count | Verified | same schema. The app shows "99% of plan left" and says so on the card. |
-| Errors: 401 `invalid_api_key`, 403 `api_access_denied`, 409 `not_credits_pricing` or `usage_unavailable`, 429 flat Cloudflare body, 500 `internal_error` | Verified | openapi.json examples for `GET /usage`. All copied verbatim to fixtures |
-| Rate limit: 100 requests per minute per IP, then a 5-minute block | Verified | docs.elicit.com "Billing" section |
-| The only documented 200 example uses the schema placeholder `"string"` for both dates | Verified | docs.elicit.com renders the example from the schema. The parser treats an unparseable date as "no date" instead of failing. The fixture test covers this. |
-| Whether `GET /usage` is billable | Unverified | The docs do not say. It reads the same meter the account settings page shows. `TODO(verify)` in `providers/elicit.rs`. |
-| Elicit's MCP `get_usage` tool | Not used | https://docs.elicit.com/ says MCP is not a one-to-one mirror of REST. The app uses REST only. |
-| Live response | Not yet verified live | |
-
 ## Context7
 
 | Fact | State | Source |
@@ -342,7 +328,7 @@ Not yet verified: No error bodies are documented; 401/403/429 are mapped by stat
 | Call is free: the page lists no price; it reads the balance and generates nothing | Inferred, not stated | same |
 | Fixture `luma_200.json` built from the schema (no example 200 body on the page); `luma_error.json` is the schema's own example | Verified 2026-10-17 | same |
 
-Not yet verified: The page carries a banner pointing new integrations to the Luma API Platform (https://platform.lumalabs.ai/) and the Luma Agents API docs (https://docs.agents.lumalabs.ai/). Whether keys from that platform work on this Dream Machine endpoint is not stated; the card's note says it is for Dream Machine keys. No 200 example exists; the fixture is schema-shaped.
+Not yet verified: The page carries a banner pointing new integrations to the Luma API Platform (https://platform.lumalabs.ai/) and the Luma Agents API docs (https://docs.agents.lumalabs.ai/). Whether keys from that platform work on this Dream Machine endpoint is not stated; the card's note says it is for Dream Machine keys. The Agents API has its own keys, which start with `luma-api-`, and its own balance call (https://docs.agents.lumalabs.ai/guides/usage/, read 2026-12-23), which this card does not use. No 200 example exists; the fixture is schema-shaped.
 
 ## Recraft
 
@@ -481,19 +467,6 @@ Not yet verified: Dates are zoneless; read as UTC. Error bodies and the status f
 | Fixture `serpstat_200.json` | Verbatim copy of the Response Example | same page |
 
 Not yet verified: Error body shape and HTTP status for a bad token (app: 200 + `error.message` mentioning "token" = Unauthorized). The Response Codes page was not fetched.
-
-## Mangools
-
-| Fact | State | Source |
-| --- | --- | --- |
-| Endpoint `GET https://api.mangools.com/v3/kwfinder/limits`, header `x-access-token: <key>` (explicitly not Bearer) | Verified 2026-10-17 | https://apidocs.mangools.com/kwfinder/get-limits/ |
-| Response `resources: {<pool>: {limit, remaining, reset (s or null)}}` plus `api_quota`, `permanent_credits`, plan strings | Verified 2026-10-17 | same page |
-| Bad/missing token returns HTTP 200 "with nothing remaining in any pool rather than HTTP 401" | Verified 2026-10-17 | same page |
-| 429 returns a `text/html` "429 Too Many Requests" page | Verified 2026-10-17 | same page |
-| Cost of the call | Not stated; page describes it as for "quota checks before sending expensive requests" | same page |
-| Fixtures `mangools_200.json`, `mangools_429.json` | Verbatim copies of the 200 and 429 examples (429 stored as the HTML the page shows inside a JSON string) | same page |
-
-Not yet verified: Whether the call is free (not stated). Whether a bad token yields empty pools or pools with zero limits (app: no pool with a positive limit = Unauthorized).
 
 ## DataForSEO
 
@@ -744,7 +717,7 @@ Not yet verified: That `user.credits.read` alone opens this endpoint, since no p
 | Fact | State | Source |
 | --- | --- | --- |
 | Endpoint `GET https://api.brevo.com/v3/account`, header `api-key` | Verified 2026-12-23 | https://developers.brevo.com/reference/get-account |
-| `plan: [{type, credits, creditsType, startDate, endDate}]`, `type` one of `payAsYouGo`, `free`, `subscription`, `sms`; `credits` is what is left. The same reply carries the owner's name, email, company, address, relay login and a marketing automation key | Verified 2026-12-23 | same page |
+| `plan: [{type, credits, creditsType, startDate, endDate}]`, `type` one of `payAsYouGo`, `free`, `subscription`, `sms`; `credits` is what is left. The same reply carries account details that the app leaves out | Verified 2026-12-23 | same page |
 | A Restricted key reaches only the resources picked for it (None, Read, Read/write or All); a Full key reaches everything; keys made before permissions existed are Full. One resource is called Account | Verified 2026-12-23 | https://help.brevo.com/hc/en-us/articles/209467485, https://help.brevo.com/hc/en-us/articles/40158277171474 |
 | Errors `{code, message}`: 401 wrong or missing key, 403 missing permission, 402, 429 | Verified 2026-12-23 | https://developers.brevo.com/docs/how-it-works |
 | An account can refuse unknown IP addresses. The page gives no status or text for that | Verified 2026-12-23 | https://developers.brevo.com/docs/ip-security |
@@ -769,31 +742,29 @@ Not yet verified: Which plans include the API.
 
 ## Key permissions
 
-What a key can do beyond the usage call. SendGrid, DeepL, Similarweb and the rest of Brevo are in their own sections above. All read 2026-12-23.
+Which permission opens the usage call. DeepL, SendGrid, Brevo and Similarweb are in their own sections above. All read 2026-12-23.
 
-| Provider | Fact | Source |
+| Provider | Permission that opens the call | Source |
 | --- | --- | --- |
-| Apify | An unscoped token "can access all data in your account" and is the kind that can create or modify Actors. Scoped tokens exist. Whether one opens this call is not stated | https://docs.apify.com/account/api-tokens/limited-permissions |
-| Azure Quantum | Only a primary and a secondary key, both for the whole workspace. That a key can send jobs is inferred: the SDK builds its client, which has `submit_job` and `cancel_job`, from a connection string | https://learn.microsoft.com/en-us/azure/quantum/security-manage-access-keys, https://learn.microsoft.com/en-us/python/azure-quantum/azure.quantum.workspace |
-| Brevo | "Use an SMTP key, not an API key, for SMTP relay connections." SMTP keys are shown once, when made | https://developers.brevo.com/docs/smtp-integration, https://help.brevo.com/hc/en-us/articles/7959631848850 |
-| Brevo | The tracker key (`client_key`, or `ma-key` over REST) goes into the page's `<head>`. It identifies contacts by email and reports events, and events can trigger automations that send email | https://developers.brevo.com/docs/getting-started-with-js-implementation, https://developers.brevo.com/docs/getting-started-with-rest-implementation, https://help.brevo.com/hc/en-us/articles/17327042425746 |
-| Bright Data | Levels Admin, Finance, Ops, Limit and User, with an expiry date. Admin has full access, billing included. Which level opens this call is not stated | https://docs.brightdata.com/general/account/api-token |
-| Context7 | A key is read-only for account changes unless Write access was ticked. Without it a key reads libraries, rules and usage | https://context7.com/docs/howto/api-keys, https://context7.com/docs/howto/admin-mcp |
-| Deepgram | Owner and Admin have `billing:read`, Member does not. Owner also has project destroy and manages members and keys. That this call needs `billing:read` is not stated | https://developers.deepgram.com/docs/working-with-roles |
-| DigitalOcean | Custom Scopes can hold `billing:read` alone. Full Access grants `api:write`, everything the team role allows | https://docs.digitalocean.com/reference/api/create-personal-access-token/, https://docs.digitalocean.com/reference/api/scopes/ |
-| ElevenLabs | Keys can be limited by scope and credit quota. The API places Twilio calls, sends WhatsApp messages and makes keys. That `user_read` alone opens this call is not stated | https://elevenlabs.io/docs/overview/administration/workspaces/api-keys, https://elevenlabs.io/docs/api-reference/twilio/outbound-call, https://elevenlabs.io/docs/api-reference/service-accounts/api-keys/create |
-| fal.ai | BILLING reads usage, invoices, contracts and settings. READONLY "grants no write access". FULL has every permission | https://fal.ai/docs/documentation/model-apis/authentication/key-based |
-| Firecrawl | Usage is "read-only access to credit usage, activity, concurrency, and exports". Full access opens every data endpoint. Monitors can email people, who confirm first unless they are on the team, or call a webhook | https://docs.firecrawl.dev/features/key-restrictions, https://docs.firecrawl.dev/features/monitoring |
-| Fish Audio | A Scoped key holds only the scopes picked. `billing:read` covers this call and needs an owner or admin. A Classic key has nearly all scopes, among them `agents:session` for calls and `models:write` | https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes |
-| HeyGen | `GET /v3/users/me` needs `account:read`. A full access key is `*:*` | https://developers.heygen.com/docs/api-key-permissions |
-| Hunter | The API sends single emails through a connected account, starts sequences, and lists, creates, renames and deletes keys. No key limits are described | https://help.hunter.io/en/articles/1970956-hunter-api, https://hunter.io/openapi.json |
-| Luma | The newer Luma Agents API has its own keys, which start with `luma-api-`, and its own balance call, `GET https://agents.lumalabs.ai/v1/credits` with `{balance_credits}`. Not used by this card | https://docs.agents.lumalabs.ai/guides/usage/, https://docs.agents.lumalabs.ai/guides/faq/ |
-| NanoGPT | A key can create invitations that carry credit from the balance. The "Usage only" management token does not open this call | https://docs.nano-gpt.com/api-reference/endpoint/invitations-create, https://docs.nano-gpt.com/api-reference/management-api |
-| Novita AI | The GPU instance calls are authenticated with "Bearer {{API Key}}". Only one kind of key is described, so that any key opens them is inferred. A key can have an expiry date. No read-only key is described | https://docs.novita.ai/api-reference/gpu-instance-create-instance, https://docs.novita.ai/guides/llm-api-keys |
-| OpenSEO | "API keys are personal: anything an agent does with your key acts as you in the workspace." No scopes for keys are described | https://openseo.so/docs/mcp |
-| RunPod | Keys are All, Restricted or Read Only. Read and write access to GraphQL can create, edit and delete pods and endpoints. Which kind opens this call is not stated | https://docs.runpod.io/get-started/api-keys, https://www.runpod.io/blog/scoped-api-keys-runpod |
-| Soniox | The "Usage and limits" permission covers the usage summary | https://docs.soniox.com/guides/authentication/api-key-permissions |
-| Vast.ai | `user_read` covers Show User, and also saved environment variables, SSH keys and a list of API keys. `instance_write` creates and destroys machines, `billing_write` transfers credit. The console can limit a key when it is made | https://docs.vast.ai/api-reference/permissions, https://docs.vast.ai/guides/reference/api-keys, https://docs.vast.ai/api-reference/accounts/transfer-credit |
+| Context7 | Any key, Write access not needed | https://context7.com/docs/howto/api-keys |
+| DigitalOcean | `billing:read` | https://docs.digitalocean.com/reference/api/scopes/ |
+| ElevenLabs | Keys can be limited by scope. The page does not name the scope for this call | https://elevenlabs.io/docs/overview/administration/workspaces/api-keys |
+| fal.ai | `billing:usage:read`, in the BILLING and READONLY presets | https://fal.ai/docs/documentation/model-apis/authentication/key-based |
+| Firecrawl | Usage | https://docs.firecrawl.dev/features/key-restrictions |
+| Fish Audio | `billing:read`, on a key made by an owner or admin | https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes |
+| HeyGen | `account:read` | https://developers.heygen.com/docs/api-key-permissions |
+| RunPod | Keys are All, Restricted or Read Only. The page does not name the one for this call | https://docs.runpod.io/get-started/api-keys |
+| Soniox | Usage and limits | https://docs.soniox.com/guides/authentication/api-key-permissions |
+| Vast.ai | `user_read` | https://docs.vast.ai/api-reference/permissions |
+
+What the other cards say about a key comes from these pages:
+
+- Apify: https://docs.apify.com/account/api-tokens/limited-permissions
+- Azure Quantum: https://learn.microsoft.com/en-us/azure/quantum/security-manage-access-keys
+- Hunter: https://help.hunter.io/en/articles/1970956-hunter-api
+- NanoGPT: https://docs.nano-gpt.com/api-reference/management-api
+- Novita AI: https://docs.novita.ai/guides/llm-api-keys
+- OpenSEO: https://openseo.so/docs/mcp
 
 ## Install scripts
 

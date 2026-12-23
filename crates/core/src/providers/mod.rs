@@ -24,7 +24,6 @@ pub mod deepseek;
 pub mod did;
 pub mod digitalocean;
 pub mod elevenlabs;
-pub mod elicit;
 pub mod fal;
 pub mod firecrawl;
 pub mod fishaudio;
@@ -38,7 +37,6 @@ pub mod kling;
 pub mod linkup;
 pub mod luma;
 pub mod majestic;
-pub mod mangools;
 pub mod meshy;
 pub mod moonshot;
 pub mod moz;
@@ -75,7 +73,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
     vec![
         Arc::new(firecrawl::Firecrawl),
         Arc::new(serpapi::SerpApi),
-        Arc::new(elicit::Elicit),
         Arc::new(context7::Context7),
         Arc::new(tavily::Tavily),
         Arc::new(openrouter::OpenRouter),
@@ -128,7 +125,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(semrush::Semrush),
         Arc::new(seranking::SeRanking),
         Arc::new(serpstat::Serpstat),
-        Arc::new(mangools::Mangools),
         Arc::new(dataforseo::DataForSeo),
         Arc::new(majestic::Majestic),
         Arc::new(keywordseverywhere::KeywordsEverywhere),
@@ -140,7 +136,7 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
 /// Providers an earlier release had and this one does not, as (id, name). The
 /// id is the account a user's key may still sit under in the credential store,
 /// so the app deletes it at start and `--forget-keys` covers it too.
-pub const RETIRED: &[(&str, &str)] = &[("xai", "xAI")];
+pub const RETIRED: &[(&str, &str)] = &[("elicit", "Elicit"), ("mangools", "Mangools"), ("xai", "xAI")];
 
 /// Longest vendor error string shown to the user.
 pub(crate) const MAX_VENDOR_TEXT: usize = 200;
@@ -211,21 +207,6 @@ pub(crate) fn detail_message(body: &[u8]) -> Option<String> {
     };
     let clean = redact::vendor_text(&text, MAX_VENDOR_TEXT);
     (!clean.is_empty()).then_some(clean)
-}
-
-/// The `error.code` field of an `{"error": {"code": ...}}` body, if present.
-pub(crate) fn error_code(body: &[u8]) -> Option<String> {
-    #[derive(Deserialize)]
-    struct Inner {
-        code: Option<String>,
-    }
-    #[derive(Deserialize)]
-    struct Envelope {
-        error: Option<serde_json::Value>,
-    }
-    let envelope: Envelope = serde_json::from_slice(body).ok()?;
-    let inner: Inner = serde_json::from_value(envelope.error?).ok()?;
-    inner.code
 }
 
 /// Fallback when an error body has no message we can read.
@@ -302,7 +283,6 @@ mod tests {
             [
                 "firecrawl",
                 "serpapi",
-                "elicit",
                 "context7",
                 "tavily",
                 "openrouter",
@@ -355,7 +335,6 @@ mod tests {
                 "semrush",
                 "seranking",
                 "serpstat",
-                "mangools",
                 "dataforseo",
                 "majestic",
                 "keywordseverywhere",
@@ -372,7 +351,8 @@ mod tests {
         }
     }
 
-    /// The settings file of someone who used xAI in 1.0, with it in every list.
+    /// The settings file of someone who used every provider that has left since
+    /// 1.0, with them in every list.
     #[test]
     fn settings_with_a_retired_provider_keep_everything_else() {
         let path = std::env::temp_dir().join(format!("mr-usage-retired-{}.json", std::process::id()));
@@ -380,10 +360,10 @@ mod tests {
             &path,
             br#"{
               "pollIntervalSecs": 900,
-              "enabled": ["serpapi", "xai", "deepseek", "deepgram"],
+              "enabled": ["serpapi", "xai", "deepseek", "elicit", "mangools", "deepgram"],
               "theme": "dark",
-              "pinned": ["deepseek", "xai", "serpapi"],
-              "collapsed": ["xai", "deepgram"],
+              "pinned": ["mangools", "deepseek", "xai", "elicit", "serpapi"],
+              "collapsed": ["elicit", "xai", "mangools", "deepgram"],
               "view": "pinned",
               "providerConfig": {"deepgram": "project-1", "xai": "65c1e471-205f-4566-9c5a-07198bcdf4ce"},
               "window": {"x": 10, "y": 20, "width": 800, "height": 600, "maximized": false}
@@ -479,10 +459,6 @@ mod tests {
         );
         assert_eq!(detail_message(br#"{"detail":""}"#), None);
         assert_eq!(detail_message(br#"{"message":"m"}"#), None);
-        assert_eq!(
-            error_code(br#"{"error":{"code":"usage_unavailable","message":"m"}}"#).as_deref(),
-            Some("usage_unavailable")
-        );
     }
 
     #[test]

@@ -46,16 +46,6 @@ PROVIDERS = [
         note="The response echoes the key and the account email. The parser never reads those fields, and a test fails the build if a struct ever names them.",
     ),
     dict(
-        id="elicit", name="Elicit",
-        head="Check your Elicit plan usage",
-        lead="Mr. Usage reads Elicit's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: the percentage of the plan still unused, out of 100. Details: when the period ends, whether Elicit still allows usage, and extra-usage spend in dollars against its cap.",
-        card='Main number: the percentage of the plan still unused, out of 100. Details: when the period ends, whether Elicit still allows usage, and extra-usage spend in dollars against its cap.',
-        endpoint="GET https://elicit.com/api/v2/usage", auth="Authorization: Bearer <key>",
-        docs="https://docs.elicit.com/",
-        cost="Elicit does not say whether the usage call is billable. It reads the same meter the account page shows.",
-        note="API access needs a Pro plan or above. Below that the card says so instead of showing a number. Elicit reports a percentage, not a credit count, and the card says that too.",
-    ),
-    dict(
         id="context7", name="Context7",
         head="Check your Context7 requests left this month",
         lead="Mr. Usage reads Context7's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: requests left this month, out of the plan's included requests. Details: the plan name, when usage resets, requests made this month, and on paid plans the extra requests and their cost against the spending limit.",
@@ -243,7 +233,7 @@ PROVIDERS = [
         endpoint='`GET https://api.elevenlabs.io/v1/user/subscription`', auth='',
         docs='https://elevenlabs.io/docs/api-reference/user/subscription/get',
         cost='the docs list no price for this call; it reads the subscription and generates no speech.',
-        note='Make a restricted key just for Mr. Usage with only the user read permission. An unrestricted key can spend your credits, and place calls or send WhatsApp messages if you set those up. Counts characters in the current billing period. Overage spend appears in the details when usage-based billing is on.',
+        note='Make a restricted key just for Mr. Usage, limited to reading your user details. An unrestricted key can spend your credits, and place calls or send WhatsApp messages if you set those up. Counts characters in the current billing period. Overage spend appears in the details when usage-based billing is on.',
     ),
     dict(
         id='deepgram', name='Deepgram',
@@ -414,16 +404,6 @@ PROVIDERS = [
         docs='https://api-docs.serpstat.com/docs/serpstat-public-api/p2grcut8yurv0-get-stats',
         cost='the docs say the method does not spend API credits.',
         note='Counts API credits (result lines). The stats call itself is free.',
-    ),
-    dict(
-        id='mangools', name='Mangools',
-        head='Check what you have left at Mangools',
-        lead="Mr. Usage reads Mangools's documented usage endpoint with your own key and keeps a card refreshed on its own. Mangools gives every tool its own allowance, called a pool: SERP lookups, related keywords, trends, backlink rows, and so on. Main number: SERP lookups left, out of that pool's limit, with the pool's reset time as the renewal date. Details: each other named pool as left out of limit, and a count of any pools the Mangools docs do not name.",
-        card="Mangools gives every tool its own allowance, called a pool: SERP lookups, related keywords, trends, backlink rows, and so on. Main number: SERP lookups left, out of that pool's limit, with the pool's reset time as the renewal date. Details: each other named pool as left out of limit, and a count of any pools the Mangools docs do not name.",
-        endpoint='`GET https://api.mangools.com/v3/kwfinder/limits`', auth='`x-access-token` header.',
-        docs='https://apidocs.mangools.com/kwfinder/get-limits/',
-        cost='not stated by the docs; the page presents the call as the way to check quota before spending.',
-        note='The main number is the SERP lookup pool. Mangools answers an unknown key with empty pools instead of an error, so the card reports a rejected key only when every pool is empty.',
     ),
     dict(
         id='dataforseo', name='DataForSEO',

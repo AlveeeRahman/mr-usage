@@ -17,7 +17,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Added
 
-- Eighteen more providers, sixty-one in all.
+- Eighteen more providers. With the three that left, that makes fifty-nine.
   - LLM inference: Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
   - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox, Gradium and DeepL.
   - Email, a new group: SendGrid and Brevo.
@@ -32,6 +32,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 ### Removed
 
 - xAI is no longer supported, because it shows a balance only to a Management key, which can also manage a team's keys. The first start after the update deletes a saved xAI key from the credential store and drops the xAI card. Every other card, pin and setting stays.
+- Mangools and Elicit are no longer supported, because we found hardly anyone using their APIs. The first start after the update deletes a saved key for either one.
 
 ### Fixed
 

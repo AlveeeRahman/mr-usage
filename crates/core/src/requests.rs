@@ -27,7 +27,6 @@ pub(crate) const UPDATE_CHECK: &str = "updates";
 pub const REQUESTS: &[(&str, &str, &str, &str)] = &[
     ("firecrawl", "GET", "api.firecrawl.dev", "/v2/team/credit-usage"),
     ("serpapi", "GET", "serpapi.com", "/account.json"),
-    ("elicit", "GET", "elicit.com", "/api/v2/usage"),
     ("context7", "GET", "context7.com", "/api/v2/usage"),
     ("tavily", "GET", "api.tavily.com", "/usage"),
     ("openrouter", "GET", "openrouter.ai", "/api/v1/key"),
@@ -78,7 +77,6 @@ pub const REQUESTS: &[(&str, &str, &str, &str)] = &[
     ("semrush", "GET", "www.semrush.com", "/users/countapiunits.html"),
     ("seranking", "GET", "api.seranking.com", "/v1/account/subscription"),
     ("serpstat", "POST", "api.serpstat.com", "/v4/"),
-    ("mangools", "GET", "api.mangools.com", "/v3/kwfinder/limits"),
     ("dataforseo", "GET", "api.dataforseo.com", "/v3/appendix/user_data"),
     ("majestic", "GET", "api.majestic.com", "/api/json"),
     ("keywordseverywhere", "GET", "api.keywordseverywhere.com", "/v1/account/credits"),

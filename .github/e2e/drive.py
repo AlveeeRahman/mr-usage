@@ -48,16 +48,17 @@ def new_session(attempts=3):
             if i == attempts - 1: raise
             time.sleep(5)
 
-# What an update from a release that still had xAI finds: its key in the store
-# and its id in every list of the settings file.
+# What an update from 1.0 finds: the keys of the providers that have left since,
+# and their ids in every list of the settings file.
+LEFT = ["elicit", "mangools", "xai"]
 SETTINGS = os.path.join(os.environ["XDG_CONFIG_HOME"], "io.github.alveeerahman.mr-usage", "settings.json")
 os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
 with open(SETTINGS, "w") as f:
-    json.dump({"pollIntervalSecs": 900, "enabled": ["xai", "deepseek"], "theme": "system", "pinned": ["xai", "deepseek"],
-               "collapsed": ["xai"], "view": "all", "providerConfig": {"xai": "old-team", "deepgram": "project-1"}}, f)
-store("xai", "retired-e2e-0123456789")
+    json.dump({"pollIntervalSecs": 900, "enabled": LEFT + ["deepseek"], "theme": "system", "pinned": LEFT + ["deepseek"],
+               "collapsed": LEFT, "view": "all", "providerConfig": {"xai": "old-team", "deepgram": "project-1"}}, f)
+for left in LEFT: store(left, "retired-e2e-0123456789")
 store("e2e-bystander", "bystander-e2e-0123456789")
-check("the old xAI key is in the OS keystore before the start", stored("xai"))
+check("the old keys are in the OS keystore before the start", all(map(stored, LEFT)))
 
 sid = new_session()
 js = lambda script, *args: req("POST", f"/session/{sid}/execute/sync", {"script": script, "args": list(args)})
@@ -83,10 +84,11 @@ try:
     check("no inline style attributes in the DOM", js("return document.querySelectorAll('[style]').length") == 0)
     check("window.__TAURI__ global is absent", js("return typeof window.__TAURI__") == "undefined")
     shot("01-empty.png")
-    check("xAI is not offered", js("return document.querySelector('#add-provider option[value=xai]') === null"))
+    for left in LEFT:
+        check(f"{left} is not offered", js(f"return document.querySelector('#add-provider option[value={left}]') === null"))
     end = time.time() + 20
-    while stored("xai") and time.time() < end: time.sleep(0.5)
-    check("the start removes the old xAI key from the OS keystore", not stored("xai"))
+    while any(map(stored, LEFT)) and time.time() < end: time.sleep(0.5)
+    check("the start removes the old keys from the OS keystore", not any(map(stored, LEFT)))
     check("the start leaves other entries alone", stored("e2e-bystander"))
 
     js("const s=document.getElementById('add-provider'); s.value='sendgrid'; s.dispatchEvent(new Event('change'));")
@@ -134,9 +136,9 @@ try:
     shot("04-after-forget.png")
     for _ in range(20):
         saved = json.load(open(SETTINGS))
-        if "xai" not in json.dumps(saved): break
+        if not any(left in json.dumps(saved) for left in LEFT): break
         time.sleep(0.5)
-    check("the settings file no longer names xAI", "xai" not in json.dumps(saved), json.dumps(saved))
+    check("the settings file no longer names them", not any(left in json.dumps(saved) for left in LEFT), json.dumps(saved))
     check("the other settings survive the update", saved["enabled"][:1] == ["deepseek"] and saved["pinned"] == ["deepseek"]
           and saved["pollIntervalSecs"] == 900 and saved["providerConfig"] == {"deepgram": "project-1"})
 
