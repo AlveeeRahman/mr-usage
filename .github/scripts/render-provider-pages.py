@@ -654,7 +654,7 @@ def faq(p: dict) -> list[tuple[str, str]]:
         ),
         (
             "How often is the card refreshed?",
-            "Every 5 minutes by default. Settings lets you pick anything from 1 minute to 24 hours, and changing the interval takes effect from the last poll. There is also a Refresh button on each card, limited to once a minute.",
+            "Every 5 minutes by default. Settings lets you pick anything from 1 minute to an hour, and changing the interval takes effect from the last poll. Open a card and there is also a Refresh button, limited to once a minute.",
         ),
     ]
 

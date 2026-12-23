@@ -186,9 +186,12 @@ function keyForm(view: ProviderView, problem = ""): HTMLElement {
   save.type = "submit";
   save.id = "add-save";
   // Which kind of key to make belongs here, before one is pasted.
-  const note = view.note ? h("p", "key-note", view.note) : null;
-  if (note) note.id = "add-note";
-  key.setAttribute("aria-describedby", ["add-error", note && "add-note", "add-where"].filter(Boolean).join(" "));
+  // Every provider gets the advice to make a key of its own.
+  const advice = "Whoever has a key can use it, so make a separate one just for Mr. Usage.";
+  const own = view.note?.includes("just for Mr. Usage") ?? false;
+  const note = h("p", "key-note", own ? view.note! : view.note ? `${advice} ${view.note}` : advice);
+  note.id = "add-note";
+  key.setAttribute("aria-describedby", "add-error add-note add-where");
   const form = h(
     "form",
     "step-content",

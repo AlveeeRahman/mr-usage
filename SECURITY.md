@@ -18,7 +18,7 @@ Please report privately through GitHub: open the repository's Security tab and c
 - Treats every vendor reply as hostile. Each documented reply is replayed with every value swapped for something broken or malicious, and the card has to stay readable and free of the key.
 - Runs its window under a strict Content Security Policy, with no network access from the page, devtools compiled out of release builds, and exactly twelve commands the page may call.
 - Deletes its own keystore entries when asked, all at once from the window or with `mr-usage --forget-keys`, which the install scripts do before uninstalling. At every start it also deletes the key of any provider it no longer supports. `--help` and `--version` are the only other options. An unrecognised argument stops the app with exit status 2 before anything is initialised.
-- Asks you in the add form for a key made just for this app, and names the limited key to make where the vendor offers one that opens the call. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) lists them.
+- Asks you on the add screen for a key made just for this app, and names the limited key to make where the vendor offers one that opens the call. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) lists them.
 - Cannot protect keys from someone who can run programs as you. The OS keystore hands keys to processes running under your account.
 
 The full design, including the copies of a key the app cannot zeroize because they live in libraries it does not own, is in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).

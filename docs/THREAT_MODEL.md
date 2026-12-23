@@ -65,7 +65,7 @@ A key can do what its vendor lets it do, whatever this app uses it for, so the a
 What the app does about it:
 
 - Where a narrower key is known to open the call, the card asks for it before the key is pasted.
-- The add form asks for a key made just for this app, for every provider. A leaked or doubted key can then be deleted at the vendor without stopping the user's website, which uses another one.
+- The add screen asks for a key made just for this app, for every provider. A leaked or doubted key can then be deleted at the vendor without stopping the user's website, which uses another one.
 - It can use each key for its listed call and nothing else, as the last row of "Attacks considered" says.
 - Forget key and `--forget-keys` remove the key from this computer. They do not cancel it at the vendor.
 

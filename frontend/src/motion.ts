@@ -17,9 +17,16 @@ export function play(el: Element, frames: Keyframe[], options: KeyframeAnimation
   return el.animate(frames, { fill: "backwards", easing: EASE.out, ...options });
 }
 
-/** Resolves when the animation ends or is cancelled, and at once when there is none. */
+/**
+ * Resolves when the animation ends or is cancelled, and at once when there is
+ * none. A busy computer or a hidden window may draw nothing for seconds, and
+ * the next step does not wait for that.
+ */
 export async function done(animation: Animation | null): Promise<void> {
-  await animation?.finished.catch(() => undefined);
+  if (!animation) return;
+  const length = Number(animation.effect?.getComputedTiming().endTime ?? 0);
+  const late = new Promise((resolve) => setTimeout(resolve, length + 100));
+  await Promise.race([animation.finished.catch(() => undefined), late]);
 }
 
 export const fadeIn = (el: Element, options: KeyframeAnimationOptions = {}, from = "translateY(6px)"): Animation | null =>

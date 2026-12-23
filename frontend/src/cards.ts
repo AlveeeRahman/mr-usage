@@ -157,7 +157,8 @@ export function patch(card: Card, delay = 0): void {
     setFigure(parts.value, text, before?.value != null ? reading.value - before.value : 1);
     if (reading.fraction !== null) card.gauge.set(reading.fraction, delay);
   } else {
-    sync(parts.body, reading.kind === "plain" ? [parts.plain, parts.under] : [parts.plain, card.gauge.node, parts.under]);
+    // An empty gauge would say that nothing is left. It shows only while the first reading is on its way.
+    sync(parts.body, reading.kind === "waiting" ? [parts.plain, card.gauge.node, parts.under] : [parts.plain, parts.under]);
     if (before?.value != null) card.gauge.reset();
     parts.plain.textContent = reading.kind === "plain" ? "This plan reports no count" : reading.kind === "waiting" ? (soon(view) ? "Waiting for the first check" : "Waiting for the next check") : "No reading yet";
   }

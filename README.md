@@ -94,7 +94,7 @@ The search bar finds any provider by its name, another name people use for it, o
 
 A card gets a "Low" badge under 20% left and "Nearly out" under 5%. A balance without a limit goes by how long it lasts at the pace of the day: under three days, and under one. Mr. Usage can send a system notification when a provider crosses one of those lines. That is off until you turn it on in Settings.
 
-Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. Press More on a card to open its details: the renewal date, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.
+Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. The arrow on a card opens its details: the renewal date, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.
 
 **Search and scraping**
 
@@ -195,7 +195,7 @@ Every card has the same layout. The big figure is the main number: what you have
 | OpenSEO | Main number: credits left, plan and purchased together. Details: what they are worth in dollars. |
 | Similarweb | Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details. |
 
-Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to 24 hours, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI, Meshy and Similarweb document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
+Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to an hour, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI, Meshy and Similarweb document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
 
 ## What it keeps, and where
 
@@ -276,10 +276,6 @@ This removes the keys from your credential store, then the app, then its setting
 | `installers/` | `install.sh` for macOS and Linux, `install.ps1` for Windows. Each is also the uninstaller |
 | `docs/` | Threat model, sources for every vendor fact, follow-ups, and the GitHub Pages site |
 | `.github/` | Workflows, installer smoke tests, the end-to-end test, the leak test |
-
-## Map of the project
-
-![Map of Mr. Usage: keys, network, command line, distribution, and what is checked on every push](docs/assets/project-map.png)
 
 ## More
 

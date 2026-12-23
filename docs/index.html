@@ -195,7 +195,7 @@
     <div class="grid">
       <div class="card"><h3>One documented endpoint per vendor</h3><p>Each card calls the usage page the vendor documents, with your own key, every 5 minutes by default. The exact address is shown before you save a key.</p></div>
       <div class="card"><h3>Keys stay in the system store</h3><p>Keychain on macOS, Credential Manager on Windows, the Secret Service on Linux. The app reads a key at poll time, wraps it in a zeroizing type, and drops it.</p></div>
-      <div class="card"><h3>Nothing on disk but your settings</h3><p>Usage numbers and today's history live in memory. They are wiped at midnight, when you press Wipe history now, and when the app quits.</p></div>
+      <div class="card"><h3>Nothing on disk but your settings</h3><p>Usage numbers and today's history live in memory. They are wiped at midnight, when you press Wipe today's history, and when the app quits.</p></div>
       <div class="card"><h3>Low and Nearly out, in words</h3><p>A yellow Low badge under 20% left and a red Nearly out badge under 5%, with the word next to the colour, so the state never depends on colour alone.</p></div>
       <div class="card"><h3>No account, no server, no analytics</h3><p>The only network traffic is the usage call to each vendor you added a key for, and a version check when you press the button. Both use TLS 1.2 or newer and a fixed list of calls.</p></div>
       <div class="card"><h3>Checked on every push</h3><p>More than 430 tests on three operating systems, a real keystore round trip with a core-dump leak scan, an end-to-end run through WebDriver, and installer smoke tests for every package.</p></div>
@@ -205,7 +205,7 @@
   <section id="providers">
     <h2>Providers</h2>
     <p class="narrow">Each provider has its own page with the exact endpoint the app reads and whether the vendor says the call is free.</p>
-    <p class="narrow">Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. Press More on a card to open its details: the renewal date, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.</p>
+    <p class="narrow">Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. The arrow on a card opens its details: the renewal date, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.</p>
     <h3>Search and scraping</h3>
     <table>
     <tr><th>Provider</th><th>What the card shows</th></tr>

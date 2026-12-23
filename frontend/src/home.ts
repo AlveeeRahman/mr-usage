@@ -302,7 +302,7 @@ function firstRun(): void {
     "how",
     step(1, "Pick a provider", `Search the ${views.size} APIs it can read.`),
     step(2, "Paste its key", `It goes straight to ${storeName()}.`),
-    step(3, "See what is left", "The first reading takes a few seconds."),
+    step(3, "See what is left", "The first reading usually takes a few seconds."),
   );
   const words = h(
     "div",
