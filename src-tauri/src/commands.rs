@@ -153,6 +153,8 @@ pub struct SettingsView {
     pub store_label: &'static str,
     pub min_poll_secs: u64,
     pub max_poll_secs: u64,
+    /// False while the credential store has not answered yet.
+    pub keys_known: bool,
 }
 
 #[tauri::command]
@@ -217,6 +219,7 @@ pub fn get_settings(state: State<'_, AppState>) -> SettingsView {
         store_label: keystore::store_label(),
         min_poll_secs: MIN_POLL_SECS,
         max_poll_secs: MAX_POLL_SECS,
+        keys_known: state.poller.keys_known(),
     }
 }
 

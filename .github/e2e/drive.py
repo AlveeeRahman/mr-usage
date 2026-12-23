@@ -7,7 +7,7 @@ library only. The key below is random and is not a real SerpApi key; the
 vendor either rejects it (401) or is unreachable, and both paths must end in
 an on-card error that does not contain the key.
 """
-import base64, json, os, subprocess, sys, time, urllib.request
+import base64, json, os, signal, subprocess, sys, time, urllib.request
 
 OUT = sys.argv[1]
 APP = sys.argv[2]
@@ -36,6 +36,11 @@ def store(account, value):
 def stored(account):
     p = subprocess.run(["secret-tool", "lookup", "service", "mr-usage", "username", account], capture_output=True, text=True)
     return p.returncode == 0 and p.stdout != ""
+
+def signal_keyring(sig):
+    found = subprocess.run(["pgrep", "-f", "gnome-keyring-daemon"], capture_output=True, text=True).stdout.split()
+    for pid in found: os.kill(int(pid), sig)
+    return found
 
 def new_session(attempts=3):
     """Launch the app under WebDriver. A cold machine can take longer than the
@@ -247,7 +252,24 @@ try:
     click(".tour-line button", "Not now")
     time.sleep(0.5)
     check("which goes away for good", js("return document.querySelector('.tour-line') === null") and json.load(open(SETTINGS)).get("tourSeen") is True)
+    # A keystore that takes its time, as one does that asks for a password first.
+    click("#tab-all")
+    time.sleep(1)
+    try: req("DELETE", f"/session/{sid}")
+    except Exception as e: print("delete session:", e)
+    check("the keystore can be paused", signal_keyring(signal.SIGSTOP))
+    paused = time.time()
+    sid = new_session()
+    said = wait_for("return document.querySelector('.store-wait')?.textContent", 20)
+    check("a slow keystore gets a waiting message and not the first screen",
+          said is not None and "Waiting for your saved keys" in said and not js("return document.querySelector('.first-run') !== null"), said)
+    shot("06-waiting.png")
+    time.sleep(max(0, paused + 6 - time.time()))
+    signal_keyring(signal.SIGCONT)
+    check("the card comes once it answers", wait_for("return document.querySelector('.card[data-id=serpapi]') !== null && !document.querySelector('.store-wait')", 15))
+    check("and the window stays on the tab it was left on", js("return document.querySelector('#tab-all').getAttribute('aria-selected')") == "true")
 finally:
+    signal_keyring(signal.SIGCONT)
     try: req("DELETE", f"/session/{sid}")
     except Exception as e: print("delete session:", e)
 

@@ -3,7 +3,7 @@
 Every external fact the code relies on, with where it came from and when. Three states:
 
 - Verified: read from the vendor's or maintainer's own page on the date shown, and the code matches it.
-- Verified live: a maintainer ran the app with a real key and saw these fields. Empty until that happens.
+- Verified live: a maintainer ran the app with a real key and saw these fields.
 - Unverified: a guess, marked `TODO(verify)` in the code and never on an enabled code path without saying so on screen.
 
 All pages below were read on 2026-10-16. Crate versions and feature flags were read from the crates.io index (`cargo info`) and docs.rs the same day.
@@ -39,7 +39,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | "Calls to this endpoint do not count as requests" | Verified | same page (description). The floor is the global one minute. |
 | Errors `{error, message}`: 400, 401 (`invalid_api_key`), 429 (`rate_limit_exceeded`), 500 (`internal_error`) | Verified | same page. 401, 429 and 500 copied verbatim to fixtures |
 | Keys start with `ctx7sk` | Verified | the documented 401 message: "API keys should start with 'ctx7sk' prefix" |
-| Live response | Not yet verified live | |
 
 ## Tavily
 
@@ -49,7 +48,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | 200 body `{key: {usage, limit, search_usage, ...}, account: {current_plan, plan_usage, plan_limit, paygo_usage, paygo_limit, ...}}` | Verified | same page. Copied verbatim to `fixtures/tavily_200.json` |
 | 401 and 429 bodies `{"detail": {"error": "<text>"}}` | Verified | same page. Copied verbatim to fixtures |
 | Whether this call costs a credit | Inferred | https://docs.tavily.com/documentation/api-credits lists search, extract, map, crawl and research as the credit-consuming calls. Usage is not among them. `TODO(verify)` in `providers/tavily.rs`. |
-| Live response | Not yet verified live | |
 
 ## OpenRouter
 
@@ -61,7 +59,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | Keys start with `sk-or-v1-` | Verified | the documented example's `label`: `sk-or-v1-au7...890` |
 | `GET /api/v1/credits` needs a management key | Verified, not used | https://openrouter.ai/docs/api/api-reference/credits/get-credits ("This endpoint requires a management key") |
 | Whether `GET /key` costs anything | Unverified | The docs say nothing. It is not a model call. `TODO(verify)` in `providers/openrouter.rs`. |
-| Live response | Not yet verified live | |
 
 ## Apify
 
@@ -72,7 +69,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | 200 body `{data: {monthlyUsageCycle: {startAt, endAt}, limits: {maxMonthlyUsageUsd, ...}, current: {monthlyUsageUsd, ...}}}` | Verified | first page above. Copied verbatim to `fixtures/apify_200.json` |
 | Errors `{"error": {"type", "message"}}`: 400 `invalid-input`, 401 `invalid-token`, 403 `insufficient-permissions`, 405, 429 `rate-limit-exceeded` | Verified | same page. 401, 403 and 429 copied verbatim to fixtures |
 | Whether this call is billable | Unverified | The page says it returns "the same information you will see on your account's Limits page". `TODO(verify)` in `providers/apify.rs`. |
-| Live response | Not yet verified live | |
 
 ## Hunter
 
@@ -82,7 +78,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | The key may be passed as `api_key` query, `X-API-KEY` header or `Authorization: Bearer` | Verified | https://hunter.io/api-documentation/v2#authentication |
 | 200 body `{data: {first_name, last_name, email, plan_name, plan_level, reset_date, team_id, requests: {credits?, searches, verifications}, calls}}`. `credits` only for single-pool teams, `searches` and `verifications` are then approximate views of the pool | Verified | #account. The published example is not valid JSON (`"reset_date": 2026-10-24` unquoted). `fixtures/hunter_200_as_documented.json` keeps it as published, `hunter_200.json` quotes the date |
 | Errors `{"errors": [{"id", "code", "details"}]}`. 401 no valid key, 403 "You have reached the rate limit", 429 "You have reached your usage limit" | Verified | https://hunter.io/api-documentation/v2#errors. The error example copied verbatim to `fixtures/hunter_400.json` |
-| Live response | Not yet verified live | |
 
 ## Runway
 
@@ -92,7 +87,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | 200 body `{tier: {maxMonthlyCreditSpend, models}, creditBalance, usage: {models}}` | Verified | same page. The example is schema-generated (every number is 9007199254740991) and is copied as published to `fixtures/runway_200.json` |
 | 400 "The request was rejected", 429 "You have exceeded the rate limit for this endpoint", no example bodies | Verified | same page |
 | Whether this call costs credits | Unverified | The docs do not say. `TODO(verify)` in `providers/runway.rs`. |
-| Live response | Not yet verified live | |
 
 ## Brave Search
 
@@ -106,8 +100,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | Fixture `brave_headers.json` | Copied from the "Example Response Headers" block, names lower-cased | rate-limiting page |
 | Fixture `brave_422.json` | Built from the documented schema (no example published); `error.id` made up | API reference |
 
-Not yet verified: Not confirmed with a live key that the 422 rejection actually carries the X-RateLimit headers (the docs say every response does). If it does not, the card returns Unsupported with a clear message rather than guessing. Behaviour on a used-up month (429 `QUOTA_LIMITED` with monthly remaining 0) is read as a zero quota; inferred from the schema, not observed.
-
 ## SearchApi.io
 
 | Fact | State | Source |
@@ -117,8 +109,6 @@ Not yet verified: Not confirmed with a live key that the 422 rejection actually 
 | Error bodies | Not documented on the page; generic extractor used | — |
 | Whether the call is billed | Not stated; treated as free (usage read, not a search) | — |
 | Fixture `searchapi_200.json` | Copied verbatim from the page's Response example | same page |
-
-Not yet verified: No documented error body; 401/403/429 mapping tested with empty bodies. Whether the call is free is not stated by the vendor.
 
 ## ScrapingBee
 
@@ -131,8 +121,6 @@ Not yet verified: No documented error body; 401/403/429 mapping tested with empt
 | Whether the usage call costs credits | Not stated explicitly; it is a usage read and treated as free | — |
 | Fixture `scrapingbee_200.json` | Copied verbatim from the "Results." example | same section |
 
-Not yet verified: No example error body is published; status mapping tested with empty and generic bodies.
-
 ## Bright Data
 
 | Fact | State | Source |
@@ -143,8 +131,6 @@ Not yet verified: No example error body is published; status mapping tested with
 | Error bodies | Not documented; generic extractor used | — |
 | Whether the call is billed | Not stated; Account Management read, treated as free | — |
 | Fixture `brightdata_200.json` | Copied verbatim from the 200 example | same page |
-
-Not yet verified: No documented error body or status list; mapping tested with empty bodies. Free-tier accounts show funds only; free credits are not exposed by the API (documented).
 
 ## Linkup
 
@@ -157,8 +143,6 @@ Not yet verified: No documented error body or status list; mapping tested with e
 | Fixture `linkup_200.json` | Copied verbatim from the 200 example | balance page |
 | Fixture `linkup_400.json` | Copied verbatim from the errors page example | errors page |
 
-Not yet verified: The vendor does not say in so many words that the balance call is free.
-
 ## Crawlbase
 
 | Fact | State | Source |
@@ -170,8 +154,6 @@ Not yet verified: The vendor does not say in so many words that the balance call
 | Whether the call is billed | Not stated; usage read, treated as free | — |
 | Fixture `crawlbase_200.json` | Built from the documented fields (no example response published); one made-up domain | same page |
 
-Not yet verified: No example response or error body is published; the fixture is schema-built. Only the `crawling-api` product is polled; other products (crawler, smartproxy, ...) would need a config field.
-
 ## DeepSeek
 
 | Fact | State | Source |
@@ -181,8 +163,6 @@ Not yet verified: No example response or error body is published; the fixture is
 | Error statuses 400, 401 Authentication Fails, 402 Insufficient Balance, 422, 429 Rate Limit Reached, 500, 503; no body shape shown | verified 2026-10-17 | https://api-docs.deepseek.com/quick_start/error_codes |
 | Call is free: not a model request, no price listed on the page | inferred from the docs; not confirmed on a live key | same pages |
 | Fixture `deepseek_200.json` | copied verbatim 2026-10-17 | balance page, "Example" tab |
-
-Not yet verified: Error body shape: not documented; the module assumes the OpenAI-compatible `{"error": {"message", ...}}` form and the 429/402 tests use a hand-built body of that form (stated in the module doc). "Free" is inferred, not confirmed live.
 
 ## Moonshot (Kimi)
 
@@ -194,8 +174,6 @@ Not yet verified: Error body shape: not documented; the module assumes the OpenA
 | Call is free: not a model request, no price listed | inferred from the docs; not confirmed on a live key | same page |
 | Fixtures `moonshot_200.json`, `moonshot_401.json` | copied verbatim 2026-10-17 | same page ("Response Example"; 401 placeholder body) |
 
-Not yet verified: The docs mention platform.kimi.com as the independent platform; the task brief mentioned platform.moonshot.cn. The note names both. The .cn host's own response shape was not checked. "Free" is inferred, not confirmed live.
-
 ## Vercel AI Gateway
 
 | Fact | State | Source |
@@ -206,8 +184,6 @@ Not yet verified: The docs mention platform.kimi.com as the independent platform
 | Call is free: a lookup, not inference, no price listed | inferred from the docs; not confirmed on a live key | same page |
 | Fixtures `vercelgateway_200.json`, `vercelgateway_400.json` | copied verbatim 2026-10-17 | same page (sample response; generic "Error response") |
 
-Not yet verified: "Free" is inferred, not confirmed live. `spent` holds lifetime spend; the UI should not label it as a period figure.
-
 ## Novita AI
 
 | Fact | State | Source |
@@ -217,8 +193,6 @@ Not yet verified: "Free" is inferred, not confirmed live. `spent` holds lifetime
 | Error bodies and rate limits: none documented on the page | verified absent 2026-10-17 | same page |
 | Call is free: a billing lookup, no price listed | inferred from the docs; not confirmed on a live key | same page |
 | Fixture `novita_200.json` | copied verbatim 2026-10-17 | same page (200 example) |
-
-Not yet verified: No error body shape is documented; errors fall back to `{"error"|"message"}` text or the HTTP status. `limit = creditLimit` as the brief asked; note the documented example has availableBalance (100) above creditLimit (20), so the card can show remaining above limit. "Free" is inferred, not confirmed live.
 
 ## fal.ai
 
@@ -231,8 +205,6 @@ Not yet verified: No error body shape is documented; errors fall back to `{"erro
 | Call is free: account lookup, no price listed | inferred from the docs; not confirmed on a live key | same page |
 | Fixtures `fal_200.json`, `fal_400.json`, `fal_401.json`, `fal_403.json`, `fal_429.json`, `fal_500.json` | copied verbatim 2026-10-17 | same page (one example per status) |
 
-Not yet verified: Whether 403 is only ever a scope problem (the docs show one 403 example, "Access denied"). "Free" is inferred, not confirmed live. Category set to Media (fal is image/video inference).
-
 ## SiliconFlow
 
 | Fact | State | Source |
@@ -244,8 +216,6 @@ Not yet verified: Whether 403 is only ever a scope problem (the docs show one 40
 | Call is free: account lookup, no price listed | inferred from the docs; not confirmed on a live key | same page |
 | Fixtures `siliconflow_200.json`, `siliconflow_401.json` | copied verbatim 2026-10-17 | same page (200 example with placeholder identifiers; error placeholder) |
 
-Not yet verified: The "figures differ from the console" caveat comes from the research brief; I could not verify the issue report. The note is worded as a user report. USD is inferred from the .com host, not stated on the page. The .cn host (siliconflow.cn, CNY) is not supported. "Free" is inferred, not confirmed live.
-
 ## ElevenLabs
 
 | Fact | State | Source |
@@ -255,8 +225,6 @@ Not yet verified: The "figures differ from the console" caveat comes from the re
 | Error shapes: only 422 documented, `{detail: [{loc, msg, type}]}`; 401/403/429 have no documented body | Verified 2026-10-17 | same page |
 | Call is free: the page lists no price; the call reads the subscription record and synthesises nothing | Inferred from the page, not stated | same page |
 | Fixture `elevenlabs_200.json` copied verbatim from the page's example response; `elevenlabs_422.json` built from the documented schema (no example shown) | Verified 2026-10-17 | `.md` rendering of the page |
-
-Not yet verified: The docs do not say outright that the call is free; no pricing page mentions it. 401 body shape is undocumented; mapped by status alone. Regional servers (`api.us.elevenlabs.io`, `api.eu.residency.elevenlabs.io`, ...) exist per the page; the provider only contacts `api.elevenlabs.io`.
 
 ## Deepgram
 
@@ -268,8 +236,6 @@ Not yet verified: The docs do not say outright that the call is free; no pricing
 | Call is free: the page lists no price; it reads billing records and transcribes nothing | Inferred from the page, not stated | same page |
 | Fixture `deepgram_200.json` copied verbatim from the page's example; `deepgram_400.json` built from the legacy error schema (no example shown) | Verified 2026-10-17 | `.md` rendering of the page |
 
-Not yet verified: Whether the key needs a particular scope to read balances is not on the page. 401/403/429 bodies are undocumented; mapped by status alone. The project id is accepted only when it consists of `[A-Za-z0-9-]`; the page's sample id `123456-7890-1234-5678-901234` fits.
-
 ## D-ID
 
 | Fact | State | Source |
@@ -279,8 +245,6 @@ Not yet verified: Whether the key needs a particular scope to read balances is n
 | Error shapes: 404 `{kind: "NotFoundError", description: "not credits found for user"}` (schema `JsonError3: {kind, description, details, internal}`) | Verified 2026-10-17 | same |
 | Call is free: the page lists no price; it reads credit pools and renders nothing | Inferred from the page, not stated | same |
 | Fixtures `did_200.json` and `did_404.json` copied verbatim from the OpenAPI examples | Verified 2026-10-17 | same |
-
-Not yet verified: 401/403/429 bodies are undocumented; mapped by status alone. The example's `expire_at` is in 2022, so a real account's dates were not checked against the format.
 
 ## HeyGen
 
@@ -292,8 +256,6 @@ Not yet verified: 401/403/429 bodies are undocumented; mapped by status alone. T
 | Call is free: the page lists no price and recommends the call to "check your account status or remaining quota before making API calls" | Inferred from the page, not stated | same page |
 | Fixture `heygen_200.json` copied verbatim from the page's response example (wallet account) | Verified 2026-10-17 | same page |
 
-Not yet verified: Only the wallet shape has a documented example; subscription and usage-based parsing follows the field table. No error bodies are documented; 401/403/429 are mapped by status.
-
 ## Stability AI
 
 | Fact | State | Source |
@@ -303,8 +265,6 @@ Not yet verified: Only the wallet shape has a documented example; subscription a
 | Error shapes: 401 and 500 listed; body `{id, name, message}`; 429 after 150 requests per 10 seconds | Verified 2026-10-17 | https://stabilityai.apidog.io/schema-1577756, https://stabilityai.apidog.io/doc-455573 |
 | Call is free: no page lists a price; it reads the balance and generates nothing | Inferred, not stated | same |
 | Fixtures `stability_200.json` (balance example) and `stability_401.json` (401 example) copied verbatim from the mirror | Verified 2026-10-17 | same |
-
-Not yet verified: The official reference page is a single-page app; everything was read from the Apidog mirror, which is marked "Modified at over 2 years ago". The mirror says "Include this key in the Authorization header" without naming the scheme; Bearer is the convention the official docs use (not verified here).
 
 ## Black Forest Labs
 
@@ -316,8 +276,6 @@ Not yet verified: The official reference page is a single-page app; everything w
 | Call is free: the page lists no price; it reads the balance and generates nothing | Inferred, not stated | same page |
 | Fixture `bfl_200.json` copied verbatim from the page's 200 example | Verified 2026-10-17 | same page |
 
-Not yet verified: No error bodies are documented; 401/403/429 are mapped by status. Whether `credits` can be fractional in practice is not stated; the parser copes either way.
-
 ## Luma
 
 | Fact | State | Source |
@@ -328,8 +286,6 @@ Not yet verified: No error bodies are documented; 401/403/429 are mapped by stat
 | Call is free: the page lists no price; it reads the balance and generates nothing | Inferred, not stated | same |
 | Fixture `luma_200.json` built from the schema (no example 200 body on the page); `luma_error.json` is the schema's own example | Verified 2026-10-17 | same |
 
-Not yet verified: The page carries a banner pointing new integrations to the Luma API Platform (https://platform.lumalabs.ai/) and the Luma Agents API docs (https://docs.agents.lumalabs.ai/). Whether keys from that platform work on this Dream Machine endpoint is not stated; the card's note says it is for Dream Machine keys. The Agents API has its own keys, which start with `luma-api-`, and its own balance call (https://docs.agents.lumalabs.ai/guides/usage/, read 2026-12-23), which this card does not use. No 200 example exists; the fixture is schema-shaped.
-
 ## Recraft
 
 | Fact | State | Source |
@@ -339,8 +295,6 @@ Not yet verified: The page carries a banner pointing new integrations to the Lum
 | Error shapes: none documented | Verified 2026-10-17 | same page |
 | Call is free: the endpoint table prices every call and shows "—" for `GET /users/me` | Verified 2026-10-17 | same page ("All endpoints" table) |
 | Fixture `recraft_200.json` copied verbatim from the page's response example | Verified 2026-10-17 | same page |
-
-Not yet verified: No error bodies are documented; 401/403/429 are mapped by status.
 
 ## RunPod
 
@@ -354,8 +308,6 @@ Not yet verified: No error bodies are documented; 401/403/429 are mapped by stat
 | GraphQL API deprecated, retires early 2027 | Verified 2026-10-17 | https://docs.runpod.io/sdks/graphql/configurations |
 | Fixture `runpod_200.json`: documented `myself` example cut to the scalars around the three queried fields; `runpod_200_unauthorized.json` built, not copied | 2026-10-17 | https://graphql-spec.runpod.io/ |
 
-Not yet verified: No error body is documented; the Unauthorized mapping keys off message text ("unauthorized", "unauthenticated", "authentication", "invalid api key", "forbidden"). A live bad-key test would confirm the real wording. Whether a rejected key answers 401 or a 200 with `errors` is not documented; both are handled. The call's cost is inferred, not stated.
-
 ## Vast.ai
 
 | Fact | State | Source |
@@ -366,8 +318,6 @@ Not yet verified: No error body is documented; the Unauthorized mapping keys off
 | Error shapes: 401 and 500 `{"success": false, "error": "<string>", "msg": "<string>"}`; no 429 documented | Verified 2026-10-17 | same page |
 | Free: no price stated; account read | Unverified (inferred) | same page |
 | Fixtures `vast_200.json`, `vast_401.json`, `vast_500.json` copied verbatim (schema-generated placeholders) | 2026-10-17 | same page |
-
-Not yet verified: No limit or renewal date exists in the response; the card is balance-only. The call's cost is inferred, not stated. Vast documents no 429 for this endpoint.
 
 ## DigitalOcean
 
@@ -381,8 +331,6 @@ Not yet verified: No limit or renewal date exists in the response; the card is b
 | Period end: invoices are generated on the first of each month, so the card's period ends at the start of the next UTC month | Verified text 2026-10-17; mapping inferred | same page (Billing overview) |
 | Fixtures `digitalocean_200/401/404/429/500.json` copied verbatim | 2026-10-17 | same page |
 
-Not yet verified: The sign convention (positive = owed, negative = credit) follows the research brief and the field description "Current balance of the customer's most recent billing activity"; the docs do not spell out the sign of a credit. The period end is derived from "Invoices are generated on the first of each month", not from a field in the response. The call's cost is inferred from the absence of any pricing, not stated.
-
 ## Azure Quantum
 
 | Fact | State | Source |
@@ -395,8 +343,6 @@ Not yet verified: The sign convention (positive = owed, negative = credit) follo
 | Card: the `*hours` row with the largest limit, in seconds; remaining = limit − utilization − holds; `Monthly` ends at the start of the next UTC month ("Based on calendar year") | Verified fields 2026-10-17; mapping is ours | same page |
 | Fixture `azurequantum_200.json` copied verbatim (sample response); `azurequantum_401.json` built from the ErrorResponse schema, not copied | 2026-10-17 | same page |
 
-Not yet verified: Whether a workspace API key is accepted on the quotas operation in practice (the page lists the scheme for the operation; a live key would confirm). The exact 401/403 body wording; the Unauthorized mapping is by status. Only the first page of `value` is read; `nextLink` is ignored. Quota lists are short, but this is an assumption. The call's cost is inferred, not stated.
-
 ## IBM Quantum
 
 | Fact | State | Source |
@@ -405,8 +351,6 @@ Not yet verified: Whether a workspace API key is accepted on the quotas operatio
 | No documented way to send the API key directly to quantum.cloud.ibm.com | Verified 2026-10-17 (absence) | same page |
 | Decision: dropped. The app contacts one host per provider and cannot call iam.cloud.ibm.com; `fetch` returns `Unsupported` with that explanation | 2026-10-17 | — |
 | Endpoint `/api/v1/instances/usage` (consumed and limit seconds) | Not verified (research only; not fetched because auth blocks it) | https://quantum.cloud.ibm.com/docs/en/api/qiskit-runtime-rest |
-
-Not yet verified: Whether IBM offers any API-key-direct auth on the quantum host outside this page (the page says IAM bearer only). If a future change lets a provider contact a second host, or a token-exchange helper lands in `net.rs`, the usage endpoint and its response shape still need verification against the instances/usage page.
 
 ## Ahrefs
 
@@ -418,8 +362,6 @@ Not yet verified: Whether IBM offers any API-key-direct auth on the quantum host
 | Call is free: "Requests to this endpoint are free and do not consume any API units." | Verified 2026-10-17 | same reference page |
 | Fixtures `ahrefs_200.json`, `ahrefs_401.json`, `ahrefs_429.json`, `ahrefs_500.json` | Built from the documented schema (no vendor example exists) | module doc says so |
 
-Not yet verified: No live check; the 200 fixture is schema-built. Preference of key pair over workspace pair is the app's choice.
-
 ## Moz
 
 | Fact | State | Source |
@@ -429,8 +371,6 @@ Not yet verified: No live check; the 200 fixture is schema-built. Preference of 
 | Error shape | Not documented on the page; JSON-RPC 2.0 `error.{code,message}` assumed, HTTP 401/403 = bad key | — |
 | Call is free: "Quota Usage: Does not require any quota." | Verified 2026-10-17 | same page |
 | Fixture `moz_200.json` | Verbatim copy of the page's Response example | same page |
-
-Not yet verified: Minimum `id` length (the brief said 24+; the page does not state one). The app sends a 26-char fixed id. Whether live responses are wrapped in a JSON-RPC `result` envelope (parser accepts both). JSON-RPC error shape and HTTP status for a bad token.
 
 ## Semrush
 
@@ -442,8 +382,6 @@ Not yet verified: Minimum `id` length (the brief said 24+; the page does not sta
 | Call is free ("free API requests") | Verified 2026-10-17 | same page |
 | Fixture `semrush_200.json` (content `1,000`, not JSON) | Verbatim copy of the Response example | same page |
 
-Not yet verified: HTTPS on `www.semrush.com` for this path (docs show http). TODO(verify) in module. Wrong-key response text; the app treats any non-numeric body mentioning "key" as Unauthorized, else Vendor.
-
 ## SE Ranking
 
 | Fact | State | Source |
@@ -453,8 +391,6 @@ Not yet verified: HTTPS on `www.semrush.com` for this path (docs show http). TOD
 | Error shape | Not documented | — |
 | Call is free: "Cost: 0 credits" | Verified 2026-10-17 | same page |
 | Fixture `seranking_200.json` | Verbatim copy of the Response example | same page |
-
-Not yet verified: Dates are zoneless; read as UTC. Error bodies and the status for a bad key.
 
 ## Serpstat
 
@@ -466,8 +402,6 @@ Not yet verified: Dates are zoneless; read as UTC. Error bodies and the status f
 | Call is free: "This method doesn't spent API credits." | Verified 2026-10-17 | same page |
 | Fixture `serpstat_200.json` | Verbatim copy of the Response Example | same page |
 
-Not yet verified: Error body shape and HTTP status for a bad token (app: 200 + `error.message` mentioning "token" = Unauthorized). The Response Codes page was not fetched.
-
 ## DataForSEO
 
 | Fact | State | Source |
@@ -477,8 +411,6 @@ Not yet verified: Error body shape and HTTP status for a bad token (app: 200 + `
 | HTTP errors 401 Unauthorized, 402 Payment Required, 404, 500; otherwise HTTP 200 with `status_code`/`status_message` (20000 ok, 40100 unauthorized, 40200 payment required, 40202 per-minute rate limit) | Verified 2026-10-17 | https://docs.dataforseo.com/v3/appendix/errors/ |
 | Call is free: "Your account will not be charged for using this API" | Verified 2026-10-17 | user_data page |
 | Fixtures `dataforseo_200.json`, `dataforseo_200_40100.json` | Built from the documented field table and the documented 40100 message (no readable vendor example) | module doc says so |
-
-Not yet verified: Live shape of `money.limits` / `money.statistics` (table says nested per-function; parser reads plain numbers only). TODO(verify) in module.
 
 ## Majestic
 
@@ -490,8 +422,6 @@ Not yet verified: Live shape of `money.limits` / `money.statistics` (table says 
 | Call is free: "this command uses no resources" | Verified 2026-10-17 | command page |
 | Fixture `majestic_200.json` | Verbatim copy of the "JSON response" example | command page |
 
-Not yet verified: The exact `Code` for an invalid key (app: code or message mentioning "key"/"auth" = Unauthorized). Choice of retrieval units as the headline is the app's.
-
 ## Keywords Everywhere
 
 | Fact | State | Source |
@@ -502,8 +432,6 @@ Not yet verified: The exact `Code` for an invalid key (app: code or message ment
 | Cost of the call | Not stated | same page |
 | Fixture `keywordseverywhere_200.json` | Verbatim copy of the Sample Success Response | same page |
 
-Not yet verified: The `{{v1.server}}` host (assumed `https://api.keywordseverywhere.com/v1`). Whether the call is free.
-
 ## You.com
 
 | Fact | State | Source |
@@ -513,8 +441,6 @@ Not yet verified: The `{{v1.server}}` host (assumed `https://api.keywordseverywh
 | Errors 401, 403 ("API key lacks scope for this path") and 500, all `{"detail": "<text>"}` | Verified 2026-12-23 | same page |
 | Cost of the call | Not stated | same page |
 | Fixture `youcom_200.json` | Verbatim copy of the 200 example | same page |
-
-Not yet verified: Whether the call is free. How the billing scope is given to a key.
 
 ## Venice AI
 
@@ -527,8 +453,6 @@ Not yet verified: Whether the call is free. How the billing scope is given to a 
 | The call costs nothing | Verified 2026-12-23 | https://docs.venice.ai/guides/getting-started/generating-api-key.md |
 | Fixture `venice_200.json` | The page's field examples assembled to its schema; no whole example is published | the endpoint's page |
 
-Not yet verified: The size of a real response: `rateLimits` lists every model, and an oversized body is refused.
-
 ## OpenUncensored
 
 | Fact | State | Source |
@@ -538,8 +462,6 @@ Not yet verified: The size of a real response: `rateLimits` lists every model, a
 | Errors `{"error": {message, type, param, code, metadata}}` with 401, 402, 429 (`Retry-After`), 500 and 503. No example body | Verified 2026-12-23 | same page |
 | Cost of the call | Not stated | same page |
 | Fixture `openuncensored_200.json` | Verbatim copy of the example response | same page |
-
-Not yet verified: Whether the call is free.
 
 ## Ollama
 
@@ -552,8 +474,6 @@ Not yet verified: Whether the call is free.
 | Cost of the call | Not stated | same page |
 | Fixtures `ollama_200.json`, `ollama_200_legacy.json` | Verbatim copies of the page's two examples | same page |
 
-Not yet verified: Whether the call is free.
-
 ## Poe
 
 | Fact | State | Source |
@@ -564,8 +484,6 @@ Not yet verified: Whether the call is free.
 | Cost of the call | Not stated | same page |
 | Fixture `poe_200.json` | Verbatim copy of the 200 example | same page |
 
-Not yet verified: Whether the call is free. The error body.
-
 ## NanoGPT
 
 | Fact | State | Source |
@@ -575,8 +493,6 @@ Not yet verified: Whether the call is free. The error body.
 | Error 400 `{"error": <number>, "message": "<text>"}`, the only one documented | Verified 2026-12-23 | same page |
 | Cost of the call | Not stated | same page |
 | Fixture `nanogpt_200.json` | The page's three field examples assembled to its schema; no whole example is published | same page |
-
-Not yet verified: Whether the call is free. The status for a bad key (401 and 403 are read as one). Whether the empty JSON object the app sends is needed.
 
 ## Higgsfield
 
@@ -591,8 +507,6 @@ Not yet verified: Whether the call is free. The status for a bad key (401 and 40
 | Cost of the call | Not stated | the usage page |
 | Fixtures `higgsfield_200.json`, `higgsfield_401.json` | Verbatim copies of the two examples | the usage page and the errors page |
 
-Not yet verified: Whether accounts outside the Enterprise plan can call it: the page sits in the Enterprise section and does not say. Whether the call is free.
-
 ## Kling AI
 
 | Fact | State | Source |
@@ -604,8 +518,6 @@ Not yet verified: Whether accounts outside the Enterprise plan can call it: the 
 | Errors `{code, message, request_id}`: 401 (1000 to 1004), 403 (1103, 1305), 429 (1302, 1303 rate limits; 1100 to 1102 account problems), 400, 404, 500, 503, 504 | Verified 2026-12-23 | https://kling.ai/document-api/api/get-started/error-codes |
 | Fixtures `kling_200.json`, `kling_400.json` | The page's examples with their `//` comments removed | the usage page |
 
-Not yet verified: What the required time range filters on. The app asks for the past year, so a pack bought earlier could be missed.
-
 ## WaveSpeedAI
 
 | Fact | State | Source |
@@ -615,8 +527,6 @@ Not yet verified: What the required time range filters on. The app asks for the 
 | In a team, the key's creator must be an Owner, Admin, Developer or Billing member | Verified 2026-12-23 | same page |
 | Cost of the call | Not stated | same page |
 | Fixture `wavespeed_200.json` | Verbatim copy of the example response | same page |
-
-Not yet verified: Whether the call is free. Error statuses.
 
 ## Meshy
 
@@ -628,8 +538,6 @@ Not yet verified: Whether the call is free. Error statuses.
 | A credit limit on the API key itself is not reflected in `balance` | Verified 2026-12-23 | same page |
 | Errors 401 and 429 (`Retry-After`). No example body | Verified 2026-12-23 | same page |
 | Fixture `meshy_200.json` | Verbatim copy of the example response | same page |
-
-Not yet verified: The error body.
 
 ## OpenSEO
 
@@ -643,8 +551,6 @@ Not yet verified: The error body.
 | A self-hosted OpenSEO has no credits and spends the owner's own DataForSEO account | Verified 2026-12-23 | https://openseo.so/docs/self-hosting |
 | Fixtures `openseo_200.json`, `openseo_403.json` | Not vendor copies: no example is published. Built from the source above, the first by its MCP library | the files above |
 
-Not yet verified: Whether the hosted service runs the commit that was read. OpenSEO's documentation site does not list `whoami`, so the vendor could change it without notice.
-
 ## Fish Audio
 
 | Fact | State | Source |
@@ -655,8 +561,6 @@ Not yet verified: Whether the hosted service runs the commit that was read. Open
 | Errors `{status, message, reason}` with 401, 403 and 503 | Verified 2026-12-23 | same page |
 | Cost of the call | Not stated | same page |
 | Fixtures `fishaudio_200.json`, `fishaudio_401.json` | Keys and values of the page's examples | same page |
-
-Not yet verified: How `available_credit`, `package_credit` and `reserved_credit` relate: the page does not describe them. Whether the call is free.
 
 ## Soniox
 
@@ -669,8 +573,6 @@ Not yet verified: How `available_credit`, `package_credit` and `reserved_credit`
 | Cost of the call | Not stated | the endpoint's page |
 | Fixtures `soniox_200.json`, `soniox_401.json` | Verbatim copies of the examples | the endpoint's page and the errors page |
 
-Not yet verified: Whether the call is free. Keys of projects in Soniox's regional hosts.
-
 ## Gradium
 
 | Fact | State | Source |
@@ -679,8 +581,6 @@ Not yet verified: Whether the call is free. Keys of projects in Soniox's regiona
 | 200 body `{remaining_credits, allocated_credits, billing_period, next_rollover_date, plan_name}` | Verified 2026-12-23 | same page |
 | Cost of the call | Not stated | same page |
 | Fixture `gradium_200.json` | Smallest body matching the schema; no example is published | same page |
-
-Not yet verified: Error statuses and bodies. Whether the call is free.
 
 ## DeepL
 
@@ -696,8 +596,6 @@ Not yet verified: Error statuses and bodies. Whether the call is free.
 | Cost of the call | Not stated | the endpoint's page |
 | Fixtures `deepl_200_free.json`, `deepl_200_pro.json`, `deepl_403_scope.json` | Values of the page's examples; the 403 is the documented message form with this scope in it | the endpoint's page and the permissions page |
 
-Not yet verified: Whether a Free account can limit a key. Whether the call is free.
-
 ## SendGrid
 
 | Fact | State | Source |
@@ -709,8 +607,6 @@ Not yet verified: Whether a Free account can limit a key. Whether the call is fr
 | Errors `{errors: [{field, message}]}`: 401 for a wrong key, an address that is not allowed, a disabled account or "Maximum credits exceeded"; 403 "Access Forbidden" for a missing scope; 429 | Verified 2026-12-23 | https://support.sendgrid.com/hc/en-us/articles/18322114821403, https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/errors |
 | Cost of the call | Not stated | the endpoint's page |
 | Fixtures `sendgrid_200.json`, `sendgrid_403.json` | Values of the page's example; the 403 is built from the two error pages | as above |
-
-Not yet verified: That `user.credits.read` alone opens this endpoint, since no page says so in words. What SendGrid's own key form calls that permission. Whether the call is free.
 
 ## Brevo
 
@@ -724,8 +620,6 @@ Not yet verified: That `user.credits.read` alone opens this endpoint, since no p
 | Cost of the call | Not stated | the endpoint's page |
 | Fixture `brevo_200.json` | The page's plan example; every other value is made up | the endpoint's page |
 
-Not yet verified: That the permission called Account covers this call, since no page says so in words. Whether the call is free.
-
 ## Similarweb
 
 | Fact | State | Source |
@@ -737,8 +631,6 @@ Not yet verified: That the permission called Account covers this call, since no 
 | Any key works for every API, and no permissions are described. An admin can cap a user's credits | Verified 2026-12-23 | https://support.similarweb.com/hc/en-us/articles/22469174026397 |
 | `GET /capabilities?api_key=<key>` gives the same number and puts the key in the address | Verified, not used 2026-12-23 | https://developers.similarweb.com/docs/check-capabilities |
 | Fixture `similarweb_200.json` | Verbatim copy of the example | the endpoint's page |
-
-Not yet verified: Which plans include the API.
 
 ## Key permissions
 

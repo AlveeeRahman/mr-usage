@@ -579,7 +579,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 /* ---------- empty states and the first run ---------- */
 
 .none { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 28px 4px; color: var(--muted); }
-.none h2 { max-width: 16ch; color: var(--ink); font-size: clamp(32px, 8.4vw, 46px); line-height: 1.02; letter-spacing: -0.032em; overflow-wrap: anywhere; }
+.none h2 { max-width: 16ch; text-wrap: balance; color: var(--ink); font-size: clamp(32px, 8.4vw, 46px); line-height: 1.02; letter-spacing: -0.032em; overflow-wrap: anywhere; }
 
 .first-run { display: grid; gap: 22px; padding: 14px 4px 8px; }
 .first-run h2 { font-size: clamp(36px, 9.6vw, 60px); font-weight: 700; line-height: 1; letter-spacing: -0.036em; text-wrap: balance; }

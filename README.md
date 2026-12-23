@@ -293,3 +293,5 @@ This removes the keys from your credential store, then the app, then its setting
 ## License
 
 MIT or Apache-2.0, your choice. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+
+The Figtree font is under the [SIL Open Font License 1.1](frontend/src/fonts/LICENSE.txt).

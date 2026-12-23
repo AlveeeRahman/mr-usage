@@ -24,6 +24,8 @@ export const ui = {
   store: "",
   /** True until the credential store has said which keys exist. */
   loading: true,
+  /** It is taking long, perhaps because it asks for a password first. */
+  storeSlow: false,
 };
 
 export const mac = /mac/i.test(navigator.userAgent);

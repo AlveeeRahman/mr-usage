@@ -79,6 +79,8 @@ export interface SettingsView {
   storeLabel: string;
   minPollSecs: number;
   maxPollSecs: number;
+  /** False while the credential store has not answered yet. */
+  keysKnown: boolean;
 }
 
 export interface UpdateCheck {

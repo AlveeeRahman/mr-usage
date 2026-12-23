@@ -6,7 +6,7 @@ import { $, button, h } from "./dom";
 import { dragging } from "./drag";
 import { apply, checkAllButton, render, setView } from "./home";
 import { icon, logo } from "./icons";
-import { errorText, getSettings, listProviders, onUpdate } from "./ipc";
+import { errorText, getSettings, listProviders, onUpdate, type SettingsView } from "./ipc";
 import { focusSearch, initSearch } from "./search";
 import { slideThumb } from "./segment";
 import { openSettings, setTheme } from "./settings";
@@ -16,8 +16,8 @@ import { openTour } from "./tour";
 
 const TABS = ["pinned", "all"] as const;
 
-/** How long to wait for the credential store before the window says there are no keys. */
-const STORE_WAIT = 4000;
+/** How long the credential store may take before the window says what it is waiting for. */
+const STORE_SLOW = 4000;
 
 let ready = false;
 let listening = false;
@@ -101,43 +101,55 @@ function onKey(ev: KeyboardEvent): void {
   else void closing(sheet)?.then(() => document.querySelector("dialog[open]") || action());
 }
 
-/** The keys are known once every provider in use has one, or once the store has had its time. */
-function settle(inUse: readonly string[]): void {
-  const finish = () => {
-    if (!ui.loading) return;
-    ui.loading = false;
-    // Nothing to list yet, so the window opens on how to begin.
-    if (!keyed().length) ui.view = "pinned";
+/** Ends the pause below early. */
+let nudge = () => undefined as void;
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => {
+    nudge = resolve;
+    window.setTimeout(resolve, ms);
+  });
+
+/** Wait until the credential store has said which keys exist, and show them. */
+async function settle({ settings, keysKnown }: SettingsView): Promise<void> {
+  const show = () => {
     render(true);
     slideThumb($("tabs"), $(`tab-${ui.view}`), false);
-    // Nobody has used this copy before. A moment later, because keys from a
-    // lost settings file come in only once the store has answered.
-    if (!ui.tourSeen && !inUse.length)
-      window.setTimeout(() => {
-        const start = document.querySelector<HTMLElement>(".first-words .gold");
-        // Not over something the user has already opened.
-        if (start?.checkVisibility() && !keyed().length && !document.querySelector("dialog[open]")) openTour(start);
-      }, 700);
   };
-  if (inUse.every((id) => views.get(id)?.hasKey)) finish();
-  else window.setTimeout(finish, STORE_WAIT);
-  void settled.then(finish);
+  // With no provider in use nobody is expecting a key, so the window opens at once.
+  if (settings.enabled.length && !keysKnown) {
+    const slow = window.setTimeout(() => {
+      ui.storeSlow = true;
+      if (!keyed().length) show();
+    }, STORE_SLOW);
+    while (!(await getSettings()).keysKnown) await pause(ui.storeSlow ? 1000 : 50);
+    clearTimeout(slow);
+  }
+  // Their events may still be on the way.
+  await Promise.all((await listProviders()).filter((view) => view.hasKey && !views.get(view.id)?.hasKey).map(apply));
+  ui.loading = false;
+  // Nothing to list yet, so the window opens on how to begin.
+  if (!keyed().length) ui.view = "pinned";
+  show();
+  // Nobody has used this copy before. A moment later, because keys from a
+  // lost settings file come in only once the store has answered.
+  if (!ui.tourSeen && !settings.enabled.length)
+    window.setTimeout(() => {
+      const start = document.querySelector<HTMLElement>(".first-words .gold");
+      // Not over something the user has already opened.
+      if (start?.checkVisibility() && !keyed().length && !document.querySelector("dialog[open]")) openTour(start);
+    }, 700);
 }
-
-let resolveSettled = () => undefined as void;
-const settled = new Promise<void>((resolve) => {
-  resolveSettled = resolve;
-});
 
 async function start(): Promise<void> {
   if (!listening) {
     await onUpdate((view) => {
-      // The first event comes after the credential store has answered.
-      void apply(view).then(resolveSettled);
+      void apply(view);
+      nudge();
     });
     listening = true;
   }
-  const { settings, storeLabel } = await getSettings();
+  const opened = await getSettings();
+  const { settings, storeLabel } = opened;
   setTheme(settings.theme);
   ui.store = storeLabel;
   ui.interval = settings.pollIntervalSecs;
@@ -151,7 +163,7 @@ async function start(): Promise<void> {
   for (const view of keyed()) void apply(view);
   $<HTMLInputElement>("search").placeholder = `Find any of ${views.size} providers`;
   ready = true;
-  settle(settings.enabled);
+  await settle(opened);
 }
 
 function failed(err: unknown): void {

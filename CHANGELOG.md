@@ -4,6 +4,8 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ## [Unreleased]
 
+## [1.2] - 2026-12-23
+
 ### Security
 
 - Your key is taken out of anything a vendor sends back, in an error or in a card's details, before it reaches the window or the log.
@@ -94,6 +96,7 @@ First release.
 - CI on Linux, macOS and Windows, an end-to-end test that drives the real Linux build through WebDriver, installer smoke tests for every package, and the release workflow.
 - The threat model and the sources log.
 
-[Unreleased]: https://github.com/AlveeeRahman/mr-usage/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/AlveeeRahman/mr-usage/compare/v1.2...HEAD
+[1.2]: https://github.com/AlveeeRahman/mr-usage/compare/v1.0.0...v1.2
 [1.0.0]: https://github.com/AlveeeRahman/mr-usage/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/AlveeeRahman/mr-usage/releases/tag/v0.1.0

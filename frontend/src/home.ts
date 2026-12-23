@@ -166,6 +166,10 @@ export function render(arrive = false): void {
   if (any) patchAnswer(arrive);
   else document.body.dataset.worst = "ok";
 
+  if (!any && ui.loading && ui.storeSlow) {
+    waitForKeys();
+    return;
+  }
   if (ui.view === "all") {
     renderAll(arrive, any);
     return;
@@ -288,6 +292,18 @@ function showPreview(view: ProviderView): void {
   const box = h("div", "", h("h3", "", view.displayName), h("p", "", `${categoryLabel(view.category)}. Shows ${promise(view)} left.`), h("span", "address", view.endpoint), view.note ? h("p", "", view.note) : null);
   preview.replaceChildren(box);
   fadeIn(box);
+}
+
+/* ---------- the credential store takes its time ---------- */
+
+function waitForKeys(): void {
+  if (page.firstElementChild?.classList.contains("store-wait")) return;
+  const title = "Waiting for your saved keys";
+  const text = "Your system may be asking for your password. Your keys are still there.";
+  const words = h("div", "none store-wait", h("h2", "", title), h("p", "", text));
+  page.replaceChildren(words);
+  fadeIn(words, { duration: 360 }, "translateY(8px)");
+  say(`${title}. ${text}`);
 }
 
 /* ---------- first run ---------- */

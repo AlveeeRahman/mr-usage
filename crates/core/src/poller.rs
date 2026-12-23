@@ -60,6 +60,8 @@ struct State {
     interval: Duration,
     enabled: Vec<String>,
     config: BTreeMap<String, String>,
+    /// The credential store has been asked about every provider.
+    keys_known: bool,
 }
 
 /// What the frontend renders for one provider.
@@ -211,6 +213,7 @@ impl Poller {
                 interval: settings.poll_interval(),
                 enabled: settings.enabled.clone(),
                 config: settings.provider_config.clone(),
+                keys_known: false,
             }),
             wake: Notify::new(),
         })
@@ -273,6 +276,13 @@ impl Poller {
                 }
             }
         }
+        self.lock().keys_known = true;
+    }
+
+    /// Whether a provider without a key really has none. Until then the store
+    /// may still be waiting for the user's password.
+    pub fn keys_known(&self) -> bool {
+        self.lock().keys_known
     }
 
     fn presence_unknown(&self, id: &str, error: KeystoreError) {
@@ -1410,7 +1420,9 @@ mod tests {
             Arc::new(|_: &ProviderView| {}),
             &settings,
         );
+        assert!(!poller.keys_known(), "no key was reported before the store was asked");
         poller.load_key_presence().await;
+        assert!(poller.keys_known());
         poller.apply_settings(&settings);
         let v = poller.view_of("mock").unwrap();
         assert!(v.has_key, "a locked store was shown as \"no key saved\"");

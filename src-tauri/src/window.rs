@@ -3,8 +3,7 @@
 //!
 //! On macOS and Windows the webview runs in incognito mode, which gives it a
 //! non-persistent website data store. TODO(verify): the non-persistent store
-//! on macOS and Windows; WebView2 still creates its user data folder
-//! (docs/FOLLOWUPS.md).
+//! on macOS and Windows; WebView2 still creates its user data folder.
 //!
 //! On Linux, WebKitGTK writes `hsts-storage.sqlite`, cache and storage salts
 //! into its base data directory whether or not incognito is on (observed
