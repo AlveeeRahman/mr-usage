@@ -296,7 +296,7 @@ mod tests {
         for _ in 0..2 {
             forget_retired(&store);
             for account in ["elicit", "mangools", "xai"] {
-                assert!(store.get(account).unwrap().is_none(), "{account}");
+                assert!(store.get(account).unwrap().is_none());
             }
             assert!(store.get("deepseek").unwrap().is_some());
         }
