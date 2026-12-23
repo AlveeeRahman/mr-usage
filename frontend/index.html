@@ -5,95 +5,53 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
     <title>Mr. Usage</title>
-    <link rel="stylesheet" href="/src/styles.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <header class="app-header">
-      <div class="title-row">
-        <div>
-          <h1>Mr. Usage</h1>
-          <p class="subtitle">What you have left on each paid API</p>
-        </div>
-        <nav class="tabs" aria-label="Views">
-          <button type="button" id="tab-pinned" class="tab" role="tab" aria-selected="false" data-view="pinned">Pinned</button>
-          <button type="button" id="tab-all" class="tab" role="tab" aria-selected="true" data-view="all">All APIs</button>
-        </nav>
+    <div class="glow" aria-hidden="true"></div>
+    <header id="bar" class="bar">
+      <div id="brand" class="brand"><h1>Mr. Usage</h1></div>
+      <div class="search">
+        <span id="search-icon" class="search-icon"></span>
+        <input
+          id="search"
+          type="text"
+          inputmode="search"
+          role="combobox"
+          aria-label="Find a provider"
+          aria-expanded="false"
+          aria-controls="matches"
+          aria-autocomplete="list"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <kbd id="search-key" aria-hidden="true"></kbd>
+        <button type="button" id="search-clear" class="icon-btn" aria-label="Clear search" hidden></button>
+      </div>
+      <div id="tabs" class="segment tabs" role="tablist" aria-label="Views">
+        <span class="thumb" aria-hidden="true"></span>
+        <button type="button" id="tab-pinned" role="tab" aria-controls="view" aria-selected="false">Pinned</button>
+        <button type="button" id="tab-all" role="tab" aria-controls="view" aria-selected="false">All APIs</button>
+      </div>
+      <div class="bar-end">
+        <button type="button" id="open-add" class="round" aria-label="Add a provider"></button>
+        <button type="button" id="open-settings" class="round" aria-label="Settings"></button>
       </div>
     </header>
 
     <main>
-      <p id="banner" class="banner" role="alert" hidden></p>
-      <section id="cards" aria-label="Providers" aria-live="polite"></section>
-      <p id="empty" class="empty" hidden></p>
-
-      <div class="panels">
-        <details id="add-panel" class="panel">
-          <summary>Add provider</summary>
-          <form id="add-form" autocomplete="off">
-            <label for="add-provider">Provider</label>
-            <select id="add-provider" name="provider"></select>
-
-            <dl class="endpoint">
-              <dt>Calls</dt>
-              <dd><code id="add-endpoint"></code></dd>
-              <dt>Verified against</dt>
-              <dd><code id="add-docs"></code></dd>
-            </dl>
-
-            <div id="add-config-row" class="config-row" hidden>
-              <label for="add-config" id="add-config-label">Identifier</label>
-              <input id="add-config" name="config" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
-              <p class="hint" id="add-config-hint"></p>
-            </div>
-
-            <label for="add-key">API key</label>
-            <input
-              id="add-key"
-              name="key"
-              type="password"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-            />
-            <p class="hint">The key goes straight to <span class="store-label"></span>. This window never sees it again.</p>
-            <div class="actions">
-              <button type="submit" id="add-save">Save key</button>
-            </div>
-            <p id="add-status" class="status-line" role="status"></p>
-          </form>
-        </details>
-
-        <details id="settings-panel" class="panel">
-          <summary>Settings</summary>
-          <form id="settings-form">
-            <label for="poll-interval">Check every</label>
-            <select id="poll-interval" name="interval">
-              <option value="60">1 minute</option>
-              <option value="300">5 minutes</option>
-              <option value="900">15 minutes</option>
-              <option value="1800">30 minutes</option>
-              <option value="3600">1 hour</option>
-            </select>
-            <p class="hint">Providers with a slower minimum keep their own floor. It is shown on each card.</p>
-
-            <label for="theme">Theme</label>
-            <select id="theme" name="theme">
-              <option value="system">Match system</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-
-            <div class="actions">
-              <button type="button" id="wipe-now" class="secondary">Wipe history now</button>
-            </div>
-            <p class="hint">History lives in memory only and is wiped at local midnight and when the app quits.</p>
-            <p id="settings-status" class="status-line" role="status"></p>
-          </form>
-        </details>
+      <div id="results" hidden>
+        <p id="guess" class="guess"></p>
+        <div id="matches" role="listbox" aria-label="Matching providers"></div>
+        <div id="no-match"></div>
       </div>
+      <div id="view" role="tabpanel" tabindex="-1"></div>
     </main>
 
-    <footer id="footer" class="app-footer"></footer>
+    <footer id="footer"></footer>
+    <p id="live" class="sr" role="status" aria-live="polite"></p>
+    <dialog id="add" class="sheet" aria-labelledby="add-title"></dialog>
+    <dialog id="settings" class="sheet" aria-labelledby="settings-title"></dialog>
   </body>
 </html>

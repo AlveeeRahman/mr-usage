@@ -7,6 +7,8 @@ export type Unit = "credits" | "searches" | "requests" | "percent" | "usd" | "cn
 export type Category = "search" | "data" | "llm" | "media" | "compute" | "quantum" | "seo";
 export type Theme = "system" | "light" | "dark";
 export type View = "pinned" | "all";
+/** When to send a system notification. */
+export type Alerts = "off" | "low" | "critical";
 
 export interface ConfigField {
   label: string;
@@ -63,6 +65,7 @@ export interface Settings {
   pinned: string[];
   collapsed: string[];
   view: View;
+  alerts: Alerts;
   providerConfig: Record<string, string>;
 }
 
@@ -73,6 +76,13 @@ export interface SettingsView {
   maxPollSecs: number;
 }
 
+export interface UpdateCheck {
+  current: string;
+  latest: string;
+  updateAvailable: boolean;
+  releasesPage: string;
+}
+
 export const UPDATE_EVENT = "usage:update";
 
 export const listProviders = () => invoke<ProviderView[]>("list_providers");
@@ -81,13 +91,15 @@ export const forgetKey = (providerId: string) => invoke<ProviderView>("forget_ke
 export const keyHint = (providerId: string) => invoke<string | null>("key_hint", { providerId });
 export const refresh = (providerId: string) => invoke<ProviderView>("refresh", { providerId });
 export const getSettings = () => invoke<SettingsView>("get_settings");
-export const updateSettings = (pollIntervalSecs: number, theme: Theme) =>
-  invoke<SettingsView>("update_settings", { pollIntervalSecs, theme });
+export const updateSettings = (pollIntervalSecs: number, theme: Theme, alerts: Alerts) =>
+  invoke<SettingsView>("update_settings", { pollIntervalSecs, theme, alerts });
 export const updateLayout = (view: View, pinned: string[], collapsed: string[]) =>
   invoke<SettingsView>("update_layout", { view, pinned, collapsed });
 export const setProviderConfig = (providerId: string, value: string | null) =>
   invoke<ProviderView>("set_provider_config", { providerId, value });
 export const wipeNow = () => invoke<void>("wipe_now");
+export const forgetAllKeys = () => invoke<void>("forget_all_keys", { confirmed: true });
+export const checkForUpdates = () => invoke<UpdateCheck>("check_for_updates");
 
 // The returned UnlistenFn must not be called: `core:event:allow-unlisten` is
 // deliberately not granted, because the app listens for its whole lifetime.
