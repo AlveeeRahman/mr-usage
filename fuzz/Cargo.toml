@@ -11,6 +11,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "=0.4.13"
 mr-usage-core = { path = "../crates/core", features = ["fuzzing"] }
+serde_json = "=1.0.157"
 
 [[bin]]
 name = "provider_parse"
@@ -29,6 +30,13 @@ bench = false
 [[bin]]
 name = "error_message"
 path = "fuzz_targets/error_message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "user_input"
+path = "fuzz_targets/user_input.rs"
 test = false
 doc = false
 bench = false

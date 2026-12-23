@@ -12,6 +12,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 - The settings file and the Linux scratch folder can be opened only by you.
 - The install scripts use HTTPS only, check that the file is the one they asked for, and run nothing when their own download breaks off.
 - Signed downloads. The checksum list of every release is signed, and each installer carries a build attestation. SECURITY.md shows how to verify a download.
+- Every documented vendor reply is now tested with each of its values swapped for a broken or malicious one, the app is checked to open no port, and the files it ships are searched for secrets.
 - Releases are built without write access or caches, and only from a commit whose checks all passed.
 
 ### Fixed

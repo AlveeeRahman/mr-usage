@@ -27,8 +27,8 @@ pub const MANUAL_COOLDOWN: Duration = Duration::from_secs(60);
 const MAX_BACKOFF: Duration = Duration::from_secs(60 * 60);
 /// Bounds on the vendor's own label/value pairs. The largest real reading has
 /// about a dozen rows of a few words each.
-const MAX_EXTRA_ROWS: usize = 40;
-const MAX_EXTRA_CHARS: usize = 120;
+pub(crate) const MAX_EXTRA_ROWS: usize = 40;
+pub(crate) const MAX_EXTRA_CHARS: usize = 120;
 
 #[derive(Clone, Debug, PartialEq)]
 enum LastError {
@@ -150,7 +150,7 @@ fn millis(ts: Timestamp) -> i64 {
 /// result passes here while the key it was fetched with is still at hand, so
 /// the key itself can be taken out of any text the vendor sent back, whatever
 /// it looks like. Numbers and dates cannot carry it.
-fn without_key_material(outcome: Result<Snapshot, ProviderError>, key: &SecretString) -> Result<Snapshot, ProviderError> {
+pub(crate) fn without_key_material(outcome: Result<Snapshot, ProviderError>, key: &SecretString) -> Result<Snapshot, ProviderError> {
     let clean = |text: &str| redact::without_key(text, key);
     match outcome {
         Ok(mut snapshot) => {

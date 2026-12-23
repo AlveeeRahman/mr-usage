@@ -3,7 +3,7 @@
 //! Everything security-relevant lives here so it can be tested with plain
 //! `cargo test` and audited without a webview in the picture.
 
-#[cfg(feature = "fuzzing")]
+#[cfg(any(test, feature = "fuzzing"))]
 pub mod fuzz;
 pub mod keystore;
 pub mod net;

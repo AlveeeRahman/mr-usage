@@ -33,6 +33,7 @@ jobs:
       # Fails on any advisory, of any severity, in any dependency.
       - run: npm audit --audit-level=low
       - run: npm run build
+      - run: bash .github/scripts/check-shipped-files.sh
 
   lint:
     runs-on: ubuntu-24.04
@@ -196,6 +197,7 @@ jobs:
           workspaces: fuzz
       - run: cargo install --locked cargo-fuzz --version 0.13.2
       - run: cargo fuzz build
+      - run: python3 -I .github/scripts/seed-fuzz.py
       - run: |
           for target in $(cargo fuzz list); do
             cargo fuzz run "$target" -- -max_total_time=60 -timeout=10

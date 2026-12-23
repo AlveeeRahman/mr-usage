@@ -229,7 +229,7 @@ This removes the keys from your credential store, then the app, then its setting
 | Real keystore | Round trip and a core-dump leak scan against GNOME Keyring |
 | End to end | The real Linux build driven through WebDriver: save a key, see it land in the Secret Service, watch the first poll |
 | Supply chain | `cargo deny`, `cargo audit`, `npm audit`, lockfiles committed, actions pinned to commit SHAs |
-| Fuzzing | Every provider parser, the error-body reader and the redaction rules under libFuzzer and AddressSanitizer for a minute each |
+| Fuzzing | Every provider parser, the error-body reader, the redaction rules and what a user can type, under libFuzzer and AddressSanitizer for a minute each |
 | Installers | Build the `.deb`, `.rpm`, AppImage, `.dmg`, NSIS and MSI packages, then install, start, stop three ways and uninstall each |
 
 ## Layout

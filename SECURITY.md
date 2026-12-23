@@ -14,6 +14,8 @@ Please report privately through GitHub: open the repository's Security tab and c
 - Reads a key at the moment it calls the vendor, wraps it in `secrecy::SecretString`, and drops it, which zeroizes it. Keys are never cached in app state and never sent back to the window.
 - Contacts only the documented usage host of each provider you added a key for (one host per provider, listed under `network_surfaces` in `.github/repository-metadata.yml`), over TLS 1.2 or newer, HTTPS only, with redirects disabled and a host allowlist checked before every request. No telemetry, no update check. (The install scripts, which run outside the app, read GitHub Releases.)
 - Writes one file of its own, `settings.json` (poll interval, enabled providers, layout, theme, and an identifier such as a project id for the few providers that need one). On Linux and macOS only you can read it. On Linux the webview's scratch folder lives in `$XDG_RUNTIME_DIR` (or the temp folder when there is none), is closed to other users and is deleted on exit. On macOS and Windows the system webview keeps its own folder, and the README lists the paths.
+- Opens no port. Nothing on your network can talk to the app; it only calls the vendors.
+- Treats every vendor reply as hostile. Each documented reply is replayed with every value swapped for something broken or malicious, and the card has to stay readable and free of the key.
 - Runs its window under a strict Content Security Policy, with no network access from the page, devtools compiled out of release builds, and exactly ten commands the page may call.
 - Deletes its own keystore entries when asked (`mr-usage --forget-keys`), which the install scripts do before uninstalling. `--help` and `--version` are the only other options. An unrecognised argument stops the app with exit status 2 before anything is initialised.
 - Cannot protect keys from someone who can run programs as you. The OS keystore hands keys to processes running under your account.
@@ -53,8 +55,9 @@ v1.0.0 and v0.1.0 were signed afterwards with the `sign-release` workflow and ca
 | Real keystore and leak tests | `cargo test -p mr-usage-core -- --ignored` and `.github/scripts/leak-test-linux.sh` against GNOME Keyring |
 | End-to-end | `.github/e2e/run-linux.sh` drives the real app through WebDriver |
 | Licenses, bans, advisories | `cargo deny check`, `cargo audit -D warnings`, `npm audit --audit-level=low` |
-| Fuzzing | `cargo +nightly fuzz run` on every provider parser, the error-body reader and the redaction rules, a minute each under AddressSanitizer |
-| Installers | `.github/scripts/smoke-{linux,macos}.sh`, `.github/scripts/smoke-windows.ps1`: install, start, stop three ways, uninstall, then `installers/install.sh` or `installers/install.ps1` against the same packages. `.github/scripts/test-install-sh.sh` covers the refusals: a changed file, a wrong file, a broken-off download, a failed copy |
+| Fuzzing | `cargo +nightly fuzz run` on every provider parser and what the window gets from it, the error-body reader, the redaction rules and what a user can type, a minute each under AddressSanitizer |
+| Shipped files | `.github/scripts/check-shipped-files.sh`: the built window and the project site carry no source map, credential, developer address, script from another site, or code that runs text |
+| Installers | `.github/scripts/smoke-{linux,macos}.sh`, `.github/scripts/smoke-windows.ps1`: install, start, check that no port is open (Linux), stop three ways, uninstall, then `installers/install.sh` or `installers/install.ps1` against the same packages. `.github/scripts/test-install-sh.sh` covers the refusals: a changed file, a wrong file, a broken-off download, a failed copy |
 | Repository practices | [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/AlveeeRahman/mr-usage) on every push to `main` and weekly; CodeQL on every push and pull request |
 
 GitHub Actions are pinned to commit SHAs and lockfiles are committed. `main` takes only pull requests whose CI and installer checks passed; force pushes and deletion are blocked by a repository ruleset.
