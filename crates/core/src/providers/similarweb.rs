@@ -1,27 +1,27 @@
 //! Similarweb data credits.
 //!
-//! Verified 2026-12-23 against <https://developers.similarweb.com/docs/check-capabilities>:
-//! `GET https://api.similarweb.com/capabilities?api_key=<key>`. 200 body
-//! `{remaining_hits, web_desktop_data, ...}`, where `remaining_hits` is
-//! "Remaining data credits at the account level" and the rest lists the
-//! countries and dates the account covers. No total is given.
+//! Verified 2026-12-23 against <https://developers.similarweb.com/reference/get-credits>:
+//! `GET https://api.similarweb.com/v3/batch/credits`, header `api-key: <key>`.
+//! 200 body `{"credits": <integer>}`, "the current amount of remaining data
+//! credits for the entire account". No total is given.
 //!
-//! The key travels in the query string, as for SerpApi, because this page
-//! documents nothing else. `net::Http` never lets the URL reach an error or a
-//! log.
-//!
-//! The key: Similarweb describes no way to limit one. An admin can cap the
-//! credits of the user who owns it
+//! `GET /capabilities` gives the same number, but its page documents the key only
+//! in the address, and it lists every country and date the account covers. One
+//! key works for both APIs
 //! (<https://support.similarweb.com/hc/en-us/articles/22469174026397>).
 //!
-//! Cost: "There is no cost in terms of data credits for querying this endpoint."
+//! The key: Similarweb describes no way to limit one. An admin can cap the
+//! credits of the user who owns it (same article). This call does not show that
+//! cap.
 //!
-//! Errors (<https://developers.similarweb.com/docs/error-codes-rest>): 403 is
-//! both a wrong key and an account with no credits left, and 429 too many
-//! requests. No error body is published.
+//! Cost: "These endpoints are free of charge and will not consume your quota!"
+//! (<https://developers.similarweb.com/docs/api-discovery-endpoints>).
 //!
-//! Fixture: `similarweb_200.json` is the page's shortened example, closed off
-//! with one country.
+//! Errors (<https://developers.similarweb.com/docs/error-codes-batch>): 400, 401
+//! for a wrong key or an inactive account, 429 and 500. No error body is
+//! published.
+//!
+//! Fixture: `similarweb_200.json` is the page's example.
 
 use std::time::Duration;
 
@@ -37,12 +37,12 @@ use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
 pub struct Similarweb;
 
-const ENDPOINT: &str = "https://api.similarweb.com/capabilities";
+const ENDPOINT: &str = "https://api.similarweb.com/v3/batch/credits";
 const HOST: &str = "api.similarweb.com";
 
 #[derive(Deserialize)]
 struct Body {
-    remaining_hits: Option<f64>,
+    credits: Option<f64>,
 }
 
 #[async_trait]
@@ -56,7 +56,7 @@ impl Provider for Similarweb {
     }
 
     fn docs_url(&self) -> &'static str {
-        "https://developers.similarweb.com/docs/check-capabilities"
+        "https://developers.similarweb.com/reference/get-credits"
     }
 
     fn endpoint(&self) -> &'static str {
@@ -81,13 +81,14 @@ impl Provider for Similarweb {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "Shows the data credits left for the whole account. Similarweb has no key that can only read this, so the key can also pull reports, which uses credits. Make a separate one just for Mr. Usage.",
+            "Shows the data credits left for the whole account, not a cap set on one user. Similarweb has no key that can only read this, so the key can also pull reports, which uses credits. Make a separate one just for Mr. Usage.",
         )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {
-        let auth = Auth::Query {
-            name: "api_key",
+        let auth = Auth::Header {
+            name: "api-key",
+            prefix: "",
             value: key,
         };
         let response = http.get(ENDPOINT, HOST, auth).await?;
@@ -99,12 +100,6 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
     if !status.is_success() {
         return Err(match status {
             StatusCode::UNAUTHORIZED => ProviderError::Unauthorized,
-            // Not taken for a rejected key, which would stop polling for good
-            // on an account that is only waiting for new credits.
-            StatusCode::FORBIDDEN => ProviderError::Vendor(
-                "Similarweb refused the request. It gives the same answer for a wrong key and for an account with no data credits left."
-                    .into(),
-            ),
             StatusCode::TOO_MANY_REQUESTS => ProviderError::RateLimited {
                 retry_after,
                 message: error_message(body),
@@ -114,7 +109,7 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
     }
     let parsed: Body = serde_json::from_slice(body).map_err(|_| malformed())?;
     let mut snapshot = Snapshot::at(now);
-    snapshot.remaining = Some(count(parsed.remaining_hits.map(|n| n.max(0.0))).ok_or_else(malformed)?);
+    snapshot.remaining = Some(count(parsed.credits.map(|n| n.max(0.0))).ok_or_else(malformed)?);
     Ok(snapshot)
 }
 
@@ -131,16 +126,8 @@ mod tests {
     #[test]
     fn documented_200_parses() {
         let s = run(StatusCode::OK, OK).unwrap();
-        assert_eq!((s.remaining, s.limit), (Some(24_763_083), None));
+        assert_eq!((s.remaining, s.limit), (Some(1234), None));
         assert!(s.extra.is_empty());
-    }
-
-    #[test]
-    fn a_403_keeps_polling_and_names_both_causes() {
-        let Err(ProviderError::Vendor(m)) = run(StatusCode::FORBIDDEN, "") else {
-            panic!("a 403 must not stop polling");
-        };
-        assert!(m.contains("wrong key") && m.contains("no data credits"), "{m}");
     }
 
     #[test]
@@ -158,7 +145,7 @@ mod tests {
 
     #[test]
     fn unparseable_200_is_malformed() {
-        for body in ["not json", "{}", r#"{"remaining_hits":"many"}"#] {
+        for body in ["not json", "{}", r#"{"credits":"many"}"#] {
             assert_eq!(run(StatusCode::OK, body), Err(malformed()), "{body}");
         }
     }

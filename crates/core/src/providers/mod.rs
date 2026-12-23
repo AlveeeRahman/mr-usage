@@ -414,7 +414,7 @@ mod tests {
                 assert!(p.endpoint().contains('<'), "{} should show a template", p.id());
                 continue;
             }
-            let url = reqwest::Url::parse(p.endpoint()).unwrap();
+            let url = reqwest::Url::parse(p.endpoint().split(' ').next().unwrap()).unwrap();
             assert!(crate::net::check_allowed(&url, p.allowed_host()).is_ok(), "{}", p.id());
         }
     }

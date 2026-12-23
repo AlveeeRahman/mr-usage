@@ -14,7 +14,7 @@ Please report privately through GitHub: open the repository's Security tab and c
 - Writes one file of its own, `settings.json` (poll interval, enabled providers, theme). On Linux the webview's scratch folder lives in `$XDG_RUNTIME_DIR` and is deleted on exit. On macOS and Windows the system webview keeps its own folder, and the README lists the paths.
 - Runs its window under a strict Content Security Policy, with no network access from the page, devtools compiled out of release builds, and exactly ten commands the page may call.
 - Deletes its own keystore entries when asked (`mr-usage --forget-keys`), which the install scripts do before uninstalling. At every start it also deletes the key of any provider it no longer supports. `--help` and `--version` are the only other options. An unrecognised argument stops the app with exit status 2 before anything is initialised.
-- Asks for a key that can only read your usage wherever the vendor offers one, and says so in the add form where there is none. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) lists the keys that can do more, such as send mail.
+- Tells you in the add form which limited key to make for Resend, SendGrid, Brevo, DeepL and Similarweb, or that there is none. [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) says what a stolen one could do.
 - Cannot protect keys from someone who can run programs as you. The OS keystore hands keys to processes running under your account.
 
 The full design, including the copies of a key the app cannot zeroize because they live in libraries it does not own, is in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).

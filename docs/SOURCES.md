@@ -714,6 +714,7 @@ Not yet verified: Error statuses and bodies. Whether the call is free.
 | Fact | State | Source |
 | --- | --- | --- |
 | Endpoint `GET /v2/usage`, `Authorization: DeepL-Auth-Key <key>`; `api.deepl.com` for Pro and `api-free.deepl.com` for Free | Verified 2026-12-23 | https://developers.deepl.com/api-reference/usage-and-quota/check-usage-and-limits |
+| US and Japan accounts use `api-us.deepl.com` and `api-jp.deepl.com`, and a key works only in its own region | Verified, not used 2026-12-23 | https://developers.deepl.com/docs/getting-started/regional-endpoints |
 | Free keys end in `:fx` | Verified 2026-12-23 | https://developers.deepl.com/docs/getting-started/auth |
 | 200 body `{character_count, character_limit}`; Pro adds `api_key_character_count`, `api_key_character_limit`, speech minutes, `start_time` and `end_time`. 1000000000000 means no limit is set | Verified 2026-12-23 | the endpoint's page |
 | `GET /v2/usage` is the only call the scope `usage:read` allows | Verified 2026-12-23 | https://developers.deepl.com/docs/admin/permission-scopes |
@@ -732,7 +733,7 @@ Not yet verified: Whether a Free account can limit a key. Whether the call is fr
 | Keys start with `re_` | Verified 2026-12-23 | same page (the example request) |
 | It needs a Full access key | Verified 2026-12-23 | https://resend.com/changelog/account-usage-api ("Call GET /usage with a full access API key.") |
 | There are two kinds of key. Full access can create, read, update and delete anything in the account and send mail. Sending access can only send, and gets 401 `restricted_api_key` elsewhere. Nothing narrower can read usage, OAuth scopes included | Verified 2026-12-23 | https://resend.com/docs/dashboard/api-keys/permissions |
-| `emails.daily` and `emails.monthly` are `{used, limit, sent, received, resets_at}`. The daily limit is null on a paid sending plan, the monthly limit is always a number | Verified 2026-12-23 | the endpoint's page |
+| `emails.daily` and `emails.monthly` are `{used, limit, sent, received, resets_at}`. The daily limit is null on a paid sending plan, the monthly limit is always a number. Paid plans go on sending past it and bill the extra | Verified 2026-12-23 | the endpoint's page, https://resend.com/docs/knowledge-base/account-quotas-and-limits |
 | Errors `{statusCode, name, message}`: 400 or 401 "API key is invalid", 403 suspended, not active or missing a scope, 429 | Verified 2026-12-23 | https://resend.com/docs/api-reference/errors |
 | Cost of the call | Not stated | the endpoint's page |
 | Fixtures `resend_200.json`, `resend_401_restricted.json` | Values of the page's example; the 401 is built from the errors page | the endpoint's page and the errors page |
@@ -759,26 +760,27 @@ Not yet verified: That `user.credits.read` alone opens this endpoint, since no p
 | --- | --- | --- |
 | Endpoint `GET https://api.brevo.com/v3/account`, header `api-key` | Verified 2026-12-23 | https://developers.brevo.com/reference/get-account |
 | `plan: [{type, credits, creditsType, startDate, endDate}]`, `type` one of `payAsYouGo`, `free`, `subscription`, `sms`; `credits` is what is left. The same reply carries the owner's name, email, company, address, relay login and a marketing automation key | Verified 2026-12-23 | same page |
-| A Restricted key reaches only the resources picked for it (None, Read, Read/write or All); a Full key reaches everything; keys made before permissions existed are Full | Verified 2026-12-23 | https://help.brevo.com/hc/en-us/articles/209467485 |
+| A Restricted key reaches only the resources picked for it (None, Read, Read/write or All); a Full key reaches everything; keys made before permissions existed are Full. One resource is called Account | Verified 2026-12-23 | https://help.brevo.com/hc/en-us/articles/209467485, https://help.brevo.com/hc/en-us/articles/40158277171474 |
 | Errors `{code, message}`: 401 wrong or missing key, 403 missing permission, 402, 429 | Verified 2026-12-23 | https://developers.brevo.com/docs/how-it-works |
 | An account can refuse unknown IP addresses. The page gives no status or text for that | Verified 2026-12-23 | https://developers.brevo.com/docs/ip-security |
 | Cost of the call | Not stated | the endpoint's page |
 | Fixture `brevo_200.json` | The page's plan example; every other value is made up | the endpoint's page |
 
-Not yet verified: What Brevo's key form calls the permission for this call. Whether the call is free.
+Not yet verified: That the permission called Account covers this call, since no page says so in words. Whether the call is free.
 
 ## Similarweb
 
 | Fact | State | Source |
 | --- | --- | --- |
-| Endpoint `GET https://api.similarweb.com/capabilities?api_key=<key>`; the page documents no header | Verified 2026-12-23 | https://developers.similarweb.com/docs/check-capabilities |
-| `remaining_hits`: "Remaining data credits at the account level." The rest lists countries and dates | Verified 2026-12-23 | same page |
-| The call costs no data credits | Verified 2026-12-23 | same page |
-| 403 is "Invalid API key / No Credits", 429 too many requests. No body is published | Verified 2026-12-23 | https://developers.similarweb.com/docs/error-codes-rest |
+| Endpoint `GET https://api.similarweb.com/v3/batch/credits`, header `api-key` | Verified 2026-12-23 | https://developers.similarweb.com/reference/get-credits |
+| 200 body `{credits}`, the data credits left for the entire account | Verified 2026-12-23 | same page |
+| The call is free and uses no quota | Verified 2026-12-23 | https://developers.similarweb.com/docs/api-discovery-endpoints |
+| 401 is a wrong key or an inactive account; 400, 429 and 500 are the others. No body is published | Verified 2026-12-23 | https://developers.similarweb.com/docs/error-codes-batch |
 | Any key works for every API, and no permissions are described. An admin can cap a user's credits | Verified 2026-12-23 | https://support.similarweb.com/hc/en-us/articles/22469174026397 |
-| Fixture `similarweb_200.json` | The page's shortened example, closed off with one country | the endpoint's page |
+| `GET /capabilities?api_key=<key>` gives the same number and puts the key in the address | Verified, not used 2026-12-23 | https://developers.similarweb.com/docs/check-capabilities |
+| Fixture `similarweb_200.json` | Verbatim copy of the example | the endpoint's page |
 
-Not yet verified: How large the full reply is. Which plans include the API.
+Not yet verified: Which plans include the API.
 
 ## Install scripts
 

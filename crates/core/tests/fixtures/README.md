@@ -79,10 +79,10 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `fishaudio_200.json`, `fishaudio_401.json` | https://docs.fish.audio/api-reference/endpoint/wallet/get-api-credit (keys and values of the 200 and 401 examples). The 200 carries `_id` and `user_id`; a test asserts neither survives. |
 | `soniox_200.json`, `soniox_401.json` | https://docs.soniox.com/api-reference/other/get_usage_summary (200 example) and https://docs.soniox.com/api-reference/errors (401 example). |
 | `gradium_200.json` | https://docs.gradium.ai/api-reference/endpoint/get-credits shows the schema and no example, so this is the smallest body matching it. |
-
-`serpapi_200.json` contains the strings `SECRET_API_KEY` and `demo@serpapi.com` exactly as SerpApi documents them. A test asserts that neither string survives parsing.
 | `deepl_200_free.json`, `deepl_200_pro.json` | https://developers.deepl.com/api-reference/usage-and-quota/check-usage-and-limits (values of the two examples). `deepl_403_scope.json` is the message form from https://developers.deepl.com/docs/admin/api-key-permissions with this scope in it. |
 | `resend_200.json` | https://resend.com/docs/api-reference/usage/retrieve-usage (values of the example). `resend_401_restricted.json` is built from https://resend.com/docs/api-reference/errors. |
 | `sendgrid_200.json` | https://www.twilio.com/docs/sendgrid/api-reference/users-api/retrieve-your-credit-balance (values of the example). `sendgrid_403.json` is the documented error shape with the message from https://support.sendgrid.com/hc/en-us/articles/18322114821403. |
 | `brevo_200.json` | https://developers.brevo.com/reference/get-account (the `plan` example). The name, email, address, ids, relay login and key are made up in the documented shape. A test asserts none survive. |
-| `similarweb_200.json` | https://developers.similarweb.com/docs/check-capabilities (the page shortens its example, so this one is closed off with one country). |
+| `similarweb_200.json` | https://developers.similarweb.com/reference/get-credits (200 example). |
+
+`serpapi_200.json` contains the strings `SECRET_API_KEY` and `demo@serpapi.com` exactly as SerpApi documents them. A test asserts that neither string survives parsing.

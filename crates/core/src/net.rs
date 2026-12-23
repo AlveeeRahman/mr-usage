@@ -16,9 +16,8 @@ use crate::requests::{host_matches, is_listed};
 
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-/// Most usage responses are a few hundred bytes. Similarweb's also lists every
-/// country and date range the account covers. Anything far larger is refused.
-pub const MAX_BODY_BYTES: usize = 256 * 1024;
+/// Usage responses are a few hundred bytes. Anything far larger is refused.
+pub const MAX_BODY_BYTES: usize = 64 * 1024;
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// How a provider presents its key.

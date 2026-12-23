@@ -7,9 +7,12 @@
 //! table the limit on what the app does with such a key.
 //!
 //! A provider with no row can make no request. IBM Quantum has none, because
-//! the app cannot call it. The query string is not compared: some calls carry
-//! dates there, and SerpApi, Semrush, Crawlbase and Similarweb take the key
-//! there. The bodies of the POST rows are constants in the provider modules.
+//! the app cannot call it.
+//!
+//! The query string and the body are not compared. Some calls carry dates or the
+//! key in the query. For RunPod, Moz, Serpstat and OpenSEO the operation is in
+//! the POST body, and for Majestic in the query. All of those are constants in
+//! the provider modules, so review them there.
 
 use reqwest::{Method, Url};
 
@@ -75,7 +78,7 @@ pub const REQUESTS: &[(&str, &str, &str, &str)] = &[
     ("majestic", "GET", "api.majestic.com", "/api/json"),
     ("keywordseverywhere", "GET", "api.keywordseverywhere.com", "/v1/account/credits"),
     ("openseo", "POST", "app.openseo.so", "/mcp"),
-    ("similarweb", "GET", "api.similarweb.com", "/capabilities"),
+    ("similarweb", "GET", "api.similarweb.com", "/v3/batch/credits"),
     ("resend", "GET", "api.resend.com", "/usage"),
     ("sendgrid", "GET", "api.sendgrid.com", "/v3/user/credits"),
     ("brevo", "GET", "api.brevo.com", "/v3/account"),
@@ -132,7 +135,7 @@ mod tests {
         assert_eq!(rows("resend"), [("GET", "api.resend.com", "/usage")]);
         assert_eq!(rows("sendgrid"), [("GET", "api.sendgrid.com", "/v3/user/credits")]);
         assert_eq!(rows("brevo"), [("GET", "api.brevo.com", "/v3/account")]);
-        assert_eq!(rows("similarweb"), [("GET", "api.similarweb.com", "/capabilities")]);
+        assert_eq!(rows("similarweb"), [("GET", "api.similarweb.com", "/v3/batch/credits")]);
         assert_eq!(
             rows("deepl"),
             [("GET", "api.deepl.com", "/v2/usage"), ("GET", "api-free.deepl.com", "/v2/usage")]
@@ -150,10 +153,7 @@ mod tests {
             ("sendgrid", "https://api.sendgrid.com/v3/user/credits%2f..%2fmail"),
             ("brevo", "https://api.brevo.com/v3/smtp/email"),
             ("deepl", "https://api.deepl.com/v2/translate"),
-            (
-                "similarweb",
-                "https://api.similarweb.com/v1/website/example.com/total-traffic-and-engagement/visits",
-            ),
+            ("similarweb", "https://api.similarweb.com/v3/batch/request-report"),
             // Another provider's call, even though it is a listed one.
             ("resend", "https://api.brevo.com/v3/account"),
             ("", "https://api.resend.com/usage"),
@@ -178,7 +178,8 @@ mod tests {
             assert!(!host.is_empty(), "{id}");
         }
         for p in providers.iter().filter(|p| p.id() != "ibmquantum") {
-            let shown = Url::parse(p.endpoint());
+            // DeepL adds its second host in words after the address.
+            let shown = Url::parse(p.endpoint().split(' ').next().unwrap_or_default());
             let row = REQUESTS
                 .iter()
                 .find(|r| r.0 == p.id())

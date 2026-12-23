@@ -226,7 +226,7 @@ network_surfaces:
     purpose: "Brevo: the documented usage endpoint https://api.brevo.com/v3/account, with the user's own key."
   - component: crates/core/src/providers/similarweb.rs
     hosts: [api.similarweb.com]
-    purpose: "Similarweb: the documented usage endpoint https://api.similarweb.com/capabilities, with the user's own key."
+    purpose: "Similarweb: the documented usage endpoint https://api.similarweb.com/v3/batch/credits, with the user's own key."
 # GitHub allows 20. Lowercase words separated by hyphens, describing what the software
 # is rather than how good it is.
 topics:

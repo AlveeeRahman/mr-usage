@@ -12,8 +12,9 @@
 //!
 //! The key: a Restricted key reaches only the resources picked for it, each with
 //! None, Read, Read/write or All, and a Full key reaches everything
-//! (<https://help.brevo.com/hc/en-us/articles/209467485>). The article does not
-//! list the resources by name.
+//! (<https://help.brevo.com/hc/en-us/articles/209467485>). One of them is called
+//! Account (<https://help.brevo.com/hc/en-us/articles/40158277171474>). No page
+//! says in words that it covers this call.
 //!
 //! Cost: the page states no price for this call.
 //!
@@ -48,6 +49,11 @@ const HOST: &str = "api.brevo.com";
 #[derive(Deserialize)]
 struct Body {
     plan: Option<Vec<Plan>>,
+}
+
+#[derive(Deserialize)]
+struct ErrorBody {
+    code: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -93,7 +99,7 @@ impl Provider for Brevo {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "Make a separate key just for Mr. Usage. In Brevo pick Restricted permissions and allow only Read access to your account details. A Full key can also send campaigns and export your contacts.",
+            "Make a separate key just for Mr. Usage. In Brevo pick Restricted permissions, set Account to Read and leave the rest at None. A Full key can also send campaigns and export your contacts.",
         )
     }
 
@@ -111,8 +117,11 @@ impl Provider for Brevo {
 pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u8], now: Timestamp) -> Result<Snapshot, ProviderError> {
     if !status.is_success() {
         let message = error_message(body);
+        let pending = serde_json::from_slice::<ErrorBody>(body).is_ok_and(|e| e.code.as_deref() == Some("account_under_validation"));
         let says = |words: &str| message.as_deref().is_some_and(|m| m.contains(words));
         return Err(match status {
+            // Brevo is still checking the account. The key is fine.
+            s if pending => ProviderError::Vendor(message.unwrap_or_else(|| http_status_message(s))),
             StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN if says("Access denied") => ProviderError::Unsupported(NO_ACCESS.into()),
             // The key is fine and the address is not, so say what Brevo said.
             StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN if says(" IP ") => {
@@ -150,8 +159,7 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
     Ok(snapshot)
 }
 
-const NO_ACCESS: &str =
-    "This key cannot read your account. In Brevo, give it Read access to account details or make a Restricted key that has it.";
+const NO_ACCESS: &str = "This key cannot read your account. In Brevo, set Account to Read for it, or make a Restricted key that has that.";
 
 #[cfg(test)]
 mod tests {
@@ -228,6 +236,11 @@ mod tests {
         assert_eq!(
             run(StatusCode::UNAUTHORIZED, r#"{"code":"unauthorized","message":"Key not found"}"#),
             Err(ProviderError::Unauthorized)
+        );
+        let pending = r#"{"code":"account_under_validation","message":"Account is pending validation"}"#;
+        assert_eq!(
+            run(StatusCode::FORBIDDEN, pending),
+            Err(ProviderError::Vendor("Account is pending validation".into()))
         );
         let ip = r#"{"code":"unauthorized","message":"Unknown IP address"}"#;
         assert_eq!(

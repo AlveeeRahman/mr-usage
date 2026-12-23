@@ -188,6 +188,15 @@ fn looks_like_key(word: &str) -> bool {
         })
 }
 
+/// A vendor's error text can name the account's email address. URLs are left to
+/// `scrub`, which already drops anything before their host.
+fn without_addresses(text: &str) -> String {
+    let words = text
+        .split(' ')
+        .map(|w| if w.contains('@') && !w.contains("://") { REDACTED } else { w });
+    words.collect::<Vec<_>>().join(" ")
+}
+
 /// Strip control characters, collapse whitespace, truncate and scrub a string
 /// that came from a vendor before it is shown to the user.
 pub fn vendor_text(raw: &str, max_chars: usize) -> String {
@@ -207,7 +216,7 @@ pub fn vendor_text(raw: &str, max_chars: usize) -> String {
     }
     // Scrub before truncating: a cut that lands inside a key would leave a
     // fragment too short for the key-shape rules to recognise.
-    let scrubbed = scrub(cleaned.trim());
+    let scrubbed = scrub(&without_addresses(cleaned.trim()));
     if scrubbed.chars().count() > max_chars {
         let mut s: String = scrubbed.chars().take(max_chars).collect();
         s.push('…');
@@ -313,6 +322,15 @@ mod tests {
 
     const SERP_KEY: &str = "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0";
     const FC_KEY: &str = "fc-4f2a9c0d7e1b4a3c8d5e6f7a8b9c0d1e";
+
+    #[test]
+    fn vendor_text_drops_email_addresses() {
+        assert_eq!(
+            vendor_text("No access for <john@example.com>, ask an admin", 200),
+            "No access for [redacted] ask an admin"
+        );
+        assert_eq!(vendor_text("see https://example.com/help", 200), "see https://example.com/help");
+    }
 
     #[test]
     fn url_query_is_removed() {

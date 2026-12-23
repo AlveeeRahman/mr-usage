@@ -8,8 +8,11 @@
 //! `used` counts sent and received mail. The daily limit is null on a paid
 //! sending plan. The monthly limit is always a number.
 //!
-//! The main number is whichever limit has fewer emails left, since that is the
-//! one that stops mail first.
+//! The main number is whichever limit has fewer emails left. On the free plan
+//! that is the one that stops mail first. A paid plan goes on sending past its
+//! monthly quota and bills the extra
+//! (<https://resend.com/docs/knowledge-base/account-quotas-and-limits>), so the
+//! card then shows zero left and how far over it is.
 //!
 //! The key: only a Full access key can read usage
 //! (<https://resend.com/changelog/account-usage-api>). The other kind, Sending
@@ -67,15 +70,17 @@ struct Quota {
 /// A quota that has a limit: what is left, the limit, and when it resets.
 struct Left {
     remaining: u64,
+    over: u64,
     limit: u64,
     resets: Option<Timestamp>,
 }
 
 impl Quota {
     fn left(&self) -> Option<Left> {
-        let limit = count(self.limit)?;
+        let (limit, used) = (count(self.limit)?, count(self.used)?);
         Some(Left {
-            remaining: limit.saturating_sub(count(self.used)?),
+            remaining: limit.saturating_sub(used),
+            over: used.saturating_sub(limit),
             limit,
             resets: self.resets_at.as_deref().and_then(parse_timestamp),
         })
@@ -163,6 +168,11 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
             snapshot.extra.push((label.to_owned(), format!("{} of {}", q.remaining, q.limit)));
         }
     }
+    if monthly.over > 0 {
+        snapshot
+            .extra
+            .push(("Over the monthly quota by".to_owned(), monthly.over.to_string()));
+    }
     let first_to_run_out = daily.filter(|d| d.remaining < monthly.remaining).unwrap_or(monthly);
     snapshot.remaining = Some(first_to_run_out.remaining);
     snapshot.limit = Some(first_to_run_out.limit);
@@ -205,6 +215,14 @@ mod tests {
         let s = run(StatusCode::OK, &OK.replace("\"limit\": 100, \"sent\"", "\"limit\": null, \"sent\"")).unwrap();
         assert_eq!((s.remaining, s.limit), (Some(2900), Some(3000)));
         assert!(s.extra.is_empty());
+    }
+
+    #[test]
+    fn a_paid_plan_past_its_quota_says_by_how_much() {
+        let body = r#"{"emails":{"daily":{"used":9,"limit":null},"monthly":{"used":60000,"limit":50000}}}"#;
+        let s = run(StatusCode::OK, body).unwrap();
+        assert_eq!((s.remaining, s.limit), (Some(0), Some(50_000)));
+        assert_eq!(s.extra, rows(&[("Over the monthly quota by", "10000")]));
     }
 
     #[test]

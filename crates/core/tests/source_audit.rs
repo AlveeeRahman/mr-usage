@@ -195,15 +195,17 @@ fn providers_do_not_deserialize_echoed_identity_fields() {
 #[test]
 fn no_way_around_the_request_table() {
     for (path, text) in sources() {
-        let code = without_tests(&text);
-        let file = path.file_name().unwrap().to_string_lossy();
-        if file != "net.rs" {
-            for call in ["reqwest::Client", "reqwest::get", "ClientBuilder", "TcpStream"] {
-                assert!(!code.contains(call), "{}: `{call}` outside net.rs", path.display());
+        let net = path.ends_with("core/src/net.rs");
+        let picks_provider = net || path.ends_with("core/src/poller.rs");
+        for (n, line) in without_tests(&text).lines().enumerate() {
+            let at = format!("{}:{}", path.display(), n + 1);
+            let code = line.split("//").next().unwrap_or_default();
+            for word in code.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+                let connects = ["Client", "ClientBuilder", "TcpStream", "TcpSocket", "UdpSocket", "hyper"].contains(&word);
+                assert!(net || !connects, "{at}: `{word}` outside net.rs");
             }
-        }
-        if file != "net.rs" && file != "poller.rs" {
-            assert!(!code.contains(".only("), "{}: picks a provider for `Http`", path.display());
+            assert!(net || !code.contains("reqwest::get"), "{at}: `reqwest::get` outside net.rs");
+            assert!(picks_provider || !code.contains("only("), "{at}: picks a provider for `Http`");
         }
     }
 }

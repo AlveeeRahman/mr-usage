@@ -12,6 +12,10 @@
 //! (<https://developers.deepl.com/docs/getting-started/auth>). Both are listed in
 //! `requests::REQUESTS` with this one path.
 //!
+//! US and Japan accounts have their own hosts, and their keys work only there
+//! (<https://developers.deepl.com/docs/getting-started/regional-endpoints>). This
+//! module does not contact those.
+//!
 //! The key: this call needs the scope `usage:read`, and a key can be limited to
 //! it (<https://developers.deepl.com/docs/admin/permission-scopes>). DeepL names
 //! the Pro, Developer, Growth and Enterprise plans for that and not Free.
@@ -41,6 +45,8 @@ use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit, parse_t
 pub struct DeepL;
 
 const ENDPOINT: &str = "https://api.deepl.com/v2/usage";
+/// What the add form shows, since the key decides between the two hosts.
+const SHOWN: &str = "https://api.deepl.com/v2/usage (api-free.deepl.com for a Free key)";
 const HOST: &str = "api.deepl.com";
 const FREE_ENDPOINT: &str = "https://api-free.deepl.com/v2/usage";
 const FREE_HOST: &str = "api-free.deepl.com";
@@ -86,7 +92,7 @@ impl Provider for DeepL {
     }
 
     fn endpoint(&self) -> &'static str {
-        ENDPOINT
+        SHOWN
     }
 
     fn allowed_host(&self) -> &'static str {
@@ -107,7 +113,7 @@ impl Provider for DeepL {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "Make a separate key just for Mr. Usage with only the usage:read permission. A key without that limit can also translate, which uses up your characters. A Free key (it ends in :fx) is checked at api-free.deepl.com instead.",
+            "Make a separate key just for Mr. Usage with only the usage:read permission. A key without that limit can also translate, which uses up your characters. Accounts in DeepL's US and Japan regions are not supported.",
         )
     }
 

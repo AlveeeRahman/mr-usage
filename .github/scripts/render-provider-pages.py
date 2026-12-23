@@ -603,13 +603,13 @@ PROVIDERS = [
         endpoint='GET https://api.deepl.com/v2/usage, or https://api-free.deepl.com/v2/usage for a Free key', auth='Authorization: DeepL-Auth-Key <key> header.',
         docs='https://developers.deepl.com/api-reference/usage-and-quota/check-usage-and-limits',
         cost="DeepL's page states no price for this call.",
-        note='Make a separate key just for Mr. Usage with only the usage:read permission. DeepL offers that on its Pro, Developer, Growth and Enterprise API plans. A key without that limit can also translate, which uses up your characters.',
+        note='Make a separate key just for Mr. Usage with only the usage:read permission. DeepL offers that on its Pro, Developer, Growth and Enterprise API plans. A key without that limit can also translate, which uses up your characters. Accounts in DeepL\'s US and Japan regions use other addresses and are not supported.',
     ),
     dict(
         id='resend', name='Resend',
         head='Check how many Resend emails you have left',
-        lead="Mr. Usage reads Resend's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets.",
-        card="Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets.",
+        lead="Mr. Usage reads Resend's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets. A paid plan that has gone past its monthly quota also shows by how much.",
+        card="Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets. A paid plan that has gone past its monthly quota also shows by how much.",
         endpoint='GET https://api.resend.com/usage', auth='Authorization: Bearer <key> header.',
         docs='https://resend.com/docs/api-reference/usage/retrieve-usage',
         cost="Resend's page states no price for this call.",
@@ -633,17 +633,17 @@ PROVIDERS = [
         endpoint='GET https://api.brevo.com/v3/account', auth='api-key header.',
         docs='https://developers.brevo.com/reference/get-account',
         cost="Brevo's page states no price for this call.",
-        note="Make a separate key just for Mr. Usage. In Brevo pick Restricted permissions and allow only Read access to your account details. The reply also holds the owner's name, email and address. The app never reads those fields, and a test fails the build if a struct ever names them.",
+        note="Make a separate key just for Mr. Usage. In Brevo pick Restricted permissions, set Account to Read and leave the rest at None. The reply also holds the owner's name, email and address. The app never reads those fields, and a test fails the build if a struct ever names them.",
     ),
     dict(
         id='similarweb', name='Similarweb',
         head='Check how many Similarweb data credits you have left',
         lead="Mr. Usage reads Similarweb's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details.",
         card='Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details.',
-        endpoint='GET https://api.similarweb.com/capabilities?api_key=<key>', auth='api_key query parameter, the only way the page documents.',
-        docs='https://developers.similarweb.com/docs/check-capabilities',
-        cost='Similarweb says that querying this endpoint costs no data credits.',
-        note='Similarweb has no key that can only read this, so the key can also pull reports, which uses credits. Make a separate one just for Mr. Usage. An admin can also cap the credits of the user who owns it.',
+        endpoint='GET https://api.similarweb.com/v3/batch/credits', auth='api-key header.',
+        docs='https://developers.similarweb.com/reference/get-credits',
+        cost='Similarweb says that this call is free and uses no quota.',
+        note='Similarweb has no key that can only read this, so the key can also pull reports, which uses credits. Make a separate one just for Mr. Usage. An admin can also cap the credits of the user who owns it, but this card shows the account total and not that cap.',
     ),
 ]
 # fmt: on
@@ -764,7 +764,7 @@ def page(p: dict) -> str:
   </p>
 
   <h2>What the {esc(p['name'])} card shows</h2>
-  <p>{esc(p['card'])} A yellow "Low" badge appears under 20% left and a red "Nearly out" badge under 5%, with a line of today's readings underneath.</p>
+  <p>{esc(p['card'])} A yellow "Low" badge means it is running out and a red "Nearly out" badge that it almost has. A line of today's readings sits underneath.</p>
   {note}
 
   <h2>What Mr. Usage reads</h2>

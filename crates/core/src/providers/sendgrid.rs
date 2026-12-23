@@ -97,6 +97,8 @@ impl Provider for SendGrid {
     }
 }
 
+const NO_SCOPE: &str = "This key cannot read your credits. Make a Custom Access key that can only read credits (scope user.credits.read).";
+
 /// The first message of `{"errors": [{"message": "text"}]}`.
 fn first_error(body: &[u8]) -> Option<String> {
     #[derive(Deserialize)]
@@ -118,14 +120,13 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         let message = first_error(body);
         let says = |words: &str| message.as_deref().is_some_and(|m| m.to_ascii_lowercase().contains(words));
         return Err(match status {
-            // The key is fine in these two cases, so say what SendGrid said.
-            StatusCode::UNAUTHORIZED if says("not whitelisted") || says("maximum credits") => {
+            // The key is not what is wrong here, so say what SendGrid said.
+            StatusCode::UNAUTHORIZED if says("not whitelisted") || says("maximum credits") || says("disabled") => {
                 ProviderError::Vendor(message.unwrap_or_else(|| http_status_message(status)))
             }
+            StatusCode::UNAUTHORIZED if says("not authorized") => ProviderError::Unsupported(NO_SCOPE.into()),
             StatusCode::UNAUTHORIZED => ProviderError::Unauthorized,
-            StatusCode::FORBIDDEN if says("forbidden") => ProviderError::Unsupported(
-                "This key cannot read your credits. Make a Custom Access key that can only read credits (scope user.credits.read).".into(),
-            ),
+            StatusCode::FORBIDDEN if says("forbidden") || says("scope") => ProviderError::Unsupported(NO_SCOPE.into()),
             StatusCode::TOO_MANY_REQUESTS => ProviderError::RateLimited { retry_after, message },
             s => ProviderError::Vendor(message.unwrap_or_else(|| http_status_message(s))),
         });
@@ -148,7 +149,7 @@ mod tests {
     use super::*;
 
     const OK: &str = include_str!("../../tests/fixtures/sendgrid_200.json");
-    const NO_SCOPE: &str = include_str!("../../tests/fixtures/sendgrid_403.json");
+    const FORBIDDEN: &str = include_str!("../../tests/fixtures/sendgrid_403.json");
 
     fn run(status: StatusCode, body: &str) -> Result<Snapshot, ProviderError> {
         parse(status, None, body.as_bytes(), Timestamp::UNIX_EPOCH)
@@ -175,10 +176,13 @@ mod tests {
 
     #[test]
     fn a_key_without_the_scope_is_told_which_key_works() {
-        let Err(ProviderError::Unsupported(m)) = run(StatusCode::FORBIDDEN, NO_SCOPE) else {
-            panic!("a key without the scope must stop polling with advice");
-        };
-        assert!(m.contains("user.credits.read"), "{m}");
+        for (status, body) in [
+            (StatusCode::FORBIDDEN, FORBIDDEN.to_owned()),
+            (StatusCode::FORBIDDEN, error("Incorrect Scopes")),
+            (StatusCode::UNAUTHORIZED, error("Authenticated user is not authorized")),
+        ] {
+            assert_eq!(run(status, &body), Err(ProviderError::Unsupported(NO_SCOPE.into())), "{body}");
+        }
     }
 
     #[test]
@@ -191,7 +195,11 @@ mod tests {
             Err(ProviderError::Unauthorized)
         );
         assert_eq!(run(StatusCode::UNAUTHORIZED, ""), Err(ProviderError::Unauthorized));
-        for text in ["The requestor's IP address is not whitelisted", "Maximum credits exceeded"] {
+        for text in [
+            "The requestor's IP address is not whitelisted",
+            "Maximum credits exceeded",
+            "Account Disabled",
+        ] {
             assert_eq!(run(StatusCode::UNAUTHORIZED, &error(text)), Err(ProviderError::Vendor(text.into())));
         }
         // A temporary block is not the key's fault, so polling goes on.
