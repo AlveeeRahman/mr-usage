@@ -209,7 +209,7 @@ const split = h("div", "split");
 let splitKey = "";
 
 function buildFilters(): void {
-  const options: [Category | "all", string][] = [["all", "All"], ...CATEGORIES.map((c): [Category, string] => [c.id, c.short])];
+  const options: [Category | "all", string][] = [["all", "All"], ...CATEGORIES.filter((c) => [...views.values()].some((v) => v.category === c.id)).map((c): [Category, string] => [c.id, c.short])];
   for (const [id, label] of options) {
     const filter = h("button", "filter", label, h("b"));
     filter.type = "button";
