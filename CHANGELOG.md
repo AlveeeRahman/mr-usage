@@ -15,6 +15,12 @@ What changed in each release. The release notes on GitHub are copied from here.
 - Every documented vendor reply is now tested with each of its values swapped for a broken or malicious one, the app is checked to open no port, and the files it ships are searched for secrets.
 - Releases are built without write access or caches, and only from a commit whose checks all passed.
 
+### Added
+
+- Check for updates, a button that asks GitHub for the newest version number. It runs only when you press it, sends no key and downloads nothing.
+- Remove all keys, one step that empties the credential store of every key the app saved. Use it before uninstalling through the system.
+- One copy at a time. Starting the app again on Windows or Linux brings the open window forward.
+
 ### Fixed
 
 - A web address nested inside another one could reach the log with its credentials and query string intact.

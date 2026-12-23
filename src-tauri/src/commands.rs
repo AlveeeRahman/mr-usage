@@ -6,13 +6,17 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mr_usage_core::keystore::{self, KeyStore};
+use mr_usage_core::net::Http;
 use mr_usage_core::poller::{Poller, ProviderView};
 use mr_usage_core::settings::{self, MAX_POLL_SECS, MIN_POLL_SECS, Settings, Theme, View, WindowGeometry};
+use mr_usage_core::updates::{self, UpdateCheck};
 use secrecy::SecretString;
 use serde::Serialize;
 use tauri::State;
 
 pub struct AppState {
+    /// For the update check. The poller has its own, for the vendors.
+    pub updates_http: Http,
     pub poller: Arc<Poller>,
     pub keystore: Arc<dyn KeyStore>,
     pub settings: Mutex<Settings>,
@@ -85,6 +89,28 @@ impl AppState {
     fn after_forget(&self, id: &str) -> Result<(), String> {
         self.poller.key_forgotten(id);
         self.update(|s| s.enabled.retain(|e| e != id)).map(|_| ())
+    }
+
+    /// Remove every key this app stored. The cards of the keys that are gone
+    /// are cleared even when others could not be removed.
+    async fn forget_everything(&self) -> Result<(), String> {
+        let ids = self.poller.provider_ids();
+        let store = Arc::clone(&self.keystore);
+        let accounts = ids.clone();
+        let left = tokio::task::spawn_blocking(move || keystore::delete_all(store.as_ref(), &accounts))
+            .await
+            .map_err(|_| "The credential store task failed.".to_owned())?
+            .map_err(|e| e.to_string())?;
+        let kept = |id: &str| left.iter().any(|(l, _)| l == id);
+        for id in ids.iter().filter(|id| !kept(id)) {
+            self.poller.key_forgotten(id);
+        }
+        let saved = self.update(|s| s.enabled.retain(|id| kept(id)));
+        if let Some((_, e)) = left.first() {
+            let names: Vec<&str> = left.iter().map(|(id, _)| self.poller.name_of(id).unwrap_or(id)).collect();
+            return Err(format!("These keys could not be removed: {}. {e}", names.join(", ")));
+        }
+        saved.map(|_| ())
     }
 
     fn change_config(&self, id: &str, value: Option<&str>) -> Result<(), String> {
@@ -214,10 +240,28 @@ pub fn wipe_now(state: State<'_, AppState>) {
     state.poller.wipe();
 }
 
+/// Remove every key at once, for example before uninstalling. It cannot be
+/// undone, so the window asks first and says so in `confirmed`. Every card
+/// reports its change through the usual update event.
+#[tauri::command]
+pub async fn forget_all_keys(state: State<'_, AppState>, confirmed: bool) -> Result<(), String> {
+    if !confirmed {
+        return Err("Confirm first: this removes every saved key.".into());
+    }
+    state.forget_everything().await
+}
+
+/// Ask GitHub whether there is a newer release. Runs when the user presses the
+/// button and at no other time.
+#[tauri::command]
+pub async fn check_for_updates(state: State<'_, AppState>) -> Result<UpdateCheck, String> {
+    updates::check(&state.updates_http).await
+}
+
 #[cfg(test)]
 mod tests {
+    use mr_usage_core::keystore::KeystoreError;
     use mr_usage_core::keystore::memory::MemoryKeyStore;
-    use mr_usage_core::net::Http;
     use mr_usage_core::providers::registry;
     use mr_usage_core::wipe::SystemClock;
 
@@ -225,7 +269,10 @@ mod tests {
 
     /// An app with one saved Firecrawl key and a settings file at `path`.
     async fn app(settings: Settings, path: PathBuf) -> AppState {
-        let store = Arc::new(MemoryKeyStore::default());
+        app_with(Arc::new(MemoryKeyStore::default()), settings, path).await
+    }
+
+    async fn app_with(store: Arc<dyn KeyStore>, settings: Settings, path: PathBuf) -> AppState {
         store
             .set("firecrawl", &SecretString::from("fc-0123456789abcdef".to_owned()))
             .unwrap();
@@ -239,6 +286,7 @@ mod tests {
         );
         poller.load_key_presence().await;
         AppState {
+            updates_http: Http::new().unwrap(),
             poller,
             keystore: store,
             settings: Mutex::new(settings),
@@ -266,6 +314,52 @@ mod tests {
         assert!(app.after_forget("firecrawl").is_err());
         let v = app.poller.view_of("firecrawl").unwrap();
         assert!(!v.has_key && !v.enabled, "{v:?}");
+    }
+
+    /// Keeps the keys it is given, and refuses to delete the xAI one.
+    #[derive(Default)]
+    struct KeepsXai(MemoryKeyStore);
+
+    impl KeyStore for KeepsXai {
+        fn set(&self, account: &str, key: &SecretString) -> Result<(), KeystoreError> {
+            self.0.set(account, key)
+        }
+        fn get(&self, account: &str) -> Result<Option<SecretString>, KeystoreError> {
+            self.0.get(account)
+        }
+        fn delete(&self, account: &str) -> Result<(), KeystoreError> {
+            match account {
+                "xai" => Err(KeystoreError::Failure("in use".into())),
+                _ => self.0.delete(account),
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn removing_every_key_empties_the_store_and_the_cards() {
+        let app = app(polling("firecrawl"), unwritable()).await;
+        app.keystore
+            .set("tavily", &SecretString::from("tvly-0123456789".to_owned()))
+            .unwrap();
+        app.poller.key_saved("tavily");
+        // The settings file cannot be written here. The keys are gone all the same.
+        assert!(app.forget_everything().await.unwrap_err().contains("settings file"));
+        assert!(app.poller.keyed_ids().is_empty() && app.settings().enabled.is_empty());
+        for id in ["firecrawl", "tavily"] {
+            assert!(app.keystore.get(id).unwrap().is_none(), "{id}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_key_that_could_not_be_removed_keeps_its_card_and_is_named() {
+        let store = Arc::new(KeepsXai::default());
+        store.set("xai", &SecretString::from("xai-0123456789".to_owned())).unwrap();
+        let app = app_with(store, polling("firecrawl"), unwritable()).await;
+        app.poll_every_stored_key();
+        let e = app.forget_everything().await.unwrap_err();
+        assert!(e.contains("xAI") && e.contains("in use") && !e.contains("Firecrawl"), "{e}");
+        assert_eq!(app.poller.keyed_ids(), vec!["xai"]);
+        assert_eq!(app.settings().enabled, vec!["xai".to_owned()]);
     }
 
     #[tokio::test]

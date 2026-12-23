@@ -282,6 +282,11 @@ impl Poller {
         self.providers.iter().map(|p| p.id()).filter(|id| keyed(id)).collect()
     }
 
+    /// A provider's name as the card shows it.
+    pub fn name_of(&self, id: &str) -> Option<&'static str> {
+        self.providers.iter().find(|p| p.id() == id).map(|p| p.display_name())
+    }
+
     pub fn views(&self) -> Vec<ProviderView> {
         let state = self.lock();
         self.providers.iter().filter_map(|p| Self::view(p.as_ref(), &state)).collect()

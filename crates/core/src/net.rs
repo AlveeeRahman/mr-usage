@@ -74,7 +74,18 @@ impl Http {
 
     /// GET `endpoint`, refusing to send unless its host is `allowed_host`.
     pub async fn get(&self, endpoint: &str, allowed_host: &str, auth: Auth<'_>) -> Result<RawResponse, ProviderError> {
-        self.send(reqwest::Method::GET, endpoint, allowed_host, auth, &[], None).await
+        self.send(reqwest::Method::GET, endpoint, allowed_host, Some(auth), &[], None).await
+    }
+
+    /// GET a public page, with no key. For the update check alone: every vendor
+    /// call carries the user's key.
+    pub async fn get_public(
+        &self,
+        endpoint: &str,
+        allowed_host: &str,
+        headers: &[(&'static str, &'static str)],
+    ) -> Result<RawResponse, ProviderError> {
+        self.send(reqwest::Method::GET, endpoint, allowed_host, None, headers, None).await
     }
 
     /// `get` plus fixed, non-secret headers such as a vendor API version.
@@ -85,7 +96,8 @@ impl Http {
         auth: Auth<'_>,
         headers: &[(&'static str, &'static str)],
     ) -> Result<RawResponse, ProviderError> {
-        self.send(reqwest::Method::GET, endpoint, allowed_host, auth, headers, None).await
+        self.send(reqwest::Method::GET, endpoint, allowed_host, Some(auth), headers, None)
+            .await
     }
 
     /// POST a fixed JSON document, for vendors whose usage query is GraphQL.
@@ -98,7 +110,7 @@ impl Http {
         headers: &[(&'static str, &'static str)],
         body: &'static str,
     ) -> Result<RawResponse, ProviderError> {
-        self.send(reqwest::Method::POST, endpoint, allowed_host, auth, headers, Some(body))
+        self.send(reqwest::Method::POST, endpoint, allowed_host, Some(auth), headers, Some(body))
             .await
     }
 
@@ -107,7 +119,7 @@ impl Http {
         method: reqwest::Method,
         endpoint: &str,
         allowed_host: &str,
-        auth: Auth<'_>,
+        auth: Option<Auth<'_>>,
         headers: &[(&'static str, &'static str)],
         body: Option<&'static str>,
     ) -> Result<RawResponse, ProviderError> {
@@ -116,13 +128,14 @@ impl Http {
 
         let mut secret_header: Option<(&'static str, HeaderValue)> = None;
         match auth {
-            Auth::Bearer(key) => {
+            None => {}
+            Some(Auth::Bearer(key)) => {
                 secret_header = Some((AUTHORIZATION.as_str(), sensitive_value("Bearer ", key)?));
             }
-            Auth::Header { name, prefix, value } => {
+            Some(Auth::Header { name, prefix, value }) => {
                 secret_header = Some((name, sensitive_value(prefix, value)?));
             }
-            Auth::Query { name, value } => {
+            Some(Auth::Query { name, value }) => {
                 url.query_pairs_mut().append_pair(name, value.expose_secret());
                 check_allowed(&url, allowed_host)?;
             }

@@ -209,7 +209,7 @@ Windows:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.ps1))) -Uninstall
 ```
 
-This removes the keys from your credential store, then the app, then its settings. Uninstalling through the system's own "Remove program" leaves the keys in place (operating systems treat them as your data, not the app's), so press Forget key on each card first if you go that way.
+This removes the keys from your credential store, then the app, then its settings. Uninstalling through the system's own "Remove program" leaves the keys in place (operating systems treat them as your data, not the app's), so if you go that way, remove them first: press Remove all keys in the settings, or run `mr-usage --forget-keys`.
 
 ## If something looks wrong
 
@@ -237,7 +237,7 @@ This removes the keys from your credential store, then the app, then its setting
 | Folder | Holds |
 | --- | --- |
 | `crates/core/` | Providers, keystore, redaction, HTTP, poller, midnight wipe, settings. Plain Cargo, no Tauri, so it can be audited and tested without a webview |
-| `src-tauri/` | The Tauri shell: command line, the ten commands the window may call, capabilities, CSP, window, signal handling |
+| `src-tauri/` | The Tauri shell: command line, the twelve commands the window may call, capabilities, CSP, window, signal handling |
 | `frontend/` | The window: one HTML file and three TypeScript files, no framework |
 | `installers/` | `install.sh` for macOS and Linux, `install.ps1` for Windows. Each is also the uninstaller |
 | `docs/` | Threat model, sources for every vendor fact, follow-ups, and the GitHub Pages site |

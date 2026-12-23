@@ -62,6 +62,17 @@ pub fn create_main(app: &mut App, saved: Option<WindowGeometry>) -> tauri::Resul
     Ok(())
 }
 
+/// Show the window that is already open, when the app is started a second time.
+#[cfg(not(target_os = "macos"))]
+pub fn bring_forward(app: &AppHandle) {
+    let Some(window) = app.get_webview_window("main") else { return };
+    for step in [window.unminimize(), window.show(), window.set_focus()] {
+        if let Err(e) = step {
+            tracing::warn!(error = %e, "could not bring the window forward");
+        }
+    }
+}
+
 /// True when the top-left corner, in logical pixels, lies inside one of the
 /// monitors connected now. A failed monitor query counts as "no".
 fn on_a_monitor(app: &App, g: WindowGeometry) -> bool {

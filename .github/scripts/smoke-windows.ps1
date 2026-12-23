@@ -75,6 +75,12 @@ foreach ($how in 'close', 'taskkill', 'close') {
   for ($i = 0; $i -lt 30 -and (Get-Helpers).Count -lt 1; $i++) { Start-Sleep -Milliseconds 500 }
   if ((Get-Helpers).Count -ge 1) { Pass "[$how] started: window up, WebView2 helpers running" } else { Fail "[$how] no WebView2 helpers 15 s after the window appeared" }
 
+  # A second start hands over to the open window and ends.
+  $second = Start-Process -FilePath $exe.FullName -PassThru
+  if ($second.WaitForExit(15000)) { $second.WaitForExit(); $code = $second.ExitCode } else { $code = 'still running'; $second.Kill() }
+  $copies = @(Get-Process -Name 'mr-usage' -ErrorAction SilentlyContinue).Count
+  if ($code -eq 0 -and $copies -eq 1 -and -not $proc.HasExited) { Pass "[$how] a second start leaves one copy running" } else { Fail "[$how] second start: exit $code, $copies copies running" }
+
   $sw = [Diagnostics.Stopwatch]::StartNew()
   if ($how -eq 'close') { [void]$proc.CloseMainWindow() } else { & taskkill.exe /PID $proc.Id | Out-Null }
   if (-not $proc.WaitForExit(10000)) {

@@ -12,6 +12,7 @@ pub mod provider;
 pub mod providers;
 pub mod redact;
 pub mod settings;
+pub mod updates;
 pub mod wipe;
 
 /// Keystore service name. Every key is stored under this service with the

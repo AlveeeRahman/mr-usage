@@ -16,7 +16,7 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 
 ## Security hardening
 
-7. Tauri isolation pattern. IPC can be routed through a sandboxed isolation iframe that validates every message. With ten commands and a strict CSP the gain is small. Looked at again for 1.1 and left out.
+7. Tauri isolation pattern. IPC can be routed through a sandboxed isolation iframe that validates every message. With twelve commands and a strict CSP the gain is small. Looked at again for 1.1 and left out.
 8. The copy of a key that Tauri makes while it decodes `save_key` (`docs/THREAT_MODEL.md`, "Known residual risks"). A raw-bytes command body does not help here: the page has no network access at all (`connect-src 'none'`), so Tauri uses its `postMessage` path, which carries JSON whatever the command takes. The fix has to come from Tauri.
 9. The copy of a key that reqwest keeps inside the request address, for the vendors that accept a key no other way. Fixable only upstream or by moving to a lower-level client.
 12. Webview data on Windows and macOS. The system webview keeps a working folder of its own there. It holds no app data. Point it at a per-launch folder on Windows, as on Linux, and measure what macOS leaves.

@@ -105,6 +105,34 @@ try:
     check("forget removes the key from the OS keystore", "serpapi" not in secret_search())
     js("const t=document.getElementById('theme'); t.value='system'; t.dispatchEvent(new Event('change'));")
     shot("04-after-forget.png")
+
+    # Commands called the way the window calls them, through the granted IPC.
+    def call(command, args):
+        js("const [c, a] = arguments; window.__answer = null; window.__TAURI_INTERNALS__.invoke(c, a)"
+           ".then(v => { window.__answer = {ok: v}; }, e => { window.__answer = {error: String(e)}; });", command, args)
+        return wait_for("return window.__answer", 30) or {}
+    for provider in ("serpapi", "tavily"):
+        call("save_key", {"providerId": provider, "key": KEY})
+    stored = secret_search()
+    refused = call("forget_all_keys", {"confirmed": False})
+    check("removing every key needs a yes", "Confirm first" in refused.get("error", "") and "serpapi" in stored and secret_search() == stored, str(refused))
+    removed = call("forget_all_keys", {"confirmed": True})
+    left = secret_search()
+    check("every key is removed at once", "error" not in removed and "serpapi" not in left and "tavily" not in left, str(removed))
+    check("and every card with it", wait_for("return document.querySelectorAll('.card.keyed').length===0 ? 'gone' : null", 10))
+
+    # The network may be missing or GitHub may refuse. Both have to be readable.
+    update = call("check_for_updates", {})
+    found = update.get("ok") or {}
+    check("the update check answers in words or with a version",
+          (set(found) == {"current", "latest", "updateAvailable", "releasesPage"} and found["releasesPage"].startswith("https://github.com/"))
+          or update.get("error", "").startswith(("GitHub", "Network error", "Something between")), str(update))
+
+    # A second start hands over to the window that is open.
+    second = subprocess.run([APP], capture_output=True, text=True, timeout=30)
+    running = subprocess.run(["pgrep", "-c", "-x", "mr-usage"], capture_output=True, text=True).stdout.strip()
+    check("a second start ends at once and leaves one copy", second.returncode == 0 and running == "1", f"exit {second.returncode}, running {running}")
+    check("the open window still answers", js("return document.readyState") == "complete")
     before = js("return location.href")
     js("setTimeout(() => { location.href = 'https://example.com/'; }, 0); return true")
     time.sleep(3)

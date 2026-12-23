@@ -30,6 +30,25 @@ pub trait KeyStore: Send + Sync {
     fn delete(&self, account: &str) -> Result<(), KeystoreError>;
 }
 
+/// What `delete_all` left behind. Empty when every key is gone or was never
+/// there.
+pub type NotDeleted = Vec<(String, KeystoreError)>;
+
+/// Delete the key of every account in `accounts`, carrying on past one that is
+/// refused. An unavailable store ends it at once: every further attempt would
+/// say the same, or ask the user to unlock it once per account.
+pub fn delete_all(store: &dyn KeyStore, accounts: &[&str]) -> Result<NotDeleted, KeystoreError> {
+    let mut left = NotDeleted::new();
+    for account in accounts {
+        match store.delete(account) {
+            Ok(()) => {}
+            Err(e @ KeystoreError::Unavailable(_)) => return Err(e),
+            Err(e) => left.push(((*account).to_owned(), e)),
+        }
+    }
+    Ok(left)
+}
+
 /// Where keys live on this OS, for the footer line.
 pub fn store_label() -> &'static str {
     if cfg!(target_os = "macos") {
@@ -215,6 +234,44 @@ mod tests {
         assert_eq!(store.get("firecrawl").unwrap().unwrap().expose_secret(), "fc-1");
         store.delete("firecrawl").unwrap();
         assert!(store.get("firecrawl").unwrap().is_none());
+    }
+
+    /// Refuses one account, and counts how often it is asked.
+    struct Stubborn {
+        answer: KeystoreError,
+        asked: std::sync::atomic::AtomicUsize,
+    }
+
+    impl KeyStore for Stubborn {
+        fn set(&self, _: &str, _: &SecretString) -> Result<(), KeystoreError> {
+            Ok(())
+        }
+        fn get(&self, _: &str) -> Result<Option<SecretString>, KeystoreError> {
+            Ok(None)
+        }
+        fn delete(&self, account: &str) -> Result<(), KeystoreError> {
+            self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if account == "b" { Err(self.answer.clone()) } else { Ok(()) }
+        }
+    }
+
+    #[test]
+    fn deleting_everything_goes_past_a_refusal_but_not_past_a_missing_store() {
+        for (answer, asked) in [
+            (KeystoreError::Failure("no".into()), 3),
+            (KeystoreError::Unavailable("locked".into()), 2),
+        ] {
+            let store = Stubborn {
+                answer: answer.clone(),
+                asked: Default::default(),
+            };
+            let result = delete_all(&store, &["a", "b", "c"]);
+            assert_eq!(store.asked.load(std::sync::atomic::Ordering::SeqCst), asked);
+            match answer {
+                KeystoreError::Unavailable(_) => assert_eq!(result, Err(answer)),
+                _ => assert_eq!(result, Ok(vec![("b".to_owned(), answer)])),
+            }
+        }
     }
 
     #[test]

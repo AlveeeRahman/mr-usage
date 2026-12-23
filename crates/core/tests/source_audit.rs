@@ -226,6 +226,31 @@ fn providers_do_not_deserialize_echoed_identity_fields() {
     }
 }
 
+/// The app contacts nobody but the vendors on its own. The update check runs
+/// from one command, and nothing else calls it.
+#[test]
+fn only_the_button_checks_for_updates() {
+    let mut callers = Vec::new();
+    for (path, text) in sources() {
+        let code = without_tests(&text);
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        for word in ["updates::check(", "get_public(", "check_for_updates"] {
+            callers.extend(code.matches(word).map(|_| format!("{name} {word}")));
+        }
+    }
+    callers.sort();
+    assert_eq!(
+        callers,
+        [
+            "commands.rs check_for_updates",
+            "commands.rs updates::check(",
+            "main.rs check_for_updates",
+            "net.rs get_public(",
+            "updates.rs get_public(",
+        ]
+    );
+}
+
 #[test]
 fn no_frontend_reachable_network_plugins() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src-tauri");
