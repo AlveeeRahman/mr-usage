@@ -64,7 +64,6 @@ pub mod vast;
 pub mod venice;
 pub mod vercelgateway;
 pub mod wavespeed;
-pub mod xai;
 pub mod youcom;
 
 /// Every provider the app knows about, in display order.
@@ -92,7 +91,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(novita::Novita),
         Arc::new(fal::Fal),
         Arc::new(siliconflow::SiliconFlow),
-        Arc::new(xai::XAi),
         Arc::new(venice::Venice),
         Arc::new(openuncensored::OpenUncensored),
         Arc::new(ollama::Ollama),
@@ -130,6 +128,11 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(openseo::OpenSeo),
     ]
 }
+
+/// Providers an earlier release had and this one does not, as (id, name). The
+/// id is the account a user's key may still sit under in the credential store,
+/// so the app deletes it at start and `--forget-keys` covers it too.
+pub const RETIRED: &[(&str, &str)] = &[("xai", "xAI")];
 
 /// Longest vendor error string shown to the user.
 pub(crate) const MAX_VENDOR_TEXT: usize = 200;
@@ -281,6 +284,7 @@ pub(crate) fn whole(n: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::{Settings, Theme, View, WindowGeometry};
 
     #[test]
     fn registry_ids_are_unique_and_stable() {
@@ -310,7 +314,6 @@ mod tests {
                 "novita",
                 "fal",
                 "siliconflow",
-                "xai",
                 "venice",
                 "openuncensored",
                 "ollama",
@@ -347,6 +350,57 @@ mod tests {
                 "keywordseverywhere",
                 "openseo",
             ]
+        );
+    }
+
+    #[test]
+    fn a_retired_provider_is_not_in_the_registry() {
+        for (id, _) in RETIRED {
+            assert!(registry().iter().all(|p| p.id() != *id), "{id} is offered and has its key deleted");
+        }
+    }
+
+    /// The settings file of someone who used xAI in 1.0, with it in every list.
+    #[test]
+    fn settings_with_a_retired_provider_keep_everything_else() {
+        let path = std::env::temp_dir().join(format!("mr-usage-retired-{}.json", std::process::id()));
+        std::fs::write(
+            &path,
+            br#"{
+              "pollIntervalSecs": 900,
+              "enabled": ["serpapi", "xai", "deepseek", "deepgram"],
+              "theme": "dark",
+              "pinned": ["deepseek", "xai", "serpapi"],
+              "collapsed": ["xai", "deepgram"],
+              "view": "pinned",
+              "providerConfig": {"deepgram": "project-1", "xai": "65c1e471-205f-4566-9c5a-07198bcdf4ce"},
+              "window": {"x": 10, "y": 20, "width": 800, "height": 600, "maximized": false}
+            }"#,
+        )
+        .unwrap();
+        let providers = registry();
+        let ids: Vec<&str> = providers.iter().map(|p| p.id()).collect();
+        let loaded = Settings::load(&path, &ids);
+        std::fs::remove_file(&path).unwrap();
+        let list = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            loaded,
+            Settings {
+                poll_interval_secs: 900,
+                enabled: list(&["serpapi", "deepseek", "deepgram"]),
+                theme: Theme::Dark,
+                pinned: list(&["deepseek", "serpapi"]),
+                collapsed: list(&["deepgram"]),
+                view: View::Pinned,
+                provider_config: [("deepgram".to_owned(), "project-1".to_owned())].into_iter().collect(),
+                window: Some(WindowGeometry {
+                    x: 10,
+                    y: 20,
+                    width: 800,
+                    height: 600,
+                    maximized: false,
+                }),
+            }
         );
     }
 

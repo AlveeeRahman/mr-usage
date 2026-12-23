@@ -16,13 +16,13 @@
 
 **Documentation**: [alveeerahman.github.io/mr-usage](https://alveeerahman.github.io/mr-usage/)
 
-**mr-usage** is one window that shows how much of each paid API you have left: 58 providers
+**mr-usage** is one window that shows how much of each paid API you have left: 57 providers
 across search and scraping, research and data, LLM inference, speech and media, compute,
 quantum and SEO, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod,
 Azure Quantum and Ahrefs. Every card reads the vendor's own documented usage endpoint with
 an API key you create there: no cookies, no private endpoints, and no call that costs money.
-An ordinary key is enough for every provider but xAI, which shows a balance only to a
-separate Management key. Paste a key once.
+No provider here asks for a separate admin or management key. If you limit what a key may
+do, leave it able to read your balance or usage. Paste a key once.
 It goes into the credential store your operating system already has (Keychain on macOS,
 Credential Manager on Windows, GNOME Keyring or KWallet on Linux) and never comes back to
 the window. The app has no account, no server and no analytics. The only thing it talks to
@@ -126,7 +126,6 @@ Every card has the same layout. The big figure is the main number: what you have
 | Vercel AI Gateway | Main number: the team's remaining AI Gateway credit in dollars. Details: everything spent since the account opened, labelled Used so far. Vercel does not report a monthly figure. |
 | Novita AI | Main number: spendable balance in dollars. It includes the credit line when the account has one. Details: the topped-up balance, the credit line and any amount owed. |
 | SiliconFlow | Main number: total balance in dollars. Details: how much of it was granted by SiliconFlow and how much you topped up. |
-| xAI | Main number: the team's prepaid credit balance in dollars. Details: any amount owed. Postpaid usage and spending limits are not shown. The card needs your team id as a setting. |
 | Venice AI | Main number: dollars left, which is your US dollar balance plus any bundled plan credits. Details: the bundled credits, your DIEM balance and when it renews, when the key expires, and any amount owed. An account with DIEM and no dollars shows DIEM as the main number. |
 | OpenUncensored | Main number: dollars left to spend, after usage that has not been billed yet. Details: that unbilled usage, and any amount owed when the balance is below zero. |
 | Ollama | Main number: dollars left, which is the plan's included credits plus any you bought. With none bought, it counts down from the plan's allowance. Details: included and purchased credits separately, and when the period ends. An older plan shows the percentage left on its session or weekly limit, whichever is lower. |
@@ -191,7 +190,7 @@ Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 m
 
 | | Where | Until |
 | --- | --- | --- |
-| API keys | Your system credential store, under the name `mr-usage` | You press Forget key, or uninstall |
+| API keys | Your system credential store, under the name `mr-usage` | You press Forget key, uninstall, or update to a version that no longer supports the provider |
 | Settings (refresh interval, theme, which cards are on) | One small `settings.json` | You uninstall |
 | Usage numbers and today's history | Memory only | Midnight, Wipe history now, or quitting the app |
 

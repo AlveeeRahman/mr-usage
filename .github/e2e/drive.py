@@ -29,6 +29,14 @@ def secret_search():
     p = subprocess.run(["secret-tool", "search", "--all", "service", "mr-usage"], capture_output=True, text=True)
     return p.stdout + p.stderr
 
+def store(account, value):
+    subprocess.run(["secret-tool", "store", "--label=mr-usage e2e", "service", "mr-usage", "username", account],
+                   input=value, text=True, check=True)
+
+def stored(account):
+    p = subprocess.run(["secret-tool", "lookup", "service", "mr-usage", "username", account], capture_output=True, text=True)
+    return p.returncode == 0 and p.stdout != ""
+
 def new_session(attempts=3):
     """Launch the app under WebDriver. A cold machine can take longer than the
     driver's own startup wait, so one or two retries are normal."""
@@ -39,6 +47,17 @@ def new_session(attempts=3):
             print(f"session attempt {i + 1} failed: {e}", flush=True)
             if i == attempts - 1: raise
             time.sleep(5)
+
+# What an update from a release that still had xAI finds: its key in the store
+# and its id in every list of the settings file.
+SETTINGS = os.path.join(os.environ["XDG_CONFIG_HOME"], "io.github.alveeerahman.mr-usage", "settings.json")
+os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
+with open(SETTINGS, "w") as f:
+    json.dump({"pollIntervalSecs": 900, "enabled": ["xai", "deepseek"], "theme": "system", "pinned": ["xai", "deepseek"],
+               "collapsed": ["xai"], "view": "all", "providerConfig": {"xai": "old-team", "deepgram": "project-1"}}, f)
+store("xai", "retired-e2e-0123456789")
+store("e2e-bystander", "bystander-e2e-0123456789")
+check("the old xAI key is in the OS keystore before the start", stored("xai"))
 
 sid = new_session()
 js = lambda script, *args: req("POST", f"/session/{sid}/execute/sync", {"script": script, "args": list(args)})
@@ -64,6 +83,11 @@ try:
     check("no inline style attributes in the DOM", js("return document.querySelectorAll('[style]').length") == 0)
     check("window.__TAURI__ global is absent", js("return typeof window.__TAURI__") == "undefined")
     shot("01-empty.png")
+    check("xAI is not offered", js("return document.querySelector('#add-provider option[value=xai]') === null"))
+    end = time.time() + 20
+    while stored("xai") and time.time() < end: time.sleep(0.5)
+    check("the start removes the old xAI key from the OS keystore", not stored("xai"))
+    check("the start leaves other entries alone", stored("e2e-bystander"))
 
     # A provider with an extra setting: updates from the poller must not wipe
     # what the user is typing. Changing the interval sends one per provider.
@@ -141,6 +165,14 @@ try:
 finally:
     try: req("DELETE", f"/session/{sid}")
     except Exception as e: print("delete session:", e)
+
+for _ in range(20):
+    saved = json.load(open(SETTINGS))
+    if "xai" not in json.dumps(saved): break
+    time.sleep(0.5)
+check("the settings file no longer names xAI", "xai" not in json.dumps(saved), json.dumps(saved))
+check("the other settings survive the update", saved["enabled"][:1] == ["deepseek"] and saved["pinned"] == ["deepseek"]
+      and saved["pollIntervalSecs"] == 900 and saved["providerConfig"] == {"deepgram": "project-1"})
 
 json.dump(results, open(os.path.join(OUT, "results.json"), "w"), indent=1)
 print("SUMMARY", sum(ok for _, ok, _ in results), "/", len(results))

@@ -81,7 +81,6 @@ const PARSERS: &[Parser] = &[
     venice::parse,
     vercelgateway::parse,
     wavespeed::parse,
-    xai::parse,
     youcom::parse,
 ];
 
@@ -156,13 +155,12 @@ pub fn check_reply(selector: u8, status: u8, body: &[u8], key: &SecretString) {
 /// Where a request would go for a user's extra setting. Panics when it is
 /// anywhere but the provider's own hosts, whatever the setting holds.
 pub fn check_config(selector: u8, config: &str) {
-    let (endpoint, host) = match selector % 3 {
+    let (endpoint, host) = match selector % 2 {
         0 => (
             azurequantum::build_endpoint(Some(config)),
             azurequantum::AzureQuantum.allowed_host(),
         ),
-        1 => (deepgram::endpoint_for(Some(config)), deepgram::Deepgram.allowed_host()),
-        _ => (xai::endpoint_for(Some(config)), xai::XAi.allowed_host()),
+        _ => (deepgram::endpoint_for(Some(config)), deepgram::Deepgram.allowed_host()),
     };
     let Ok(endpoint) = endpoint else { return };
     let url = Url::parse(&endpoint);

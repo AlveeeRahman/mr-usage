@@ -17,7 +17,7 @@ fuzz_target!(|data: &[u8]| {
         fuzz::check_config(0, &format!("https://{text}/providers/Microsoft.Quantum/workspaces/w"));
     }
     if let Ok(settings) = serde_json::from_slice::<Settings>(rest) {
-        let clean = settings.sanitized(&["firecrawl", "xai"]);
+        let clean = settings.sanitized(&["firecrawl", "deepgram"]);
         assert!((MIN_POLL_SECS..=MAX_POLL_SECS).contains(&clean.poll_interval_secs));
         assert!(clean.enabled.len() <= 2 && clean.provider_config.len() <= 2);
     }

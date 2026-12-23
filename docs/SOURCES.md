@@ -260,19 +260,6 @@ Not yet verified: Whether 403 is only ever a scope problem (the docs show one 40
 
 Not yet verified: The "figures differ from the console" caveat comes from the research brief; I could not verify the issue report. The note is worded as a user report. USD is inferred from the .com host, not stated on the page. The .cn host (siliconflow.cn, CNY) is not supported. "Free" is inferred, not confirmed live.
 
-## xAI
-
-| Fact | State | Source |
-| --- | --- | --- |
-| Endpoint `GET https://management-api.x.ai/v1/billing/teams/{team_id}/prepaid/balance` | verified 2026-10-17 | https://docs.x.ai/developers/rest-api-reference/management/billing ("List prepaid credit balance and balance changes") |
-| 200 body `{changes: [...], total: {val: "<USD cents string>"}}`; the ledger is inverted (a $10 purchase is `amount.val: "-1000"`, `total.val: "-1000"`) | verified 2026-10-17 | same page (field description "Representation of USD Cents" and example) |
-| Auth: a Management key (separate from the inference API key, from Console -> Settings -> Management Keys) as `Authorization: Bearer <key>`; base URL `https://management-api.x.ai` | verified 2026-10-17 | https://docs.x.ai/developers/management-api-guide |
-| Error bodies and statuses: none documented on the billing page | verified absent 2026-10-17 | same page |
-| Call is free: management lookup, not inference, no price listed | inferred; not confirmed on a live key | same page |
-| Fixture `xai_200.json` | copied verbatim 2026-10-17 | same page (200 example) |
-
-Not yet verified: Whether a management key needs a specific ACL to read billing: the guide does not say; a 401/403 is shown as "key rejected". The team id format is not documented beyond the UUID example; the placeholder in the config field still says `team_…` (unchanged from the stub). Error shapes undocumented; generic mapping.
-
 ## ElevenLabs
 
 | Fact | State | Source |

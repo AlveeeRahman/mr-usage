@@ -94,6 +94,8 @@ The binary answers `--help`, `--version` and `--forget-keys` before it initialis
 5. Add the host to the lists in `SECURITY.md`, `docs/THREAT_MODEL.md` and `.github/repository-metadata.yml`, a row to the README table, and an entry in `.github/scripts/render-provider-pages.py` for its page on the site.
 6. If the key has a documented prefix, add it to `KEY_PREFIXES` in `crates/core/src/redact.rs` with its source.
 
+To remove a provider that a release already had, also add its id and name to `RETIRED` in `providers/mod.rs`. The app then deletes a saved key at the next start, and unknown ids drop out of the settings file on their own.
+
 ## Release
 
 Tags, headings and release titles carry one decimal place (`v1.1`). Cargo, npm and Tauri insist on three parts, so `Cargo.toml`, `package.json`, `package-lock.json` and `src-tauri/tauri.conf.json` say `1.1.0`. `bash .github/scripts/set-version.sh 1.1` writes all four, and `bash .github/scripts/check-release.sh v1.1` tells you whether they agree.
