@@ -52,10 +52,10 @@ echo -n "update-only-password" | gnome-keyring-daemon --unlock --components=secr
 SETTINGS="$XDG_CONFIG_HOME/io.github.alveeerahman.mr-usage/settings.json"
 window() { xdotool search --name '^Mr\. Usage$' 2>/dev/null | head -n1 || true; }
 # The app itself. An AppImage has a second process of the same name. The app
-# hides its own path, and in a container even root cannot read it, so a hidden
-# path counts as the app.
-program() { $SUDO readlink "/proc/$1/exe" 2>/dev/null || true; }
-app() { for pid in $(pgrep -x mr-usage || true); do case "$(program "$pid")" in "" | */usr/bin/mr-usage*) echo "$pid" ;; esac; done; }
+# hides its own path. Root reads it anyway, except in the container of the .rpm
+# run, where there is no second process and a hidden path is the app.
+program() { $SUDO readlink "/proc/$1/exe" 2>/dev/null || { [ "$KIND" != rpm ] || echo "/usr/bin/mr-usage"; }; }
+app() { for pid in $(pgrep -x mr-usage || true); do case "$(program "$pid")" in */usr/bin/mr-usage*) echo "$pid" ;; esac; done; }
 copies() { app | wc -l; }
 start() {
   nohup "$BIN" >>"$SANDBOX/app.log" 2>&1 </dev/null &
