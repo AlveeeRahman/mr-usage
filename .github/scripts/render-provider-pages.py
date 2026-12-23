@@ -236,16 +236,6 @@ PROVIDERS = [
         note='For keys from siliconflow.com (billed in dollars). Users have reported the figures differing from the console.',
     ),
     dict(
-        id='xai', name='xAI',
-        head='Check your xAI balance',
-        lead="Mr. Usage reads xAI's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: the team's prepaid credit balance in dollars. Details: any amount owed. Postpaid usage and spending limits are not shown. The card needs your team id as a setting.",
-        card="Main number: the team's prepaid credit balance in dollars. Details: any amount owed. Postpaid usage and spending limits are not shown. The card needs your team id as a setting.",
-        endpoint='`GET https://management-api.x.ai/v1/billing/teams/<team id>/prepaid/balance`', auth="a Management API key (not an inference key) as `Authorization: Bearer <key>`, plus the team id entered in the provider's settings (letters, digits, `-` and `_` only).",
-        docs='https://docs.x.ai/developers/rest-api-reference/management/billing',
-        cost='the management call is a billing lookup, not inference; the docs list no price and it consumes no credits.',
-        note='Needs a Management API key, not an inference key, plus the team id. Shows prepaid credit only.',
-    ),
-    dict(
         id='elevenlabs', name='ElevenLabs',
         head='Check how much of your ElevenLabs plan is left',
         lead="Mr. Usage reads ElevenLabs's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: characters left, out of the plan's character limit for this billing period. Details: when the count resets, the plan tier, the subscription status, and any usage-based overage spend.",

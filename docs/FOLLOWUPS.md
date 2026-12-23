@@ -55,6 +55,7 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 
 29. Checked on 2026-12-23 and not added:
     - Admin, service or organization key needed: Exa, MiniMax, Cartesia, Parallel.
+    - xAI was in 1.0 and is out, because it shows a balance only to a Management key, which can also manage a team's keys.
     - OpenAI spend is out for now, because it needs an organization Admin key. OpenAI documents no balance.
     - Anthropic's usage and cost pages say keys scoped to a single workspace do not work for those endpoints.
     - No documented endpoint for what is left or spent: Abacus.AI (other people's tools call an account address on its RouteLLM host, but Abacus.AI's own docs and Python client do not mention it), Wispr Flow, AssemblyAI, Gladia, Hume, Speechify, Resemble AI (a billing call with no described contents), Browser Use (the current v4 API has none).
