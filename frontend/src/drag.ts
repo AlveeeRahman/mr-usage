@@ -105,13 +105,17 @@ export function startDrag(card: Card, start: PointerEvent): void {
   };
 
   /** Near the top or bottom edge the page scrolls under the held card. */
-  const follow = () => {
+  let last = 0;
+  const follow = (now: number) => {
+    // By time and not by frame, so it is as fast on every screen.
+    const frames = last ? Math.min(now - last, 100) / (1000 / 60) : 1;
+    last = now;
     const limit = grid.offsetTop + grid.offsetHeight - innerHeight + EDGE;
     const topEdge = (document.querySelector(".bar")?.getBoundingClientRect().bottom ?? 0) + 40;
     const over = pointerY < topEdge ? pointerY - topEdge : pointerY > innerHeight - EDGE ? pointerY - innerHeight + EDGE : 0;
     const before = scrollY;
     if (over) {
-      const target = scrollY + Math.max(-MAX_SCROLL, Math.min(MAX_SCROLL, over / 4));
+      const target = scrollY + Math.max(-MAX_SCROLL, Math.min(MAX_SCROLL, over / 4)) * frames;
       scrollTo(0, Math.max(0, over > 0 ? Math.max(scrollY, Math.min(limit, target)) : target));
     }
     if (scrollY !== before) move();
