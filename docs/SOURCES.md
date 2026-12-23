@@ -574,7 +574,7 @@ Not yet verified: The `{{v1.server}}` host (assumed `https://api.keywordseverywh
 | secrecy | 0.10.3, feature `serde` | `SecretString` zeroizes on drop and has a redacting `Debug` | `cargo info secrecy` |
 | jiff | 0.2.38 | Local time and the midnight wipe: reads the IANA database itself and handles DST (tested in `wipe.rs`). (In time 0.3.55 the multi-threading check guards `refresh_tz`, not the offset lookup. Jiff was chosen for its bundled IANA data and DST handling.) License `Unlicense OR MIT`, so MIT applies. | `cargo info jiff` |
 | libc | 0.2.190 | Latest 0.2. The index's newest is 1.0.0-alpha.5, not used. | `cargo info libc@0.2` |
-| vite, typescript | 8.3.4, 7.0.2 | npm `latest` tags | `npm view` |
+| vite, typescript | 8.3.7, 7.0.2 | npm `latest` tags | `npm view` |
 | GitHub Actions | commit SHAs | `actions/checkout` v7.0.1 `3d3c42e5…`, `actions/setup-node` v7.1.0 `949feb24…`, `dtolnay/rust-toolchain` stable `b725eda5…`, `Swatinem/rust-cache` v2.9.2 `6323deb1…`, `tauri-apps/tauri-action` v1.0.0 `1deb371b…`, `EmbarkStudios/cargo-deny-action` v2.1.1 `3c634983…` | `git ls-remote` on each repository |
 | tauri-action workflow shape | v1 | Matrix of macOS arm64, macOS x64, Ubuntu 22.04 and Windows. Linux needs `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf` | https://v2.tauri.app/distribute/pipelines/github/ |
 
