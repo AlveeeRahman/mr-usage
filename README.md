@@ -28,7 +28,12 @@ Credential Manager on Windows, GNOME Keyring or KWallet on Linux) and never come
 the window. The app has no account, no server and no analytics. It talks to the usage page
 of each vendor you gave it a key for, and to GitHub when you press Check for updates.
 
-![Mr. Usage on macOS: the Firecrawl card shows 1,196 of 1,500 credits left and the SerpApi card 200 of 250 searches, each polled with a key from the Keychain](docs/assets/readme-macos.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/window-dark.png">
+  <img src="docs/assets/window-light.png" alt="Mr. Usage with six pinned cards. The line on top says ElevenLabs is nearly out. Its card shows 3,870 of 100,000 characters left, and SerpApi has 31 of 250 searches left">
+</picture>
+
+The window on Linux, with example readings.
 
 ## Install
 
