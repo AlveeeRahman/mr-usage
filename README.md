@@ -84,11 +84,15 @@ flowchart LR
 
 ## First run
 
-1. Open Mr. Usage. The "Add provider" panel is open on first run.
-2. Pick a provider, paste its API key and press Save key. The panel shows the exact web address the app will call for that provider. The field clears as soon as the key is saved.
-3. A card appears and fills in within a few seconds: what is left, out of what, when the plan renews, and a small chart of today's readings.
+1. Open Mr. Usage. A tour of four short steps opens the first time. Skip it if you like. Settings can open it again.
+2. Press Add your first key, find the provider, paste its API key and press Save key. The screen shows the exact web address the app will call, and what is worth knowing about that provider's keys. The field clears as soon as the key is saved.
+3. The first reading arrives within a few seconds: what is left, out of what, and when the plan renews.
 
-Repeat for each provider you use. A card gets a yellow "Low" badge under 20% left and a red "Nearly out" badge under 5%.
+Make a separate key for Mr. Usage at each provider, read-only and with a spending cap where the provider offers that. If the key ever leaks you can delete it there, and nothing else you run stops.
+
+The search bar finds any provider by its name, another name people use for it, or its category, and forgives a small typo. Cards you pin stay on the first page, in the order you drag them to. The arrow on a card opens its details and a chart of today's readings.
+
+A card gets a "Low" badge under 20% left and "Nearly out" under 5%. A balance without a limit goes by how long it lasts at the pace of the day: under three days, and under one. Mr. Usage can send a system notification when a provider crosses one of those lines. That is off until you turn it on in Settings.
 
 Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. Press More on a card to open its details: the renewal date, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.
 
@@ -191,8 +195,8 @@ Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 m
 | | Where | Until |
 | --- | --- | --- |
 | API keys | Your system credential store, under the name `mr-usage` | You press Forget key, uninstall, or update to a version that no longer supports the provider |
-| Settings (refresh interval, theme, which cards are on) | One small `settings.json` | You uninstall |
-| Usage numbers and today's history | Memory only | Midnight, Wipe history now, or quitting the app |
+| Settings (refresh interval, theme, notifications, pins, window size) | One small `settings.json` | You uninstall |
+| Usage numbers and today's history | Memory only | Midnight, Wipe today's history, or quitting the app |
 
 Nothing else is written. The settings file never contains a key, an email address or a usage number.
 
@@ -238,8 +242,8 @@ This removes the keys from your credential store, then the app, then its setting
 ## If something looks wrong
 
 - "No Secret Service is running" (Linux): the app needs GNOME Keyring, KWallet or KeePassXC. The `.deb` and `.rpm` pull in GNOME Keyring on install. On other setups, install one and log out and in again.
-- "The vendor rejected this API key": the key is wrong, expired or for a different product. Paste a fresh one from the vendor's dashboard.
-- "Rate limited by the vendor": the card shows the vendor's own message and tries again later on its own.
+- "Rejected this key": the key is wrong, expired or for a different product. Paste a fresh one from the vendor's dashboard.
+- A provider that asks for fewer checks, or has a problem of its own: the card says so and tries again later. Open the card to read the provider's own message.
 - Elicit needs a Pro plan or above for API access. Below that, the card says so.
 - The AppImage does nothing when double-clicked: install FUSE (`fuse3` on most distributions), or use the `.deb` or `.rpm`.
 
@@ -262,7 +266,7 @@ This removes the keys from your credential store, then the app, then its setting
 | --- | --- |
 | `crates/core/` | Providers, keystore, redaction, HTTP, poller, midnight wipe, settings. Plain Cargo, no Tauri, so it can be audited and tested without a webview |
 | `src-tauri/` | The Tauri shell: command line, the twelve commands the window may call, capabilities, CSP, window, signal handling |
-| `frontend/` | The window: one HTML file and three TypeScript files, no framework |
+| `frontend/` | The window: one HTML file, one style sheet and plain TypeScript, no framework |
 | `installers/` | `install.sh` for macOS and Linux, `install.ps1` for Windows. Each is also the uninstaller |
 | `docs/` | Threat model, sources for every vendor fact, follow-ups, and the GitHub Pages site |
 | `.github/` | Workflows, installer smoke tests, the end-to-end test, the leak test |

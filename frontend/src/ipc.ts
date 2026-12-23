@@ -69,6 +69,7 @@ export interface Settings {
   pinned: string[];
   collapsed: string[];
   view: View;
+  tourSeen: boolean;
   alerts: Alerts;
   providerConfig: Record<string, string>;
 }
@@ -105,8 +106,8 @@ function inTurn<T>(write: () => Promise<T>): Promise<T> {
 
 export const updateSettings = (pollIntervalSecs: number, theme: Theme, alerts: Alerts) =>
   inTurn(() => invoke<SettingsView>("update_settings", { pollIntervalSecs, theme, alerts }));
-export const updateLayout = (view: View, pinned: string[], collapsed: string[]) =>
-  inTurn(() => invoke<SettingsView>("update_layout", { view, pinned, collapsed }));
+export const updateLayout = (view: View, pinned: string[], collapsed: string[], tourSeen: boolean) =>
+  inTurn(() => invoke<SettingsView>("update_layout", { view, pinned, collapsed, tourSeen }));
 export const setProviderConfig = (providerId: string, value: string | null) =>
   inTurn(() => invoke<ProviderView>("set_provider_config", { providerId, value }));
 export const wipeNow = () => invoke<void>("wipe_now");

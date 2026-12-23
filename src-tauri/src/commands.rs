@@ -230,11 +230,18 @@ pub fn update_settings(state: State<'_, AppState>, poll_interval_secs: u64, them
 /// Which view is open, which cards are pinned and which are folded. Pure
 /// layout; the poller is not involved.
 #[tauri::command(async)]
-pub fn update_layout(state: State<'_, AppState>, view: View, pinned: Vec<String>, collapsed: Vec<String>) -> Result<SettingsView, String> {
+pub fn update_layout(
+    state: State<'_, AppState>,
+    view: View,
+    pinned: Vec<String>,
+    collapsed: Vec<String>,
+    tour_seen: bool,
+) -> Result<SettingsView, String> {
     state.update(|s| {
         s.view = view;
         s.pinned = pinned;
         s.collapsed = collapsed;
+        s.tour_seen = tour_seen;
     })?;
     Ok(get_settings(state))
 }

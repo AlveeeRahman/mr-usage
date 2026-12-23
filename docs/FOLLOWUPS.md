@@ -34,7 +34,7 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 20. History cap. `HISTORY_CAP` is 288 samples, one day at 5-minute polling. At the 1-minute interval the sparkline covers under five hours. Size the buffer from the interval or change the wording.
 21. Money formatting. OpenRouter and Apify show dollars (`Unit::Usd`, whole cents inside the app). Check the card layout with a six-figure cent value.
 22. Context7 on pay-as-you-go. `includedInPlan` is 0, so the card shows "No remaining count on this plan" with the month's request count and extra cost in the facts list.
-23. Low-balance notification. A desktop notification under 20%. Needs the notification plugin and a capability for it. Off by default.
+23. Low-balance notification. Done in 1.2 (`src-tauri/src/notify.rs`, `crates/core/src/alerts.rs`), off by default. It uses notify-rust directly and no plugin, so the window got no new permission.
 24. Per-provider poll interval. There is one global interval with a per-provider floor.
 25. History beyond today. Out of scope by design: history is wiped at midnight.
 

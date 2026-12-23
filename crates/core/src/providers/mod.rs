@@ -393,6 +393,7 @@ mod tests {
                 pinned: list(&["deepseek", "serpapi"]),
                 collapsed: list(&["deepgram"]),
                 view: View::Pinned,
+                tour_seen: false,
                 provider_config: [("deepgram".to_owned(), "project-1".to_owned())].into_iter().collect(),
                 window: Some(WindowGeometry {
                     x: 10,

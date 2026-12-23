@@ -118,6 +118,9 @@ function changeToday(view: ProviderView): { text: string; perDay: number | null 
   return { text, perDay: used > 0 && hours >= 2 ? (used / hours) * 24 : null };
 }
 
+/** The next check is about to run, and not an hour away as it can be after midnight. */
+export const soon = (view: ProviderView): boolean => view.nextPollMs === null || view.nextPollMs - Date.now() < 60_000;
+
 export function read(view: ProviderView): Reading {
   const { latest } = view;
   const level = view.level ?? "ok";

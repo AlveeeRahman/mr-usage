@@ -5,13 +5,13 @@ import { button, h, iconButton, isBusy, say, setBusy, sync } from "./dom";
 import { setFigure } from "./figure";
 import { makeGauge, type Gauge } from "./gauge";
 import { moveBy, startDrag } from "./drag";
-import { errorText, forgetKey, refresh, type ProviderView } from "./ipc";
+import { errorText, forgetKey, listProviders, refresh, type ProviderView } from "./ipc";
 import { fadeIn, play, pop } from "./motion";
-import { amount, extraText, interval, read, trouble, when, type Reading } from "./reading";
+import { amount, extraText, interval, read, soon, time, trouble, when, type Reading } from "./reading";
 import { announce } from "./notice";
 import { hints, keyed, needsUser, outage, ui, views } from "./state";
 import { openAdd } from "./add";
-import { apply } from "./home";
+import { apply, headlineText } from "./home";
 import { icon } from "./icons";
 import { shownPins, togglePin, unpin } from "./pins";
 
@@ -107,6 +107,9 @@ function makeCard(view: ProviderView): Card {
   return card;
 }
 
+/** Keys on their way out of the credential store. */
+const forgetting = new Set<string>();
+
 /** Bring a card up to date with its provider. `delay` holds the needle back while the card itself arrives. */
 export function patch(card: Card, delay = 0): void {
   const view = views.get(card.id);
@@ -156,12 +159,12 @@ export function patch(card: Card, delay = 0): void {
   } else {
     sync(parts.body, reading.kind === "plain" ? [parts.plain, parts.under] : [parts.plain, card.gauge.node, parts.under]);
     if (before?.value != null) card.gauge.reset();
-    parts.plain.textContent = reading.kind === "plain" ? "This plan reports no count" : reading.kind === "waiting" ? "Waiting for the first check" : "No reading yet";
+    parts.plain.textContent = reading.kind === "plain" ? "This plan reports no count" : reading.kind === "waiting" ? (soon(view) ? "Waiting for the first check" : "Waiting for the next check") : "No reading yet";
   }
 
   const lines =
     reading.kind === "waiting"
-      ? ["It takes a few seconds"]
+      ? [soon(view) ? "It takes a few seconds" : `At ${time(view.nextPollMs!)}`]
       : down
         ? [view.lastSuccessMs ? `Last reading ${when(view.lastSuccessMs)}` : ""]
         : [reading.left, reading.right];
@@ -224,12 +227,15 @@ function fillDetails(card: Card, view: ProviderView): void {
   };
   const actions = h("div", "actions");
   if (asking) {
+    const yes = act("yes", button("Forget key", "danger", () => void forget(card.id)));
+    setBusy(yes, forgetting.has(card.id));
     actions.append(
       h("p", "ask", `Forget the ${view.displayName} key?`),
-      act("yes", button("Forget key", "danger", () => void forget(card.id))),
+      yes,
       act(
         "no",
         button("Keep it", "", () => {
+          if (forgetting.has(card.id)) return;
           ui.asking.delete(card.id);
           patch(card);
           focusIn(card, "forget");
@@ -302,9 +308,8 @@ export async function refreshCard(id: string, quiet = false): Promise<boolean> {
   if (failure && !quiet) tell(card, failure);
   else if (!quiet) {
     const view = views.get(id);
-    // Bad news has just been said by the summary.
     if (view?.error) say(trouble(view));
-    else if (view && (view.level ?? "ok") === "ok") say(`${view.displayName} is up to date`);
+    else if (view) say(`${view.displayName} checked. ${read(view).level === "ok" ? "Up to date" : read(view).short}`);
   }
   return !failure;
 }
@@ -314,6 +319,7 @@ export async function refreshAll(by: HTMLElement): Promise<void> {
   if (isBusy(by)) return;
   setBusy(by, true);
   say("Checking every provider");
+  const before = headlineText();
   const results = await Promise.all(
     keyed()
       .filter((v) => v.error?.kind !== "unauthorized")
@@ -321,36 +327,46 @@ export async function refreshAll(by: HTMLElement): Promise<void> {
   );
   setBusy(by, false);
   const failed = keyed().filter((v) => v.error).length;
+  const news = headlineText();
   announce(
-    results.length && !results.some(Boolean)
+    !results.length
+      ? "Every key here was refused. Replace a key to check again."
+      : !results.some(Boolean)
       ? "Checked less than a minute ago. Try again shortly."
       : outage()
         ? "Still no answer"
         : failed
           ? `Checked. ${failed === 1 ? "1 provider" : `${failed} providers`} couldn’t be read.`
           : "All providers checked",
+    news === before ? "" : news,
   );
 }
-
-const forgetting = new Set<string>();
 
 async function forget(id: string): Promise<void> {
   if (forgetting.has(id)) return;
   forgetting.add(id);
   const card = cardOf(id);
   const name = views.get(id)?.displayName ?? id;
-  ui.asking.delete(id);
-  let next: ProviderView;
+  card.detailsKey = "";
+  patch(card);
+  let next: ProviderView | undefined;
+  let failure = "";
   try {
     next = await forgetKey(id);
   } catch (err) {
-    tell(card, errorText(err));
+    failure = errorText(err);
+    // The key may be gone, with only the settings file refusing.
+    next = (await listProviders().catch(() => [])).find((v) => v.id === id && !v.hasKey);
+  }
+  forgetting.delete(id);
+  ui.asking.delete(id);
+  if (!next) {
+    tell(card, failure);
     focusIn(card, "forget");
     return;
-  } finally {
-    forgetting.delete(id);
   }
   unpin([id]);
   await apply(next);
-  say(`${name} key forgotten`);
+  if (failure) announce(failure);
+  else say(`${name} key forgotten`);
 }

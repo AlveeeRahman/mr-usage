@@ -12,6 +12,7 @@ import { slideThumb } from "./segment";
 import { openSettings, setTheme } from "./settings";
 import { initSheets } from "./sheet";
 import { keyed, mac, shortcut, ui, views } from "./state";
+import { openTour } from "./tour";
 
 const TABS = ["pinned", "all"] as const;
 
@@ -58,10 +59,10 @@ function initHeader(): void {
 }
 
 function onKey(ev: KeyboardEvent): void {
-  if (!ready || dragging() || ev.altKey || ev.shiftKey || ev.isComposing) return;
   // The web view's own reload would empty the window for a moment.
+  if (ev.key === "F5" || ((ev.ctrlKey || ev.metaKey) && ev.code === "KeyR")) ev.preventDefault();
+  if (!ready || dragging() || ev.altKey || ev.shiftKey || ev.isComposing) return;
   if (ev.key === "F5") {
-    ev.preventDefault();
     if (keyed().length && !document.querySelector("dialog[open]")) void refreshAll(checkAllButton);
     return;
   }
@@ -106,6 +107,8 @@ function settle(inUse: readonly string[]): void {
     if (!keyed().length) ui.view = "pinned";
     render(true);
     slideThumb($("tabs"), $(`tab-${ui.view}`), false);
+    // Nobody has used this copy before. A store that is still locked is another matter.
+    if (!ui.tourSeen && !inUse.length && !keyed().length) openTour(document.querySelector<HTMLElement>(".first-words .gold") ?? $("open-add"));
   };
   if (inUse.every((id) => views.get(id)?.hasKey)) finish();
   else window.setTimeout(finish, STORE_WAIT);
@@ -131,6 +134,7 @@ async function start(): Promise<void> {
   ui.interval = settings.pollIntervalSecs;
   ui.alerts = settings.alerts;
   ui.view = settings.view;
+  ui.tourSeen = settings.tourSeen;
   ui.pinned = settings.pinned;
   ui.collapsed = settings.collapsed;
   $("footer").textContent = `Keys are in ${storeLabel} under "mr-usage".`;

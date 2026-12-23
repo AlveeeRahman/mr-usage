@@ -38,11 +38,6 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-      # The published version is 1.0, and an update needs something newer.
-      # Goes when the files themselves say 1.1.
-      - &newer
-        run: bash .github/scripts/set-version.sh 1.1
-        shell: bash
       - run: npm ci
       - run: npm run tauri -- build --bundles deb,rpm,appimage
       - &collect
@@ -97,7 +92,6 @@ jobs:
       - run: bash .github/scripts/smoke-linux.sh rpm rpm/*.rpm
       - name: Update the published 1.0
         run: |
-          bash .github/scripts/set-version.sh 1.1
           bash .github/scripts/update-linux.sh rpm rpm/*.rpm
 
   macos:
@@ -115,7 +109,6 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-      - *newer
       - run: npm ci
       - run: npm run tauri -- build --bundles app,dmg
       - *collect
@@ -156,7 +149,6 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-      - *newer
       - run: npm ci
       - run: npm run tauri -- build --bundles nsis,msi
       - *collect

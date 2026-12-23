@@ -2275,7 +2275,7 @@ dependencies = [
 
 [[package]]
 name = "mr-usage"
-version = "1.0.0"
+version = "1.2.0"
 dependencies = [
  "gtk",
  "libc",
@@ -2294,7 +2294,7 @@ dependencies = [
 
 [[package]]
 name = "mr-usage-core"
-version = "1.0.0"
+version = "1.2.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",

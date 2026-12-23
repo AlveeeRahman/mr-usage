@@ -72,6 +72,10 @@ pub struct Settings {
     pub collapsed: Vec<String>,
     #[serde(default)]
     pub view: View,
+    /// The tour opened once, or the card about it was answered. Missing in a
+    /// file from 1.0, whose keys then get the short part about safer keys.
+    #[serde(default)]
+    pub tour_seen: bool,
     /// One non-secret identifier per provider that needs one (a project id,
     /// a team id, a workspace name), keyed by provider id.
     #[serde(default)]
@@ -90,6 +94,7 @@ impl Default for Settings {
             pinned: Vec::new(),
             collapsed: Vec::new(),
             view: View::All,
+            tour_seen: false,
             provider_config: BTreeMap::new(),
             window: None,
         }
@@ -220,6 +225,7 @@ mod tests {
             pinned: vec!["serpapi".into()],
             collapsed: vec!["elicit".into()],
             view: View::Pinned,
+            tour_seen: true,
             provider_config: [("firecrawl".to_owned(), "wrkspc_01".to_owned())].into_iter().collect(),
             window: Some(WindowGeometry {
                 x: 10,

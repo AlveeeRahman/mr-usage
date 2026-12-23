@@ -11,6 +11,7 @@ import { pin } from "./pins";
 import { amount, CATEGORIES, read, trouble } from "./reading";
 import { marked } from "./search";
 import { closeSheet, openSheet, sheetTop } from "./sheet";
+import { announce } from "./notice";
 import { storeName, ui, views } from "./state";
 
 const sheet = $<HTMLDialogElement>("add");
@@ -217,16 +218,27 @@ function keyForm(view: ProviderView, problem = ""): HTMLElement {
       return;
     }
     save.disabled = true;
+    // Another provider now would get this one's answer.
+    const change = run?.change;
+    if (change) change.disabled = true;
     error.textContent = "";
     void submit(view, typed, configChanged ? { value: wanted } : null).then((failure) => {
       save.disabled = false;
-      if (!failure || !form.isConnected) return;
+      if (change) change.disabled = false;
+      if (!failure) return;
+      if (!form.isConnected || !sheet.open) {
+        announce(`${view.displayName}: ${failure}`);
+        return;
+      }
       error.textContent = failure;
       (key.isConnected ? key : config).focus();
     });
   });
   return form;
 }
+
+/** The change is in, and only the settings file could not be written. */
+const unsaved = (why: string): boolean => why.startsWith("Applied for this session");
 
 /** Save what was typed. Returns the reason in words when something could not be saved. */
 async function submit(view: ProviderView, key: string, config: { value: string | null } | null): Promise<string> {
@@ -239,7 +251,7 @@ async function submit(view: ProviderView, key: string, config: { value: string |
     } catch (err) {
       warning = errorText(err);
       // The key is not sent with an identifier that was refused.
-      if (key.trim()) return `${warning} Paste the key again once that is fixed.`;
+      if (key.trim() && !unsaved(warning)) return `${warning} Paste the key again once that is fixed.`;
     }
   }
   if (!key.trim()) {
@@ -255,7 +267,7 @@ async function submit(view: ProviderView, key: string, config: { value: string |
   } catch (err) {
     warning = errorText(err);
     // The key went in, and only the settings file refused.
-    const now = warning.startsWith("Applied for this session") ? (await listProviders().catch(() => [])).find((v) => v.id === view.id) : null;
+    const now = unsaved(warning) ? (await listProviders().catch(() => [])).find((v) => v.id === view.id) : null;
     if (!now?.hasKey) return warning;
     saved = now;
   }

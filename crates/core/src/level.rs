@@ -67,7 +67,8 @@ fn pace_per_day(latest: &SnapshotView, history: &[Point]) -> Option<u128> {
         return None;
     }
     let used: u128 = counted.windows(2).map(|w| u128::from(w[0].1.saturating_sub(w[1].1))).sum();
-    Some(used * u128::from((24 * HOUR_MS).unsigned_abs()) / u128::from(span.unsigned_abs()))
+    // Rounded up, or a slow leak from a small balance would read as none.
+    Some((used * u128::from((24 * HOUR_MS).unsigned_abs())).div_ceil(u128::from(span.unsigned_abs())))
 }
 
 #[cfg(test)]

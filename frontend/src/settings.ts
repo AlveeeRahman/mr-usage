@@ -9,6 +9,7 @@ import { interval } from "./reading";
 import { segment, type Option } from "./segment";
 import { openSheet, sheetTop } from "./sheet";
 import { keyed, storeName, ui, views } from "./state";
+import { openTour } from "./tour";
 
 const sheet = $<HTMLDialogElement>("settings");
 
@@ -89,6 +90,7 @@ function build(): void {
         box("History", text("Today's readings stay in memory. They are wiped at midnight and when you quit."), wipeHistory()),
         box("Updates", text("Asks GitHub once, only when you press this. Nothing is downloaded."), updates()),
         box("Keys", text(`Your keys are in ${ui.store} under "mr-usage". Mr. Usage never writes them to its own files.`), removeAll()),
+        box("Tour", text("Find an API, make a safe key, paste it, and what to do if one leaks."), h("div", "actions", button("Take the tour", "", (by) => openTour(by)))),
       ),
     ),
   );

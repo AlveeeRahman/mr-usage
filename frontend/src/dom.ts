@@ -66,6 +66,6 @@ export function sync(parent: Element, children: readonly Element[]): void {
 
 /** Tell screen readers. Behind an open dialog the page's own live region is silent, so each dialog carries one. */
 export function say(text: string): void {
-  const open = document.querySelector("dialog[open] .dialog-live");
+  const open = [...document.querySelectorAll("dialog[open] .dialog-live")].at(-1);
   (open ?? $("live")).textContent = text;
 }

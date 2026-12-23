@@ -29,10 +29,8 @@ pub fn update(app: &AppHandle, watch: &Mutex<Watch>, view: &ProviderView) {
             watch.forget(view.id);
             return;
         }
-        // Nothing to judge by, as in the first hours after midnight. The last
-        // answer stands, so the same shortage is not told again every day.
-        let Some(level) = view.level else { return };
-        watch.see(view.id, level)
+        let Some(latest) = &view.latest else { return };
+        watch.see(view.id, latest, view.level)
     };
     let Some(level) = crossed else { return };
     let title = title(view.display_name, level);

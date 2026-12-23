@@ -15,8 +15,18 @@ What changed in each release. The release notes on GitHub are copied from here.
 - Every documented vendor reply is now tested with each of its values swapped for a broken or malicious one, the app is checked to open no port, and the files it ships are searched for secrets.
 - Releases are built without write access or caches, and only from a commit whose checks all passed.
 
+### Changed
+
+- A new window. A search bar over every provider, your pinned cards first and a line on top that says what is running out, in light and in true black. It fits any size down to a small corner of the screen, comes back where you left it, and works by keyboard and screen reader.
+- Plain words for everything that can go wrong, with the button that helps next to them. When nothing can be reached, that is said once and the last readings stay.
+- "Low" for a balance without a limit goes by how many days it lasts at the pace of the day.
+- A new key is checked at once, and a slow provider no longer holds up the others.
+- New logo and icons.
+
 ### Added
 
+- A tour of four short steps for new users, on how to make a safe key and what to do if one leaks. It opens once, and Settings can open it again. If you had keys before, a small card offers the part about safe keys.
+- Notifications when a provider is low or nearly out. Off until you turn them on.
 - Fourteen more providers, fifty-seven in all.
   - LLM inference: Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
   - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox and Gradium.

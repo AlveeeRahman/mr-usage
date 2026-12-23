@@ -91,7 +91,12 @@ export function dayChart(view: ProviderView): [SVGSVGElement, HTMLElement] | nul
     say(describe(points[at]!));
   });
   const kept = points.findIndex((p) => p.t === chosen.get(view.id));
-  if (kept >= 0) show(kept);
-  else rest();
+  if (kept >= 0) {
+    show(kept);
+    // The page may have moved away from under the pointer.
+    window.setTimeout(() => {
+      if (!node.matches(":hover, :focus")) rest();
+    }, 200);
+  } else rest();
   return [node, readout];
 }

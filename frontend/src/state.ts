@@ -18,6 +18,8 @@ export const ui = {
   interval: 300,
   theme: "system" as Theme,
   alerts: "off" as Alerts,
+  /** The tour has opened once, or somebody with keys has answered its card. */
+  tourSeen: true,
   /** The credential store's name, as the core gives it. */
   store: "",
   /** True until the credential store has said which keys exist. */
@@ -35,7 +37,7 @@ export const storeName = (): string => ui.store.replace(/\s*\(.*\)$/, "");
 export const keyed = (): ProviderView[] => [...views.values()].filter((v) => v.hasKey);
 
 export function saveLayout(): void {
-  updateLayout(ui.view, ui.pinned, ui.collapsed).catch(() => {
+  updateLayout(ui.view, ui.pinned, ui.collapsed, ui.tourSeen).catch(() => {
     // The window keeps its state. Only the file write failed, and Settings reports those.
   });
 }

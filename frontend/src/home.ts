@@ -3,16 +3,17 @@ import { openAdd } from "./add";
 import { cardOf, cards, patch, refreshAll, refreshCard, toggleOpen } from "./cards";
 import { $, button, h, iconButton, isBusy, say, setBusy, sync } from "./dom";
 import { dragging } from "./drag";
+import { EXAMPLE, exampleReading } from "./example";
 import { setFigure } from "./figure";
-import { makeGauge } from "./gauge";
 import { icon } from "./icons";
 import { keyHint, type Category, type Level, type ProviderView, type View } from "./ipc";
 import { calm, done, fadeIn, flip, play, pop } from "./motion";
 import { shownPins } from "./pins";
-import { CATEGORIES, categoryLabel, day, promise, read, time } from "./reading";
+import { CATEGORIES, categoryLabel, promise, read, soon } from "./reading";
 import { endSearch, refreshHits, searching } from "./search";
 import { slideThumb } from "./segment";
 import { announce, notice } from "./notice";
+import { openTour, saferKeys } from "./tour";
 import { hints, keyed, needsUser, outage, saveLayout, storeName, ui, views } from "./state";
 
 const page = $("view");
@@ -48,12 +49,19 @@ function answer(): { text: string; marks: Mark[]; worst: Level; down: ReturnType
     line("critical", "is nearly out", "are nearly out") ??
     line("low", "is running low", "are running low") ??
     line("error", "couldn’t be checked", "couldn’t be checked") ??
-    (all.every((v) => !v.latest) ? "Running your first check" : all.every((v) => read(v).value === null) ? "No provider here reports what is left" : "Nothing is running low");
+    (all.some((v) => read(v).value !== null)
+      ? "Nothing is running low"
+      : all.every((v) => v.latest)
+        ? "No provider here reports what is left"
+        : all.some((v) => !v.latest && soon(v))
+          ? "Running your first check"
+          : "Waiting for the next check");
   const worst = marks.some((m) => m.kind === "critical") ? "critical" : marks.some((m) => m.kind === "low") ? "low" : "ok";
   return { text, marks, worst, down };
 }
 
 const headline = h("h2");
+export const headlineText = (): string => headline.dataset.text ?? "";
 export const checkAllButton = iconButton("refresh", "Check all now", "icon-btn", (by) => void refreshAll(by));
 const downText = h("div", "down");
 const jumps = h("div", "jumps");
@@ -96,8 +104,10 @@ function patchAnswer(first: boolean): void {
   }
 
   const down = now.down ?? "";
+  let cleared = false;
   if (downText.dataset.kind !== down) {
     downText.dataset.kind = down;
+    cleared = !down && downText.contains(document.activeElement);
     if (down) {
       const text = down === "transport" ? "Check your connection. The cards below show the last readings, and Mr. Usage keeps trying." : `Unlock ${storeName()}, then try again. Your keys are still there.`;
       downText.replaceChildren(h("p", "", text), button("Try again", "gold", (by) => void retryAll(by), "refresh"));
@@ -107,18 +117,20 @@ function patchAnswer(first: boolean): void {
   }
   if (now.down && document.activeElement === checkAllButton) downText.querySelector("button")?.focus({ preventScroll: true });
   checkAllButton.hidden = now.down !== null;
+  if (cleared) checkAllButton.focus({ preventScroll: true });
 
   const shown = now.marks.map((mark) => jumpChip(mark, !first));
   for (const [id, chip] of chips) if (!shown.includes(chip)) chips.delete(id);
-  const lost = jumps.contains(document.activeElement) && !shown.some((chip) => chip === document.activeElement);
+  const held = jumps.contains(document.activeElement) ? document.activeElement : null;
   sync(jumps, shown);
-  if (lost) (shown[0] ?? page).focus({ preventScroll: true });
+  // A chip that moved or went away takes the focus with it.
+  if (held && document.activeElement !== held) (shown.find((chip) => chip === held) ?? shown[0] ?? page).focus({ preventScroll: true });
 }
 
 async function retryAll(by: HTMLElement): Promise<void> {
   if (isBusy(by)) return;
   setBusy(by, true);
-  const results = await Promise.all(keyed().map((v) => refreshCard(v.id, true)));
+  const results = await Promise.all(keyed().filter((v) => !needsUser(v)).map((v) => refreshCard(v.id, true)));
   setBusy(by, false);
   if (!outage()) page.focus({ preventScroll: true });
   else announce(results.some(Boolean) ? "Still no answer" : "Checked less than a minute ago. Try again shortly.");
@@ -163,13 +175,14 @@ export function render(arrive = false): void {
     else firstRun();
     return;
   }
+  const top = ui.tourSeen || ui.loading ? [summary] : [summary, saferKeys];
   const ids = shownPins();
   if (!ids.length) {
-    sync(page, [summary, h("div", "none", h("p", "", "Nothing is pinned. Pin a card to keep it on this page."), button("Open All APIs", "gold", () => setView("all")))]);
+    sync(page, [...top, h("div", "none", h("p", "", "Nothing is pinned. Pin a card to keep it on this page."), button("Open All APIs", "gold", () => setView("all")))]);
     return;
   }
   sync(grid, ids.map((id) => cardOf(id).node));
-  sync(page, [summary, grid]);
+  sync(page, [...top, grid]);
   showCards(ids, arrive);
 }
 
@@ -237,7 +250,7 @@ function renderAll(arrive: boolean, any: boolean): void {
   sync(lines, mine.map((v) => cardOf(v.id).node));
   renderRest(rest);
   sync(list, [...(mine.length ? [linesTitle, lines] : []), ...(rest.length ? [split] : [])]);
-  sync(page, any ? [summary, filters, list] : [filters, list]);
+  sync(page, any ? [summary, ...(ui.tourSeen || ui.loading ? [] : [saferKeys]), filters, list] : [filters, list]);
   showCards(mine.map((v) => v.id), arrive);
 }
 
@@ -281,18 +294,8 @@ function showPreview(view: ProviderView): void {
 
 function firstRun(): void {
   if (page.firstElementChild?.classList.contains("first-run")) return;
-  const gauge = makeGauge();
-  const number = new Intl.NumberFormat();
-  const morning = new Date().setHours(9, 2, 0, 0);
-  const example = h(
-    "article",
-    "card example",
-    h("div", "head", h("h3", "", "Firecrawl"), h("span", "space")),
-    h("span", "example-tag", "Example"),
-    h("p", "figure", h("span", "value", number.format(12_480)), h("span", "of", `of ${number.format(20_000)} credits left`)),
-    gauge.node,
-    h("p", "under", h("span", "", `Down ${number.format(780)} since ${time(morning)}`), h("span", "", `Period ends ${day(Date.now() + 17 * 86_400_000)}`)),
-  );
+  const { parts, gauge } = exampleReading();
+  const example = h("article", "card example", h("div", "head", h("h3", "", EXAMPLE.name), h("span", "space")), h("span", "example-tag", "Example"), ...parts);
   const step = (n: number, title: string, text: string) => h("li", "", h("span", "step-number", String(n)), h("div", "", title, h("p", "", text)));
   const steps = h(
     "ol",
@@ -306,10 +309,10 @@ function firstRun(): void {
     "first-words",
     h("h2", "", "See what you have left on every paid API"),
     h("p", "", "Mr. Usage asks each provider how much is left and shows it here. Keys stay on this computer."),
-    button("Add your first key", "gold big", (by) => openAdd(by)),
+    h("div", "actions", button("Add your first key", "gold big", (by) => openAdd(by)), button("Take the tour", "big", (by) => openTour(by))),
   );
   page.replaceChildren(h("div", "first-run", words, example, steps));
-  gauge.set(12_480 / 20_000, 300);
+  gauge.set(EXAMPLE.fraction, 300);
   [...words.children, example, ...steps.children].forEach((el, i) => fadeIn(el, { duration: 360, delay: i * 40 }, "translateY(8px)"));
 }
 
