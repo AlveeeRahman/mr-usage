@@ -14,7 +14,8 @@
       <RegistrySearch Id="SetupExeCopy" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\Mr. Usage" Name="UninstallString" Type="raw" />
     </Property>
     <SetProperty Id="INSTALLDIR" Value="[ProgramFiles64Folder]Mr. Usage\" After="AppSearch" Sequence="first">SETUPEXECOPY</SetProperty>
-    <CustomAction Id="RemoveSetupExeCopy" Property="SETUPEXECOPY" ExeCommand="/S" Execute="immediate" Impersonate="yes" Return="ignore" />
+    <!-- The stored command is quoted, so it runs as a whole command line. -->
+    <CustomAction Id="RemoveSetupExeCopy" Directory="TARGETDIR" ExeCommand="[SETUPEXECOPY] /S" Execute="immediate" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="RemoveSetupExeCopy" Before="InstallInitialize">SETUPEXECOPY AND NOT Installed</Custom>
     </InstallExecuteSequence>

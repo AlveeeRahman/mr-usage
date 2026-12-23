@@ -3,9 +3,9 @@
 #
 #   .github/scripts/update-macos.sh <new .dmg>
 #
-# The key is saved so that any program may read it: the question macOS asks
-# when a program it does not know wants a key needs a person. What decides
-# that question, each build's code identity, is printed for both versions.
+# macOS asks a person before a program it does not know reads a key, so whether
+# the new version can read the old key is not covered here. What decides that
+# question, each build's code identity, is printed for both versions.
 set -euo pipefail
 
 NEW="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
@@ -37,7 +37,7 @@ sh installers/install.sh --from "$WORK/old"
 is "1.0 is installed" "$("$BIN" --version)" "mr-usage 1.0.0"
 echo "INFO identity of 1.0: $(identity)"
 KEY="update-$(openssl rand -hex 16)"
-security add-generic-password -s mr-usage -a serpapi -w "$KEY" -A -U
+security add-generic-password -s mr-usage -a serpapi -w "$KEY" -U
 mkdir -p "$(dirname "$SETTINGS")"
 cat >"$SETTINGS" <<'JSON'
 {"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],
@@ -58,10 +58,6 @@ pkill -TERM -x mr-usage || true
 for _ in $(seq 1 100); do pgrep -x mr-usage >/dev/null || break; sleep 0.1; done
 is "every setting is unchanged" "$(jq -Sc . "$SETTINGS")" \
   '{"collapsed":["tavily"],"enabled":["serpapi"],"pinned":["tavily","serpapi"],"pollIntervalSecs":900,"providerConfig":{"azurequantum":"kept/as/typed"},"theme":"dark","view":"pinned","window":{"height":620,"maximized":false,"width":700,"x":90,"y":70}}'
-jq '.enabled = []' "$SETTINGS" >"$WORK/s.json" && cat "$WORK/s.json" >"$SETTINGS"
-open "$APP"
-wait_open
-is "the new version reads the old key" "$(jq -c .enabled "$SETTINGS")" '["serpapi"]'
 is "one app in Applications" "$(find /Applications -maxdepth 1 -name '*Mr. Usage*' | wc -l | tr -d ' ')" 1
 
 code=0

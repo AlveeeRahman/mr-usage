@@ -14,6 +14,8 @@ KIND="${1:?deb|appimage|rpm}"
 NEW="$(realpath "${2:?package path}")"
 cd "$(dirname "$0")/../.."
 INSTALL="$PWD/installers/install.sh"
+SUDO=""
+[ "$(id -u)" = 0 ] || SUDO=sudo
 FAILS=0
 pass() { echo "PASS [update $KIND] $*"; }
 fail() { echo "FAIL [update $KIND] $*"; FAILS=$((FAILS + 1)); }
@@ -50,7 +52,8 @@ echo -n "update-only-password" | gnome-keyring-daemon --unlock --components=secr
 SETTINGS="$XDG_CONFIG_HOME/io.github.alveeerahman.mr-usage/settings.json"
 window() { xdotool search --name '^Mr\. Usage$' 2>/dev/null | head -n1 || true; }
 # The app itself. An AppImage has a second process of the same name.
-app() { for pid in $(pgrep -x mr-usage || true); do case "$(readlink "/proc/$pid/exe" || true)" in */usr/bin/mr-usage*) echo "$pid" ;; esac; done; }
+program() { $SUDO readlink "/proc/$1/exe" || true; }
+app() { for pid in $(pgrep -x mr-usage || true); do case "$(program "$pid")" in */usr/bin/mr-usage*) echo "$pid" ;; esac; done; }
 copies() { app | wc -l; }
 start() {
   nohup "$BIN" >>"$SANDBOX/app.log" 2>&1 </dev/null &
@@ -92,8 +95,8 @@ want="$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Carg
 is "the new version is installed" "$("$BIN" --version)" "mr-usage $want"
 if [ "$(id -u)" = 0 ]; then start; else wait_open; fi
 is "one copy runs" "$(copies)" 1
-exe="$(readlink "/proc/$(app | head -n1)/exe")"
-[[ "$exe" != *"(deleted)"* ]] && pass "and it is the new program" || fail "the old program is still running: $exe"
+exe="$(program "$(app | head -n1)")"
+[ -n "$exe" ] && [[ "$exe" != *"(deleted)"* ]] && pass "and it is the new program" || fail "the old program is still running: $exe"
 is "the window is where it was" "$(place)" "$before_place"
 is "the key is unchanged" "$(key)" "$KEY"
 stop

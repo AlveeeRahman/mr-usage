@@ -65,6 +65,16 @@ bash .github/scripts/smoke-macos.sh target/release/bundle/dmg/*.dmg
 pwsh .github/scripts/smoke-windows.ps1 -Kind nsis -Installer <setup.exe>
 ```
 
+Update tests, which install the published 1.0, use it, put the new build over it while it is open, and check that the settings, the window's place and a saved key are still there and that one copy is left. They need a build newer than 1.0:
+
+```sh
+bash .github/scripts/update-linux.sh deb target/release/bundle/deb/*.deb
+bash .github/scripts/update-macos.sh target/release/bundle/dmg/*.dmg
+pwsh .github/scripts/update-windows.ps1
+```
+
+What an update relies on, so none of it may change: the product name `Mr. Usage`, the identifier `io.github.alveeerahman.mr-usage`, the program name `mr-usage`, and a version that goes up. Tauri derives the Windows installers' ids from the product name.
+
 The same jobs run the user-facing installer against the fresh packages (`installers/install.sh --from <dir>`, `installers/install.ps1 -From <dir>`) and then uninstall with it, so the path a user takes is the path that is tested.
 
 All of this runs on every push through the workflows in `.github/workflows/`. A tag `v*` builds the installers for all platforms, uploads them as a draft release with `SHA256SUMS.txt`, and the install scripts read that list.
@@ -84,7 +94,7 @@ The binary answers `--help`, `--version` and `--forget-keys` before it initialis
 
 ## Release
 
-Tags, headings and release titles carry one decimal place (`v1.1`). Cargo, npm and Tauri insist on three parts, so `Cargo.toml`, `package.json`, `package-lock.json` and `src-tauri/tauri.conf.json` say `1.1.0`. `bash .github/scripts/check-release.sh v1.1` tells you whether they agree.
+Tags, headings and release titles carry one decimal place (`v1.1`). Cargo, npm and Tauri insist on three parts, so `Cargo.toml`, `package.json`, `package-lock.json` and `src-tauri/tauri.conf.json` say `1.1.0`. `bash .github/scripts/set-version.sh 1.1` writes all four, and `bash .github/scripts/check-release.sh v1.1` tells you whether they agree.
 
 Add a `## [1.1] - YYYY-MM-DD` section to `CHANGELOG.md`, moving the entries from "Unreleased" under it; the workflow copies that section into the release notes. Merge both, wait for the checks on `main`, then:
 
