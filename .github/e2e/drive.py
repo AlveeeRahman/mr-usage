@@ -129,6 +129,13 @@ try:
     check("forget removes the key from the OS keystore", "serpapi" not in secret_search())
     js("const t=document.getElementById('theme'); t.value='system'; t.dispatchEvent(new Event('change'));")
     shot("04-after-forget.png")
+    for _ in range(20):
+        saved = json.load(open(SETTINGS))
+        if "xai" not in json.dumps(saved): break
+        time.sleep(0.5)
+    check("the settings file no longer names xAI", "xai" not in json.dumps(saved), json.dumps(saved))
+    check("the other settings survive the update", saved["enabled"][:1] == ["deepseek"] and saved["pinned"] == ["deepseek"]
+          and saved["pollIntervalSecs"] == 900 and saved["providerConfig"] == {"deepgram": "project-1"})
 
     # Commands called the way the window calls them, through the granted IPC.
     def call(command, args):
@@ -137,9 +144,9 @@ try:
         return wait_for("return window.__answer", 30) or {}
     for provider in ("serpapi", "tavily"):
         call("save_key", {"providerId": provider, "key": KEY})
-    stored = secret_search()
+    before_removal = secret_search()
     refused = call("forget_all_keys", {"confirmed": False})
-    check("removing every key needs a yes", "Confirm first" in refused.get("error", "") and "serpapi" in stored and secret_search() == stored, str(refused))
+    check("removing every key needs a yes", "Confirm first" in refused.get("error", "") and "serpapi" in before_removal and secret_search() == before_removal, str(refused))
     removed = call("forget_all_keys", {"confirmed": True})
     left = secret_search()
     check("every key is removed at once", "error" not in removed and "serpapi" not in left and "tavily" not in left, str(removed))
@@ -165,14 +172,6 @@ try:
 finally:
     try: req("DELETE", f"/session/{sid}")
     except Exception as e: print("delete session:", e)
-
-for _ in range(20):
-    saved = json.load(open(SETTINGS))
-    if "xai" not in json.dumps(saved): break
-    time.sleep(0.5)
-check("the settings file no longer names xAI", "xai" not in json.dumps(saved), json.dumps(saved))
-check("the other settings survive the update", saved["enabled"][:1] == ["deepseek"] and saved["pinned"] == ["deepseek"]
-      and saved["pollIntervalSecs"] == 900 and saved["providerConfig"] == {"deepgram": "project-1"})
 
 json.dump(results, open(os.path.join(OUT, "results.json"), "w"), indent=1)
 print("SUMMARY", sum(ok for _, ok, _ in results), "/", len(results))
