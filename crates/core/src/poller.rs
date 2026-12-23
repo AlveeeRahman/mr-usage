@@ -472,7 +472,7 @@ impl Poller {
 
         let outcome: Result<Snapshot, LastError> = match key {
             Ok(Some(key)) => provider
-                .fetch(&key, config.as_deref(), &self.http)
+                .fetch(&key, config.as_deref(), &self.http.only(id))
                 .await
                 .map_err(LastError::Provider),
             Ok(None) => Err(LastError::Keystore(KeystoreError::Failure("no key is stored".into()))),
@@ -1002,5 +1002,31 @@ mod tests {
         h.poller.tick().await;
         let json = serde_json::to_string(&h.poller.views()).unwrap();
         assert!(!json.contains("mock-key-123"));
+    }
+
+    /// Save and forget a key for every real provider, the way the two commands
+    /// do it. No request goes out.
+    #[tokio::test]
+    async fn every_provider_lets_go_of_its_key() {
+        let providers = crate::providers::registry();
+        let ids: Vec<&'static str> = providers.iter().map(|p| p.id()).collect();
+        let store = Arc::new(MemoryKeyStore::default());
+        let poller = Poller::new(
+            providers,
+            store.clone(),
+            Http::new().unwrap(),
+            Arc::new(FakeClock::new("2026-10-16T12:00:00+00:00[UTC]".parse::<Zoned>().unwrap())),
+            Arc::new(|_: &ProviderView| {}),
+            &Settings::default(),
+        );
+        for id in ids {
+            store.set(id, &SecretString::from("key-0123456789".to_owned())).unwrap();
+            poller.key_saved(id);
+            assert!(poller.view_of(id).unwrap().has_key, "{id}");
+            store.delete(id).unwrap();
+            poller.key_forgotten(id);
+            assert!(!poller.view_of(id).unwrap().has_key, "{id}");
+            assert!(store.get(id).unwrap().is_none(), "{id}");
+        }
     }
 }

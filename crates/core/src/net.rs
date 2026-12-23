@@ -12,11 +12,13 @@ use zeroize::Zeroizing;
 
 use crate::provider::ProviderError;
 use crate::redact;
+use crate::requests::{host_matches, is_listed};
 
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-/// Usage responses are a few hundred bytes. Anything far larger is refused.
-pub const MAX_BODY_BYTES: usize = 64 * 1024;
+/// Most usage responses are a few hundred bytes. Similarweb's also lists every
+/// country and date range the account covers. Anything far larger is refused.
+pub const MAX_BODY_BYTES: usize = 256 * 1024;
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// How a provider presents its key.
@@ -44,8 +46,11 @@ pub struct RawResponse {
     pub rate_limit: Vec<(String, String)>,
 }
 
+/// A client that can make the requests listed for one provider in
+/// `requests::REQUESTS` and no others.
 pub struct Http {
     client: reqwest::Client,
+    provider: &'static str,
 }
 
 fn install_crypto_provider() {
@@ -57,6 +62,7 @@ fn install_crypto_provider() {
 }
 
 impl Http {
+    /// A client that can reach nothing until `only` names a provider.
     pub fn new() -> Result<Self, ProviderError> {
         install_crypto_provider();
         let client = reqwest::Client::builder()
@@ -69,7 +75,16 @@ impl Http {
             .user_agent(concat!("mr-usage/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(transport_error)?;
-        Ok(Self { client })
+        Ok(Self { client, provider: "" })
+    }
+
+    /// The same connection pool, limited to what `provider` is listed for. Only
+    /// the poller calls this, right before it hands the client to a provider.
+    pub(crate) fn only(&self, provider: &'static str) -> Self {
+        Self {
+            client: self.client.clone(),
+            provider,
+        }
     }
 
     /// GET `endpoint`, refusing to send unless its host is `allowed_host`.
@@ -113,6 +128,9 @@ impl Http {
     ) -> Result<RawResponse, ProviderError> {
         let mut url = Url::parse(endpoint).map_err(|_| ProviderError::Transport("invalid endpoint".into()))?;
         check_allowed(&url, allowed_host)?;
+        if !is_listed(self.provider, &method, &url) {
+            return Err(refused(&url));
+        }
 
         let mut secret_header: Option<(&'static str, HeaderValue)> = None;
         match auth {
@@ -192,26 +210,19 @@ fn sensitive_value(prefix: &str, key: &SecretString) -> Result<HeaderValue, Prov
 /// with no userinfo. An allowlist entry of the form `*.example.com` accepts
 /// any host below `example.com`, for vendors with one host per workspace.
 pub fn check_allowed(url: &Url, allowed_host: &str) -> Result<(), ProviderError> {
-    let host_ok = match (url.host_str(), allowed_host.strip_prefix("*.")) {
-        (Some(host), Some(suffix)) => {
-            host.len() > suffix.len() + 1 && host.ends_with(suffix) && host.as_bytes()[host.len() - suffix.len() - 1] == b'.'
-        }
-        (Some(host), None) => host == allowed_host,
-        (None, _) => false,
-    };
     let ok = url.scheme() == "https"
-        && host_ok
+        && url.host_str().is_some_and(|h| host_matches(h, allowed_host))
         && url.port_or_known_default() == Some(443)
         && url.username().is_empty()
         && url.password().is_none();
-    if ok {
-        Ok(())
-    } else {
-        Err(ProviderError::Transport(format!(
-            "refused to contact {} (not on the allowlist)",
-            redact::redact_url(url.as_str())
-        )))
-    }
+    if ok { Ok(()) } else { Err(refused(url)) }
+}
+
+fn refused(url: &Url) -> ProviderError {
+    ProviderError::Transport(format!(
+        "refused to contact {} (not on the allowlist)",
+        redact::redact_url(url.as_str())
+    ))
 }
 
 /// Convert a reqwest error without letting the request URL into the message.
@@ -296,6 +307,39 @@ mod tests {
         let key = SecretString::from("fc-not-a-real-key-000000".to_owned());
         let result = http.get("https://example.com/", "api.firecrawl.dev", Auth::Bearer(&key)).await;
         assert!(matches!(result, Err(ProviderError::Transport(m)) if m.contains("allowlist")));
+    }
+
+    /// Nothing leaves the machine here: every case is refused before a
+    /// connection is opened, and a request that got through would come back as
+    /// a different error.
+    #[tokio::test]
+    async fn a_mail_key_cannot_be_used_to_send_mail() {
+        let http = Http::new().unwrap();
+        let key = SecretString::from("re_not_a_real_key_000000".to_owned());
+        let refused = |r: Result<RawResponse, ProviderError>| matches!(r, Err(ProviderError::Transport(m)) if m.contains("allowlist"));
+        for (id, host, usage, send) in [
+            ("resend", "api.resend.com", "/usage", "/emails"),
+            ("sendgrid", "api.sendgrid.com", "/v3/user/credits", "/v3/mail/send"),
+            ("brevo", "api.brevo.com", "/v3/account", "/v3/smtp/email"),
+        ] {
+            let scoped = http.only(id);
+            for path in [usage, send] {
+                let url = format!("https://{host}{path}");
+                assert!(
+                    refused(scoped.post_json(&url, host, Auth::Bearer(&key), &[], "{}").await),
+                    "POST {url}"
+                );
+            }
+            let url = format!("https://{host}{send}");
+            assert!(refused(scoped.get(&url, host, Auth::Bearer(&key)).await), "GET {url}");
+            // The right call from the wrong client.
+            let url = format!("https://{host}{usage}");
+            assert!(refused(http.get(&url, host, Auth::Bearer(&key)).await), "unscoped GET {url}");
+            assert!(
+                refused(http.only("firecrawl").get(&url, host, Auth::Bearer(&key)).await),
+                "firecrawl GET {url}"
+            );
+        }
     }
 
     #[test]

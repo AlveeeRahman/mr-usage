@@ -13,11 +13,13 @@ pub mod apify;
 pub mod azurequantum;
 pub mod bfl;
 pub mod brave;
+pub mod brevo;
 pub mod brightdata;
 pub mod context7;
 pub mod crawlbase;
 pub mod dataforseo;
 pub mod deepgram;
+pub mod deepl;
 pub mod deepseek;
 pub mod did;
 pub mod digitalocean;
@@ -48,15 +50,18 @@ pub mod openseo;
 pub mod openuncensored;
 pub mod poe;
 pub mod recraft;
+pub mod resend;
 pub mod runpod;
 pub mod runway;
 pub mod scrapingbee;
 pub mod searchapi;
 pub mod semrush;
+pub mod sendgrid;
 pub mod seranking;
 pub mod serpapi;
 pub mod serpstat;
 pub mod siliconflow;
+pub mod similarweb;
 pub mod soniox;
 pub mod stability;
 pub mod tavily;
@@ -111,6 +116,10 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(fishaudio::FishAudio),
         Arc::new(soniox::Soniox),
         Arc::new(gradium::Gradium),
+        Arc::new(deepl::DeepL),
+        Arc::new(resend::Resend),
+        Arc::new(sendgrid::SendGrid),
+        Arc::new(brevo::Brevo),
         Arc::new(runpod::RunPod),
         Arc::new(vast::Vast),
         Arc::new(digitalocean::DigitalOcean),
@@ -126,6 +135,7 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(majestic::Majestic),
         Arc::new(keywordseverywhere::KeywordsEverywhere),
         Arc::new(openseo::OpenSeo),
+        Arc::new(similarweb::Similarweb),
     ]
 }
 
@@ -319,6 +329,10 @@ mod tests {
                 "fishaudio",
                 "soniox",
                 "gradium",
+                "deepl",
+                "resend",
+                "sendgrid",
+                "brevo",
                 "runpod",
                 "vast",
                 "digitalocean",
@@ -334,6 +348,7 @@ mod tests {
                 "majestic",
                 "keywordseverywhere",
                 "openseo",
+                "similarweb",
             ]
         );
     }

@@ -11,6 +11,7 @@ pub mod poller;
 pub mod provider;
 pub mod providers;
 pub mod redact;
+pub mod requests;
 pub mod settings;
 pub mod wipe;
 

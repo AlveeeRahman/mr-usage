@@ -33,6 +33,7 @@ const CATEGORIES: { id: Category; label: string }[] = [
   { id: "data", label: "Research and data" },
   { id: "llm", label: "LLM inference" },
   { id: "media", label: "Speech and media" },
+  { id: "email", label: "Email" },
   { id: "compute", label: "Compute" },
   { id: "quantum", label: "Quantum" },
   { id: "seo", label: "SEO and marketing" },
@@ -90,6 +91,8 @@ function unitWord(view: ProviderView): string {
       return "searches";
     case "requests":
       return "requests";
+    case "emails":
+      return "emails";
     case "characters":
       return "characters";
     case "seconds":
@@ -463,6 +466,9 @@ function showEndpoint(): void {
   const view = views.get($<HTMLSelectElement>("add-provider").value);
   $("add-endpoint").textContent = view?.endpoint ?? "";
   $("add-docs").textContent = view?.docsUrl ?? "";
+  // Which kind of key to make belongs here, before one is pasted.
+  $("add-note").textContent = view?.note ?? "";
+  $("add-note").hidden = !view?.note;
   const row = $("add-config-row");
   const field = view?.configField ?? null;
   row.hidden = field === null;

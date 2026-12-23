@@ -1,0 +1,7 @@
+{
+  "remaining_hits": 24763083,
+  "web_desktop_data": {
+    "snapshot_interval": { "start_date": "2020-10-01", "end_date": "2023-10-31" },
+    "countries": [ { "code": 840, "name": "United States" } ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "organization_id": "0a1b2c3d4e5f",
+  "user_id": 1234567,
+  "enterprise": false,
+  "companyName": "Demo Company",
+  "email": "demo@example.com",
+  "firstName": "Demo",
+  "lastName": "Person",
+  "address": { "city": "Demo City", "country": "Demoland", "street": "1 Demo Street", "zipCode": "00000" },
+  "plan": [
+    { "credits": 250, "creditsType": "sendLimit", "type": "free" },
+    { "credits": 15, "creditsType": "sendLimit", "type": "sms" }
+  ],
+  "relay": { "enabled": true, "data": { "port": 587, "relay": "smtp-relay.example.com", "userName": "relay-login@example.com" } },
+  "marketingAutomation": { "enabled": true, "key": "ma-demo-key-0000" },
+  "planVerticals": [
+    { "planCategory": "Marketing", "planType": "free", "name": "Free", "status": "active", "startDate": "1751234567", "endDate": "1753826567", "credits": "250" }
+  ]
+}

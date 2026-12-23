@@ -3,8 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 // Money units are whole minor units: cents for "usd" and "eur", fen for "cny".
-export type Unit = "credits" | "searches" | "requests" | "percent" | "usd" | "cny" | "eur" | "characters" | "seconds";
-export type Category = "search" | "data" | "llm" | "media" | "compute" | "quantum" | "seo";
+export type Unit = "credits" | "searches" | "requests" | "percent" | "usd" | "cny" | "eur" | "emails" | "characters" | "seconds";
+export type Category = "search" | "data" | "llm" | "media" | "email" | "compute" | "quantum" | "seo";
 export type Theme = "system" | "light" | "dark";
 export type View = "pinned" | "all";
 

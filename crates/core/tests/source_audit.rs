@@ -153,6 +153,21 @@ fn providers_do_not_deserialize_echoed_identity_fields() {
     // so that an identifier never reaches a Snapshot, a log or the window.
     for (file, name, fields) in [
         ("serpapi.rs", "Body", &["api_key", "account_email", "account_id"][..]),
+        (
+            "brevo.rs",
+            "Body",
+            &[
+                "email",
+                "firstName",
+                "lastName",
+                "companyName",
+                "address",
+                "relay",
+                "marketingAutomation",
+                "organization_id",
+                "user_id",
+            ][..],
+        ),
         ("hunter.rs", "Data", &["first_name", "last_name", "email", "team_id"][..]),
         (
             "openrouter.rs",
@@ -171,6 +186,24 @@ fn providers_do_not_deserialize_echoed_identity_fields() {
         let body = struct_body(file, name);
         for field in fields {
             assert!(!body.contains(field), "{file}::{name} must not deserialize `{field}`");
+        }
+    }
+}
+
+/// `requests::REQUESTS` limits what a key can be used for only while every
+/// request goes through `net.rs` and only the poller picks the provider.
+#[test]
+fn no_way_around_the_request_table() {
+    for (path, text) in sources() {
+        let code = without_tests(&text);
+        let file = path.file_name().unwrap().to_string_lossy();
+        if file != "net.rs" {
+            for call in ["reqwest::Client", "reqwest::get", "ClientBuilder", "TcpStream"] {
+                assert!(!code.contains(call), "{}: `{call}` outside net.rs", path.display());
+            }
+        }
+        if file != "net.rs" && file != "poller.rs" {
+            assert!(!code.contains(".only("), "{}: picks a provider for `Http`", path.display());
         }
     }
 }

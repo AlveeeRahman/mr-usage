@@ -89,6 +89,9 @@ try:
     check("the start removes the old xAI key from the OS keystore", not stored("xai"))
     check("the start leaves other entries alone", stored("e2e-bystander"))
 
+    js("const s=document.getElementById('add-provider'); s.value='resend'; s.dispatchEvent(new Event('change'));")
+    note = js("const n=document.getElementById('add-note'); return n.hidden ? '' : n.textContent")
+    check("Resend asks for a separate key before one is pasted", "separate one just for Mr. Usage" in note, note)
     js("const s=document.getElementById('add-provider'); s.value='serpapi'; s.dispatchEvent(new Event('change'));")
     check("endpoint shown before saving", js("return document.getElementById('add-endpoint').textContent") == "https://serpapi.com/account.json")
     req("POST", f"/session/{sid}/element/{el('#add-key')}/value", {"text": KEY})
