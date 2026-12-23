@@ -40,7 +40,8 @@ function Get-Helpers {
 
 # --- install ---
 if ($Kind -eq 'nsis') {
-  Start-Process -FilePath $Installer -ArgumentList '/S' -Wait
+  $p = Start-Process -FilePath $Installer -ArgumentList '/S' -Wait -PassThru
+  if ($p.ExitCode -ne 0) { Fail "installer exit code $($p.ExitCode)" }
 } else {
   $p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$Installer`"", '/qn', '/norestart' -Wait -PassThru
   if ($p.ExitCode -ne 0) { Fail "msiexec install exit code $($p.ExitCode)" }
@@ -70,15 +71,27 @@ foreach ($how in 'close', 'taskkill', 'close') {
   }
   if (-not $ok) { Fail "[$how] window did not appear (exited: $($proc.HasExited))"; if (-not $proc.HasExited) { $proc.Kill() }; continue }
   # The first start after an install creates the WebView2 user-data folder,
-  # which can take several seconds before the helper processes appear.
-  for ($i = 0; $i -lt 30 -and (Get-Helpers).Count -lt 1; $i++) { Start-Sleep -Milliseconds 500 }
-  if ((Get-Helpers).Count -ge 1) { Pass "[$how] started: window up, WebView2 helpers running" } else { Fail "[$how] no WebView2 helpers 15 s after the window appeared" }
+  # which can take several seconds. The renderer comes last, so once it runs
+  # the time to stop is the app's own and not the end of WebView2's start.
+  $renderer = { @(Get-Helpers | Where-Object { $_.CommandLine -like '*--type=renderer*' }).Count -ge 1 }
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  while (-not (& $renderer) -and $sw.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 500 }
+  if (& $renderer) { Pass "[$how] started: window up, WebView2 page running $([math]::Round($sw.Elapsed.TotalSeconds, 1)) s later" } else { Fail "[$how] no WebView2 page 30 s after the window appeared" }
+
+  # A second start hands over to the open window and ends.
+  $second = Start-Process -FilePath $exe.FullName -PassThru
+  if ($second.WaitForExit(15000)) { $second.WaitForExit(); $code = $second.ExitCode } else { $code = 'still running'; $second.Kill() }
+  $copies = @(Get-Process -Name 'mr-usage' -ErrorAction SilentlyContinue).Count
+  if ($code -eq 0 -and $copies -eq 1 -and -not $proc.HasExited) { Pass "[$how] a second start leaves one copy running" } else { Fail "[$how] second start: exit $code, $copies copies running" }
 
   $sw = [Diagnostics.Stopwatch]::StartNew()
   if ($how -eq 'close') { [void]$proc.CloseMainWindow() } else { & taskkill.exe /PID $proc.Id | Out-Null }
   if (-not $proc.WaitForExit(10000)) {
     Fail "[$how] still running 10 s after the stop request"
-    $proc.Kill(); continue
+    # Its helpers outlive a kill for a moment, and would pass for the next start's.
+    $proc.Kill()
+    for ($i = 0; $i -lt 20 -and (Get-Helpers).Count -gt 0; $i++) { Start-Sleep -Milliseconds 500 }
+    continue
   }
   $proc.WaitForExit()
   if ($proc.ExitCode -eq 0) { Pass "[$how] exited with code 0 in $([math]::Round($sw.Elapsed.TotalSeconds, 1)) s" } else { Fail "[$how] exit code $($proc.ExitCode)" }
@@ -90,7 +103,8 @@ foreach ($how in 'close', 'taskkill', 'close') {
 # --- uninstall ---
 if ($Kind -eq 'nsis') {
   $uninstaller = ($entry.UninstallString -replace '"', '')
-  Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait
+  $p = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+  if ($p.ExitCode -ne 0) { Fail "uninstaller exit code $($p.ExitCode)" }
 } else {
   $p = Start-Process -FilePath msiexec.exe -ArgumentList '/x', "`"$Installer`"", '/qn', '/norestart' -Wait -PassThru
   if ($p.ExitCode -ne 0) { Fail "msiexec uninstall exit code $($p.ExitCode)" }

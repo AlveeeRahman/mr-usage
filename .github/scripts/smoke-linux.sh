@@ -75,11 +75,21 @@ app_procs() { pgrep -c -x mr-usage || true; }
 # becomes the app) or "extract" (APPIMAGE_EXTRACT_AND_RUN, for systems without
 # FUSE; the AppImage runtime stays as the app's parent).
 MODE=direct
+# Ports the app or its WebKit helpers accept connections on. There should be
+# none: nothing on the network can talk to the app, only the other way round.
+open_ports() {
+  local pid
+  for pid in $(pgrep -x mr-usage || true) $(pgrep -f 'WebKit(Web|Network)Process' || true); do
+    { $SUDO ls -l "/proc/$pid/fd" 2>/dev/null || true; } | sed -n 's/.*socket:\[\([0-9]*\)\]$/\1/p'
+  done | sort -u >"$SANDBOX/sockets"
+  [ -s "$SANDBOX/sockets" ] || { echo "no sockets seen"; return; }
+  { cat /proc/net/tcp /proc/net/tcp6 2>/dev/null || true; } | awk '$4 == "0A" { print $10 }' | sort -u | comm -12 - "$SANDBOX/sockets" | wc -l
+}
 leftover_webview() { find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'mr-usage-webview-*' | wc -l; }
 
 # One start/stop cycle. $1 = close | term | int
 cycle() {
-  local how="$1" pid win code start elapsed
+  local how="$1" pid win code start elapsed ports
   if [ "$MODE" = extract ]; then
     APPIMAGE_EXTRACT_AND_RUN=1 "$BIN" >"$SANDBOX/app-$how.log" 2>&1 &
   else
@@ -100,6 +110,9 @@ cycle() {
   sleep 2
   [ "$(helpers)" -ge 1 ] && pass "[$how] started: window up, WebKit helpers running" || fail "[$how] no WebKit helpers"
   [ "$(leftover_webview)" = "1" ] && pass "[$how] ephemeral webview folder created in XDG_RUNTIME_DIR" || fail "[$how] no ephemeral webview folder"
+
+  ports="$(open_ports)"
+  [ "$ports" = "0" ] && pass "[$how] no open port" || fail "[$how] open ports: $ports"
 
   start=$(date +%s)
   case "$how" in

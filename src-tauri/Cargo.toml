@@ -24,8 +24,15 @@ tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(unix)'.dependencies]
 libc.workspace = true
+
+# macOS already brings the open app forward when it is started again.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+tauri-plugin-single-instance.workspace = true
+
+[dev-dependencies]
+mr-usage-core = { path = "../crates/core", features = ["test-util"] }
 
 [lints]
 workspace = true

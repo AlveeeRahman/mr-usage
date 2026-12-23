@@ -125,7 +125,7 @@ Every card has the same layout. The big figure is the main number: what you have
 | DeepSeek | Main number: total balance, in the currency DeepSeek bills you in (yuan or dollars). Details: how much of it was granted by DeepSeek and how much you topped up, and a warning when the balance is too low to run inference. |
 | Moonshot (Kimi) | Main number: spendable balance in dollars, which is cash plus vouchers. Details: the voucher balance and the cash balance separately, and a warning when inference is blocked. A negative cash balance means you owe Moonshot money. |
 | Vercel AI Gateway | Main number: the team's remaining AI Gateway credit in dollars. Details: everything spent since the account opened, labelled Used so far. Vercel does not report a monthly figure. |
-| Novita AI | Main number: spendable balance in dollars. When the account has a credit line, the main number counts down from that line. Details: the topped-up balance and any amount owed. |
+| Novita AI | Main number: spendable balance in dollars. It includes the credit line when the account has one. Details: the topped-up balance, the credit line and any amount owed. |
 | SiliconFlow | Main number: total balance in dollars. Details: how much of it was granted by SiliconFlow and how much you topped up. |
 | Venice AI | Main number: dollars left, which is your US dollar balance plus any bundled plan credits. Details: the bundled credits, your DIEM balance and when it renews, when the key expires, and any amount owed. An account with DIEM and no dollars shows DIEM as the main number. |
 | OpenUncensored | Main number: dollars left to spend, after usage that has not been billed yet. Details: that unbilled usage, and any amount owed when the balance is below zero. |
@@ -220,6 +220,16 @@ mr-usage --version
 
 Anything else is refused with exit status 2. On Windows the release build has no console, so `--help` prints nothing there. The exit code still applies.
 
+## Update
+
+Run the install command again. It closes the app if it is open, puts the newest version in place of yours and opens it again. Your settings, pins, window and keys stay. The app can tell you when there is something newer: press Check for updates in the settings.
+
+You can also run a downloaded installer over your copy: `setup.exe` or the `.msi` on Windows, the `.deb` or `.rpm` on Linux, or drag the app from the `.dmg` onto Applications and choose Replace. Quit Mr. Usage before you do that on macOS or Linux.
+
+macOS may ask once for each saved key whether the new version can use it, because the builds are not signed with an Apple certificate. Enter your Mac password and choose Always Allow. If you choose Deny, that card says it cannot read its key, and your key stays saved.
+
+An older installer does not replace a newer version. To go back on purpose, add the version to the install command: `| sh -s -- --version v1.0` instead of `| sh`, or `-Version v1.0` on Windows.
+
 ## Uninstall
 
 macOS or Linux:
@@ -234,7 +244,7 @@ Windows:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.ps1))) -Uninstall
 ```
 
-This removes the keys from your credential store, then the app, then its settings. Uninstalling through the system's own "Remove program" leaves the keys in place (operating systems treat them as your data, not the app's), so press Forget key on each card first if you go that way.
+This removes the keys from your credential store, then the app, then its settings. Uninstalling through the system's own "Remove program" leaves the keys in place (operating systems treat them as your data, not the app's), so if you go that way, remove them first: press Remove all keys in the settings, or run `mr-usage --forget-keys`.
 
 ## If something looks wrong
 
@@ -249,20 +259,20 @@ This removes the keys from your credential store, then the app, then its setting
 | Gate | What runs |
 | --- | --- |
 | Lints | `cargo fmt --check` and `cargo clippy -D warnings`, with `unwrap`, `expect`, `panic!` and print macros denied outside tests |
-| Tests on three operating systems | 409 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
+| Tests on three operating systems | More than 450 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
 | Minimum Rust version | The core crate on Rust 1.90 with the locked dependency graph |
 | Real keystore | Round trip and a core-dump leak scan against GNOME Keyring |
 | End to end | The real Linux build driven through WebDriver: save a key, see it land in the Secret Service, watch the first poll |
 | Supply chain | `cargo deny`, `cargo audit`, `npm audit`, lockfiles committed, actions pinned to commit SHAs |
-| Fuzzing | Every provider parser, the error-body reader and the redaction rules under libFuzzer and AddressSanitizer for a minute each |
-| Installers | Build the `.deb`, `.rpm`, AppImage, `.dmg`, NSIS and MSI packages, then install, start, stop three ways and uninstall each |
+| Fuzzing | Every provider parser, the error-body reader, the redaction rules and what a user can type, under libFuzzer and AddressSanitizer for a minute each |
+| Installers | Build the `.deb`, `.rpm`, AppImage, `.dmg`, NSIS and MSI packages, then install, start, stop three ways and uninstall each, and update the published 1.0 with each |
 
 ## Layout
 
 | Folder | Holds |
 | --- | --- |
 | `crates/core/` | Providers, keystore, redaction, HTTP, poller, midnight wipe, settings. Plain Cargo, no Tauri, so it can be audited and tested without a webview |
-| `src-tauri/` | The Tauri shell: command line, the ten commands the window may call, capabilities, CSP, window, signal handling |
+| `src-tauri/` | The Tauri shell: command line, the twelve commands the window may call, capabilities, CSP, window, signal handling |
 | `frontend/` | The window: one HTML file and three TypeScript files, no framework |
 | `installers/` | `install.sh` for macOS and Linux, `install.ps1` for Windows. Each is also the uninstaller |
 | `docs/` | Threat model, sources for every vendor fact, follow-ups, and the GitHub Pages site |

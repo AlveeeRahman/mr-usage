@@ -34,7 +34,10 @@ fn main() -> ExitCode {
             let _ = std::io::stdout().write_all(cli::version_text().as_bytes());
             return ExitCode::SUCCESS;
         }
-        Ok(cli::Command::ForgetKeys) => return forget_keys(),
+        Ok(cli::Command::ForgetKeys) => {
+            hardening::apply();
+            return forget_keys();
+        }
         Ok(cli::Command::Gui) => {}
         Err(e) => {
             let _ = writeln!(
@@ -62,27 +65,25 @@ fn main() -> ExitCode {
 /// the failure lines on stderr are built by `keystore::map_error` and never
 /// contain key bytes.
 fn forget_keys() -> ExitCode {
-    use mr_usage_core::keystore::KeyStore;
+    use mr_usage_core::keystore::delete_all;
     use std::io::Write;
 
-    let store = OsKeyStore;
-    let mut failed = false;
     let current = registry().into_iter().map(|p| (p.id(), p.display_name()));
-    for (id, name) in current.chain(RETIRED.iter().copied()) {
-        match store.delete(id) {
-            Ok(()) => {}
-            // No store at all: every further attempt would say the same thing.
-            Err(e @ mr_usage_core::keystore::KeystoreError::Unavailable(_)) => {
-                let _ = writeln!(std::io::stderr(), "mr-usage: {e}");
-                return ExitCode::FAILURE;
-            }
-            Err(e) => {
-                failed = true;
+    let accounts: Vec<(&str, &str)> = current.chain(RETIRED.iter().copied()).collect();
+    let ids: Vec<&str> = accounts.iter().map(|(id, _)| *id).collect();
+    match delete_all(&OsKeyStore, &ids) {
+        Ok(left) => {
+            for (id, e) in &left {
+                let name = accounts.iter().find(|(i, _)| i == id).map_or(id.as_str(), |(_, name)| name);
                 let _ = writeln!(std::io::stderr(), "mr-usage: could not remove the {name} key: {e}");
             }
+            if left.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+        }
+        Err(e) => {
+            let _ = writeln!(std::io::stderr(), "mr-usage: {e}");
+            ExitCode::FAILURE
         }
     }
-    if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS }
 }
 
 /// The webview may only show the bundled app. Production origins are
@@ -141,7 +142,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build();
 
-    let app = tauri::Builder::default()
+    // One running copy. Two would poll every vendor twice and overwrite each
+    // other's settings. A second start ends here, before it opens anything, and
+    // the open window comes forward. What was on its command line is ignored.
+    // This has to be the first plugin.
+    #[cfg(not(target_os = "macos"))]
+    let builder = tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _, _| window::bring_forward(app)));
+    #[cfg(target_os = "macos")]
+    let builder = tauri::Builder::default();
+
+    let app = builder
         .plugin(nav_guard)
         .setup(|app| {
             let settings_path = app.path().app_config_dir()?.join("settings.json");
@@ -157,14 +167,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             });
             let keystore = Arc::new(OsKeyStore);
+            let state_handle = app.handle().clone();
             let poller = Poller::new(providers, keystore.clone(), Http::new()?, Arc::new(SystemClock), sink, &settings);
 
             app.manage(AppState {
+                updates_http: Http::new()?,
                 poller: Arc::clone(&poller),
                 keystore: keystore.clone(),
-                settings: Mutex::new(settings.clone()),
-                settings_path,
                 window_geometry: Mutex::new(settings.window),
+                settings: Mutex::new(settings),
+                settings_path,
             });
 
             let exit_handle = app.handle().clone();
@@ -179,7 +191,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
             tauri::async_runtime::spawn(async move {
                 poller.load_key_presence().await;
-                poller.apply_settings(&settings);
+                if let Some(state) = state_handle.try_state::<AppState>() {
+                    state.poll_every_stored_key();
+                }
                 poller.run().await;
             });
             Ok(())
@@ -200,6 +214,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             commands::update_layout,
             commands::set_provider_config,
             commands::wipe_now,
+            commands::forget_all_keys,
+            commands::check_for_updates,
         ])
         .build(tauri::generate_context!())?;
 

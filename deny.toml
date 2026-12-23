@@ -31,7 +31,10 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant via secret-service 5 / zbus 5; no release on zbus 6 yet" },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names via secret-service 5 / zbus 5; no release on zbus 6 yet" },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive via secret-service 5 / zbus 5; no release on zbus 6 yet" },
-  { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained; no patched version exists" },
+  # chrono is in Cargo.lock only as an optional dependency of serde_with (tauri-utils ->
+  # serde_with). `cargo tree -i chrono --target all` finds no path to it, so it is never compiled.
+  # Remove when the lockfile no longer lists it; tracked in docs/FOLLOWUPS.md.
+  { id = "RUSTSEC-2026-0543", reason = "chrono only in Cargo.lock via serde_with's optional feature; never compiled; no patched version" },
 ]
 
 [licenses]

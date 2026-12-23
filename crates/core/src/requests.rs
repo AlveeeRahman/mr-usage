@@ -1,4 +1,5 @@
-//! Every request this app can make with a user's key, in one place.
+//! Every request this app can make, in one place: the usage call of each
+//! provider, and the update check, which carries no key.
 //!
 //! `net::Http` refuses anything that is not a row here, so a mistake in a
 //! provider module, or a vendor reply that tries to steer it, cannot turn a
@@ -15,6 +16,10 @@
 //! the provider modules, so review them there.
 
 use reqwest::{Method, Url};
+
+/// The row for the "Check for updates" button. No provider has this id, and
+/// `net::Http` refuses to send a key under it.
+pub(crate) const UPDATE_CHECK: &str = "updates";
 
 /// Provider id, method, host, path. In a path, `*` is exactly one segment. In
 /// a host, `*.example.com` is any host below `example.com`.
@@ -82,6 +87,7 @@ pub const REQUESTS: &[(&str, &str, &str, &str)] = &[
     ("resend", "GET", "api.resend.com", "/usage"),
     ("sendgrid", "GET", "api.sendgrid.com", "/v3/user/credits"),
     ("brevo", "GET", "api.brevo.com", "/v3/account"),
+    (UPDATE_CHECK, "GET", "api.github.com", "/repos/AlveeeRahman/mr-usage/releases/latest"),
 ];
 
 /// Whether `provider` may send `method` to `url`.
@@ -173,7 +179,10 @@ mod tests {
     fn the_table_matches_the_registry() {
         let providers = registry();
         for (id, method, host, _) in REQUESTS {
-            assert!(providers.iter().any(|p| p.id() == *id), "{id} is not a provider");
+            assert!(
+                *id == UPDATE_CHECK || providers.iter().any(|p| p.id() == *id),
+                "{id} is not a provider"
+            );
             assert!(["GET", "POST"].contains(method), "{id} {method}");
             assert!(!host.is_empty(), "{id}");
         }

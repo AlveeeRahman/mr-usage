@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 
 use crate::provider::ProviderError;
 use crate::redact;
-use crate::requests::{host_matches, is_listed};
+use crate::requests::{UPDATE_CHECK, host_matches, is_listed};
 
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -88,7 +88,21 @@ impl Http {
 
     /// GET `endpoint`, refusing to send unless its host is `allowed_host`.
     pub async fn get(&self, endpoint: &str, allowed_host: &str, auth: Auth<'_>) -> Result<RawResponse, ProviderError> {
-        self.send(reqwest::Method::GET, endpoint, allowed_host, auth, &[], None).await
+        self.send(reqwest::Method::GET, endpoint, allowed_host, Some(auth), &[], None).await
+    }
+
+    /// GET a public page, with no key. For the update check alone: every vendor
+    /// call carries the user's key. It uses the check's own row in the list,
+    /// whichever provider this client was made for.
+    pub async fn get_public(
+        &self,
+        endpoint: &str,
+        allowed_host: &str,
+        headers: &[(&'static str, &'static str)],
+    ) -> Result<RawResponse, ProviderError> {
+        self.only(UPDATE_CHECK)
+            .send(reqwest::Method::GET, endpoint, allowed_host, None, headers, None)
+            .await
     }
 
     /// `get` plus fixed, non-secret headers such as a vendor API version.
@@ -99,7 +113,8 @@ impl Http {
         auth: Auth<'_>,
         headers: &[(&'static str, &'static str)],
     ) -> Result<RawResponse, ProviderError> {
-        self.send(reqwest::Method::GET, endpoint, allowed_host, auth, headers, None).await
+        self.send(reqwest::Method::GET, endpoint, allowed_host, Some(auth), headers, None)
+            .await
     }
 
     /// POST a fixed JSON document, for vendors whose usage query is GraphQL.
@@ -112,7 +127,7 @@ impl Http {
         headers: &[(&'static str, &'static str)],
         body: &'static str,
     ) -> Result<RawResponse, ProviderError> {
-        self.send(reqwest::Method::POST, endpoint, allowed_host, auth, headers, Some(body))
+        self.send(reqwest::Method::POST, endpoint, allowed_host, Some(auth), headers, Some(body))
             .await
     }
 
@@ -121,25 +136,29 @@ impl Http {
         method: reqwest::Method,
         endpoint: &str,
         allowed_host: &str,
-        auth: Auth<'_>,
+        auth: Option<Auth<'_>>,
         headers: &[(&'static str, &'static str)],
         body: Option<&'static str>,
     ) -> Result<RawResponse, ProviderError> {
         let mut url = Url::parse(endpoint).map_err(|_| ProviderError::Transport("invalid endpoint".into()))?;
         check_allowed(&url, allowed_host)?;
-        if !is_listed(self.provider, &method, &url) {
+        // A key never goes to the update check, and a vendor call never goes
+        // without one.
+        let right_kind = auth.is_none() == (self.provider == UPDATE_CHECK);
+        if !right_kind || !is_listed(self.provider, &method, &url) {
             return Err(refused(&url));
         }
 
         let mut secret_header: Option<(&'static str, HeaderValue)> = None;
         match auth {
-            Auth::Bearer(key) => {
+            None => {}
+            Some(Auth::Bearer(key)) => {
                 secret_header = Some((AUTHORIZATION.as_str(), sensitive_value("Bearer ", key)?));
             }
-            Auth::Header { name, prefix, value } => {
+            Some(Auth::Header { name, prefix, value }) => {
                 secret_header = Some((name, sensitive_value(prefix, value)?));
             }
-            Auth::Query { name, value } => {
+            Some(Auth::Query { name, value }) => {
                 url.query_pairs_mut().append_pair(name, value.expose_secret());
                 check_allowed(&url, allowed_host)?;
             }
@@ -183,6 +202,9 @@ impl Http {
             }
             body.extend_from_slice(&chunk);
         }
+        if is_block_page(status, &body) {
+            return Err(ProviderError::Vendor(BLOCK_PAGE.into()));
+        }
         Ok(RawResponse {
             status,
             retry_after,
@@ -190,6 +212,16 @@ impl Http {
             rate_limit,
         })
     }
+}
+
+const BLOCK_PAGE: &str = "A web page came back instead of an answer (HTTP 403). A firewall, a VPN or the vendor's own protection may be blocking the request. Your key is untouched and the check will be tried again.";
+
+/// A 403 with a web page in it comes from something in front of the API: a
+/// company proxy, a VPN block, the vendor's bot protection. Taken for a
+/// rejected key it would stop polling for good and send the user off to make
+/// a new one.
+fn is_block_page(status: StatusCode, body: &[u8]) -> bool {
+    status == StatusCode::FORBIDDEN && body.trim_ascii_start().starts_with(b"<")
 }
 
 /// `<prefix><key>` as a header value marked sensitive, built in a zeroizing
@@ -338,6 +370,37 @@ mod tests {
                 refused(http.only("firecrawl").get(&url, host, Auth::Bearer(&key)).await),
                 "firecrawl GET {url}"
             );
+        }
+    }
+
+    /// The update check has one address, and a key can't be sent to it.
+    #[tokio::test]
+    async fn the_update_check_reaches_one_page_and_takes_no_key() {
+        let http = Http::new().unwrap();
+        let key = SecretString::from("re_not_a_real_key_000000".to_owned());
+        let refused = |r: Result<RawResponse, ProviderError>| matches!(r, Err(ProviderError::Transport(m)) if m.contains("allowlist"));
+        let page = "https://api.github.com/repos/AlveeeRahman/mr-usage/releases/latest";
+        let host = "api.github.com";
+        assert!(is_listed(UPDATE_CHECK, &reqwest::Method::GET, &Url::parse(page).unwrap()));
+        assert!(refused(http.only(UPDATE_CHECK).get(page, host, Auth::Bearer(&key)).await));
+        assert!(refused(http.only("resend").get(page, host, Auth::Bearer(&key)).await));
+        assert!(refused(http.get_public("https://api.github.com/user", host, &[]).await));
+        let usage = "https://api.resend.com/usage";
+        assert!(refused(http.only("resend").get_public(usage, "api.resend.com", &[]).await));
+    }
+
+    #[test]
+    fn a_web_page_with_a_403_is_not_a_rejected_key() {
+        assert!(is_block_page(
+            StatusCode::FORBIDDEN,
+            b"\r\n <!DOCTYPE html><title>Access denied</title>"
+        ));
+        for (status, body) in [
+            (StatusCode::FORBIDDEN, &br#"{"error":"bad key"}"#[..]),
+            (StatusCode::FORBIDDEN, b""),
+            (StatusCode::UNAUTHORIZED, b"<html>"),
+        ] {
+            assert!(!is_block_page(status, body));
         }
     }
 

@@ -2,7 +2,7 @@ name: release
 
 # Three ways in:
 #
-# 1. Push a tag such as v0.1.0. One DRAFT release is created for it, then
+# 1. Push a tag such as v1.1. One DRAFT release is created for it, then
 #    installers for macOS (Apple silicon and Intel), Linux and Windows are
 #    built and attached, with SHA-256 sums. Then `verify-install` installs that
 #    draft on a fresh runner of each OS through the user-facing scripts
@@ -10,7 +10,7 @@ name: release
 #    uninstalls it again. Review the draft and publish it by hand; nothing is
 #    public until you do.
 #
-# 2. Run the workflow by hand (workflow_dispatch) with a `tag` such as v0.1.0.
+# 2. Run the workflow by hand (workflow_dispatch) with a `tag` such as v1.1.
 #    Same pipeline, same draft, for when a tag cannot be pushed from where you
 #    are. GitHub creates the git tag at the moment the draft is published, so
 #    it points at the commit the draft was built from. Tick `publish` and the
@@ -22,15 +22,19 @@ name: release
 #
 # 3. Run the workflow by hand with the `tag` field empty. The pipeline runs
 #    against a throwaway draft named v0.0.0-ci.<run number>, marked
-#    pre-release, and the last job deletes that draft. This is the delivery
-#    rehearsal: it proves the build, the checksum list, the download path and
-#    the install scripts end to end without publishing anything.
+#    pre-release, and the last job deletes that draft and the built files. This
+#    is the delivery rehearsal: it proves the build, the checksum list, the
+#    download path and the install scripts end to end. It signs and attests
+#    nothing, because both write to a public log that cannot be edited.
 #
-# The draft is created once, in `prepare`, and the builders are given its id.
-# Letting each builder find-or-create the draft itself is a race: four jobs
-# that start within seconds of each other can each create their own release
-# for the same tag (tauri-apps/tauri-action#914), and the assets end up split
-# between them.
+# Nothing is built until `verify` is satisfied: the tag matches the version in
+# every file, the commit is on `main`, every CI and installer check passed on
+# that very commit, and no new advisory has come out since. The builders compile
+# several hundred third-party crates, so they hold no write token and restore no
+# cache. They hand their files to `checksums`, the only job that can add
+# anything to the release.
+#
+# The draft is created once, in `prepare`.
 #
 # Workflow shape follows https://v2.tauri.app/distribute/pipelines/github/.
 on:
@@ -39,7 +43,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build, such as v0.1.0. Leave empty for a rehearsal that deletes its draft."
+        description: "Release tag to build, such as v1.1. Leave empty for a rehearsal that deletes its draft."
         required: false
         default: ""
       publish:
@@ -69,13 +73,77 @@ env:
   REPLACE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.replace == 'true' }}
 
 jobs:
-  # Check the tag, clear stale releases for it, and create the one draft that
-  # every builder uploads into. Its id is the job's output. A tag push whose
+  verify:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag matches the version in every file
+        if: env.REHEARSAL != 'true'
+        run: bash .github/scripts/check-release.sh "$TAG"
+      - name: The commit is on main
+        if: env.REHEARSAL != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)"
+          case "$status" in
+            identical|behind) echo "$GITHUB_SHA is on main" ;;
+            *) echo "::error::$GITHUB_SHA is not on main (compared: $status), so it was never reviewed there"; exit 1 ;;
+          esac
+      - name: Every check passed on this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100&filter=latest" \
+            --jq '.check_runs[] | select(.app.slug == "github-actions") | "\(.conclusion // .status)\t\(.name)"' > checks.txt
+          missing=0
+          while read -r name; do
+            if ! grep -qxF "$(printf 'success\t%s' "$name")" checks.txt; then
+              echo "::error::'$name' has not passed on $GITHUB_SHA: $(awk -F'\t' -v n="$name" '$2 == n { print $1; f = 1 } END { if (!f) print "it never ran" }' checks.txt | paste -sd, -)"
+              missing=1
+            fi
+          done <<'EOF'
+          lint
+          frontend
+          msrv
+          supply-chain
+          fuzz
+          test (ubuntu-24.04)
+          test (macos-latest)
+          test (windows-latest)
+          keystore and leak tests (real Secret Service)
+          end-to-end (real app, WebDriver)
+          linux
+          macos
+          windows
+          fedora-rpm
+          EOF
+          exit "$missing"
+      # The checks above may be days old, and advisories are published daily.
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check advisories
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - run: npm ci && npm audit --audit-level=low
+
+  # Clear stale releases for the tag, and create the one draft that
+  # `checksums` uploads into. Its id is the job's output. A tag push whose
   # release is already published has nothing to do and ends the run quietly,
   # with an empty id.
   prepare:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    needs: verify
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     outputs:
@@ -84,12 +152,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the tag name
-        run: |
-          case "$TAG" in
-            v[0-9]*) echo "building $TAG" ;;
-            *) echo "::error::the tag must look like v0.1.0, got '$TAG'"; exit 1 ;;
-          esac
       - name: Clear stale releases with this tag
         id: clear
         env:
@@ -149,20 +211,27 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.release_id != ''
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest
-            args: --target aarch64-apple-darwin
-          - platform: macos-latest
-            args: --target x86_64-apple-darwin
-          - platform: ubuntu-22.04
-            args: ""
-          - platform: windows-latest
-            args: ""
+          - name: macos-arm
+            platform: macos-latest
+            target: aarch64-apple-darwin
+          - name: macos-intel
+            platform: macos-latest
+            target: x86_64-apple-darwin
+          - name: linux
+            platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - name: windows
+            platform: windows-latest
+            target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.platform }}
+    timeout-minutes: 90
+    env:
+      TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,25 +240,28 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev rpm
+      # No caches here: what is shipped is built from the checkout and the
+      # locked dependencies alone.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
-          cache: npm
+          package-manager-cache: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+          targets: ${{ matrix.target }}
       - run: npm ci
-      # With `releaseId` set, the action only builds and uploads; it neither
-      # looks for nor creates a release.
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npm run tauri -- build --target "$TARGET"
+        shell: bash
+      - name: Collect the installers
+        shell: bash
+        run: bash .github/scripts/collect-installers.sh "target/$TARGET/release/bundle" installers-out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          releaseId: ${{ needs.prepare.outputs.release_id }}
-          uploadUpdaterJson: false
-          args: ${{ matrix.args }}
+          name: installers-${{ matrix.name }}
+          path: installers-out/*
+          if-no-files-found: error
+          retention-days: 5
 
   # One job owns everything that proves what a release is: the SHA-256 list,
   # build provenance for every installer (GitHub artifact attestations, SLSA
@@ -198,6 +270,7 @@ jobs:
   checksums:
     needs: [prepare, build]
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: write # upload assets
       id-token: write # Sigstore keyless signing and attestations
@@ -205,31 +278,33 @@ jobs:
     env:
       RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
     steps:
-      - name: Publish SHA-256 sums for every release asset
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: assets
+      - name: Attach every installer and the SHA-256 list
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir assets && cd assets
-          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"' | while read -r id name; do
-            case "$name" in
-              SHA256SUMS.txt|SHA256SUMS.txt.sigstore.json)
-                gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id" ;;
-              *)
-                echo "downloading $name"
-                gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$name" ;;
-            esac
-          done
+          cd assets
           ls -l
-          [ "$(ls | wc -l)" -ge 9 ] || { echo "::error::expected at least 9 installers, found $(ls | wc -l)"; exit 1; }
-          sha256sum -- * | tee SHA256SUMS.txt
-          gh api -X POST -H "Content-Type: text/plain" --input SHA256SUMS.txt \
-            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=SHA256SUMS.txt" --jq '"uploaded \(.name)"'
+          [ "$(find . -type f | wc -l)" = 9 ] || { echo "::error::expected 9 installers, found $(find . -type f | wc -l)"; exit 1; }
+          sha256sum -- * | tee ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+          for file in *; do
+            gh api -X POST -H "Content-Type: application/octet-stream" --input "$file" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=$file" --jq '"uploaded \(.name)"'
+          done
       - name: Attest build provenance for every installer and the checksum list
+        if: env.REHEARSAL != 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: assets/*
-      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - if: env.REHEARSAL != 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
       - name: Sign SHA256SUMS.txt with Sigstore and attach the bundle
+        if: env.REHEARSAL != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -244,6 +319,7 @@ jobs:
   # then uninstall through the same script.
   verify-install:
     needs: checksums
+    timeout-minutes: 30
     permissions:
       contents: write # reading a draft release needs push rights on the repository
     strategy:
@@ -284,7 +360,9 @@ jobs:
         run: |
           ./installers/install.ps1 -Version $env:TAG
           if (-not (Get-ChildItem -Path $env:LOCALAPPDATA -Filter mr-usage.exe -Recurse -Depth 2)) { throw 'not installed' }
-          ./installers/install.ps1 -Uninstall
+          $said = ./installers/install.ps1 -Uninstall *>&1 | Out-String
+          $said
+          if ($said -notmatch 'API keys removed') { throw 'the uninstaller could not remove the keys' }
           if (Get-ChildItem -Path $env:LOCALAPPDATA -Filter mr-usage.exe -Recurse -Depth 2 -ErrorAction SilentlyContinue) { throw 'still installed' }
 
   # Only on a manual run that asked for it, and only after the draft was
@@ -294,6 +372,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '' && github.event.inputs.publish == 'true'
     needs: [prepare, verify-install]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
@@ -306,15 +385,22 @@ jobs:
             -F draft=false -f make_latest=true -f "target_commitish=$GITHUB_SHA" \
             --jq '"published \(.tag_name): \(.html_url)"'
 
-  # A rehearsal leaves nothing behind. (A draft has no git tag, so there is
-  # nothing else to remove.) A real release's draft stays for review.
+  # A rehearsal leaves nothing to download. (A draft has no git tag, so there is
+  # none to remove.) A real release's draft stays for review.
   cleanup-rehearsal:
     if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.tag == '' && needs.build.result != 'skipped'
     needs: [prepare, build, checksums, verify-install]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
-      contents: write
+      contents: write # delete the draft
+      actions: write # delete the files the builders handed over
     steps:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/${{ needs.prepare.outputs.release_id }}" || echo "no draft to delete"
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+        run: |
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" || echo "no draft to delete"
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          done

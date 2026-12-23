@@ -89,7 +89,7 @@ impl Provider for Novita {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows the spendable balance. The limit, when shown, is the credit line Novita lets you owe.")
+        Some("Shows the spendable balance. It includes the credit line, when Novita gives the account one.")
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {
@@ -120,10 +120,12 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
     let mut snapshot = Snapshot::at(now);
     snapshot.unit = Some(Unit::Usd);
     snapshot.remaining = remaining;
-    snapshot.limit = ten_thousandths(parsed.credit_limit.as_deref()).filter(|l| *l > 0);
     snapshot.spent = ten_thousandths(parsed.pending_charges.as_deref());
     if let Some(cash) = ten_thousandths(parsed.cash_balance.as_deref()) {
         snapshot.extra.push(("Topped up".to_owned(), dollars(cash)));
+    }
+    if let Some(line) = ten_thousandths(parsed.credit_limit.as_deref()).filter(|l| *l > 0) {
+        snapshot.extra.push(("Credit line".to_owned(), dollars(line)));
     }
     if let Some(owed) = ten_thousandths(parsed.outstanding_invoices.as_deref()).filter(|o| *o > 0) {
         snapshot.extra.push(("Owed".to_owned(), dollars(owed)));
@@ -144,11 +146,19 @@ mod tests {
     #[test]
     fn documented_200_parses_in_cents() {
         let s = run(StatusCode::OK, OK).unwrap();
+        // The balance already includes the credit line, so the line cannot be
+        // the limit it counts down from ("$100.00 of $20.00 left").
         assert_eq!(s.remaining, Some(10000));
-        assert_eq!(s.limit, Some(2000));
+        assert_eq!(s.limit, None);
         assert_eq!(s.spent, Some(0));
         assert_eq!(s.unit, Some(Unit::Usd));
-        assert_eq!(s.extra, vec![("Topped up".to_owned(), "$80.00".to_owned())]);
+        assert_eq!(
+            s.extra,
+            vec![
+                ("Topped up".to_owned(), "$80.00".to_owned()),
+                ("Credit line".to_owned(), "$20.00".to_owned()),
+            ]
+        );
     }
 
     #[test]
@@ -157,7 +167,7 @@ mod tests {
             .replace("\"creditLimit\": \"200000\"", "\"creditLimit\": \"0\"")
             .replace("\"outstandingInvoices\": \"0\"", "\"outstandingInvoices\": \"12345\"");
         let s = run(StatusCode::OK, &body).unwrap();
-        assert_eq!(s.limit, None);
+        assert!(!s.extra.iter().any(|(label, _)| label == "Credit line"));
         assert!(s.extra.contains(&("Owed".to_owned(), "$1.23".to_owned())));
     }
 
