@@ -73,6 +73,8 @@ bash .github/scripts/update-macos.sh target/release/bundle/dmg/*.dmg
 pwsh .github/scripts/update-windows.ps1
 ```
 
+To try the macOS build by hand before a release, open the newest `install-smoke` run on `main` on GitHub and download `mr-usage-mac-apple-silicon` from the bottom of its page (you have to be signed in, and it is kept for two weeks). Then `sh installers/install.sh --from <the unpacked folder>`.
+
 What an update relies on, so none of it may change: the product name `Mr. Usage`, the identifier `io.github.alveeerahman.mr-usage`, the program name `mr-usage`, and a version that goes up. Tauri derives the Windows installers' ids from the product name.
 
 The same jobs run the user-facing installer against the fresh packages (`installers/install.sh --from <dir>`, `installers/install.ps1 -From <dir>`) and then uninstall with it, so the path a user takes is the path that is tested.
