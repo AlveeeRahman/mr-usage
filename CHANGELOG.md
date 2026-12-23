@@ -17,8 +17,8 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Added
 
-- Fifteen more providers, fifty-nine in all.
-  - LLM inference: OpenAI (spend this month), Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
+- Fourteen more providers, fifty-eight in all.
+  - LLM inference: Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
   - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox and Gradium.
   - Search and scraping: You.com.
   - SEO and marketing: OpenSEO.
@@ -44,7 +44,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 - The installer stopped with an error for anyone who had a `GH_TOKEN` set.
 - The one-line Windows install could stop at a security question that current Windows PowerShell asks.
 - Novita AI counted down from the credit line instead of showing the balance. DeepSeek showed only the first of two currencies. Semrush and Majestic could take an outage for a rejected key. A balance below zero at Bright Data, DeepSeek, Linkup, SiliconFlow and Vercel AI Gateway now shows as zero left and the amount owed.
-- The README said no provider needs a special key. xAI needs a Management key for its balance, and the new OpenAI card needs an API Platform organization Admin key.
+- The README said no provider needs a special key. xAI does: it shows a balance only to a Management key.
 
 ### Changed
 

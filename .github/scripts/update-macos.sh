@@ -3,9 +3,9 @@
 #
 #   .github/scripts/update-macos.sh <new .dmg>
 #
-# macOS asks a person before a program it does not know reads a key, so whether
-# the new version can read the old key is not covered here. What decides that
-# question, each build's code identity, is printed for both versions.
+# macOS asks a person before a program it does not know reads a key. Nobody is
+# there to answer, so the key is saved for every program to read. What decides
+# that question, each build's code identity, is printed for both versions.
 set -euo pipefail
 
 NEW="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
@@ -37,7 +37,7 @@ sh installers/install.sh --from "$WORK/old"
 is "1.0 is installed" "$("$BIN" --version)" "mr-usage 1.0.0"
 echo "INFO identity of 1.0: $(identity)"
 KEY="update-$(openssl rand -hex 16)"
-security add-generic-password -s mr-usage -a serpapi -w "$KEY" -U
+security add-generic-password -s mr-usage -a serpapi -w "$KEY" -A -U
 mkdir -p "$(dirname "$SETTINGS")"
 cat >"$SETTINGS" <<'JSON'
 {"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],
@@ -58,6 +58,13 @@ pkill -TERM -x mr-usage || true
 for _ in $(seq 1 100); do pgrep -x mr-usage >/dev/null || break; sleep 0.1; done
 is "every setting is unchanged" "$(jq -Sc . "$SETTINGS")" \
   '{"collapsed":["tavily"],"enabled":["serpapi"],"pinned":["tavily","serpapi"],"pollIntervalSecs":900,"providerConfig":{"azurequantum":"kept/as/typed"},"theme":"dark","view":"pinned","window":{"height":620,"maximized":false,"width":700,"x":90,"y":70}}'
+# With nothing enabled, a start turns on the providers whose key it can read.
+jq '.enabled = []' "$SETTINGS" >"$WORK/s.json" && cat "$WORK/s.json" >"$SETTINGS"
+MR_USAGE_LOG=debug nohup "$BIN" >"$WORK/app.log" 2>&1 </dev/null &
+wait_open
+for _ in $(seq 1 40); do [ "$(jq -c .enabled "$SETTINGS")" != '[]' ] && break; sleep 0.5; done
+is "the new version reads the old key" "$(jq -c .enabled "$SETTINGS")" '["serpapi"]'
+[ "$(jq -c .enabled "$SETTINGS")" != '[]' ] || tail -20 "$WORK/app.log"
 is "one app in Applications" "$(find /Applications -maxdepth 1 -name '*Mr. Usage*' | wc -l | tr -d ' ')" 1
 
 code=0

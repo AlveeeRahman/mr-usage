@@ -60,7 +60,6 @@ const PARSERS: &[Parser] = &[
     nanogpt::parse,
     novita::parse,
     ollama::parse,
-    openai::parse,
     openrouter::parse,
     openseo::parse,
     openuncensored::parse,

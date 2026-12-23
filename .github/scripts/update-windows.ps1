@@ -2,9 +2,9 @@
 #
 #   pwsh .github/scripts/update-windows.ps1      (after `tauri build --bundles nsis,msi`)
 #
-# 1. setup.exe over setup.exe, started as a double-click starts it: no options.
-# 2. The .msi over that setup.exe copy.
-# 3. The .msi over the 1.0 .msi, through install.ps1, which keeps the kind.
+# 1. The .msi over the 1.0 .msi, through install.ps1, which keeps the kind.
+# 2. setup.exe over setup.exe, started as a double-click starts it: no options.
+# 3. The .msi over that setup.exe copy.
 #
 # Each time the settings and the saved key survive, the new version can read
 # the key, and one copy is left. Not covered: clicking through setup.exe over
@@ -87,6 +87,17 @@ function Check-New($where) {
 # Credential Manager, under the name the app uses.
 & cmdkey.exe /generic:serpapi.mr-usage /user:serpapi "/pass:update-$([guid]::NewGuid().ToString('N'))" | Out-Null
 
+$script:Case = 'msi over msi'
+Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$Work\old\Mr.Usage_1.0.0_x64_en-US.msi`"", '/qn', '/norestart' -Wait
+Use-Old '1.0.0'
+./installers/install.ps1 -From "$Work/new"
+Is 'and opens the new version' (Until 30 { $p = Running; $p.Count -eq 1 -and $p[0].MainWindowHandle -ne 0 }) $true
+Check-New "$env:ProgramFiles\Mr. Usage"
+
+Stop-App
+Start-Process -FilePath msiexec.exe -ArgumentList '/x', "`"$NewMsi`"", '/qn', '/norestart' -Wait
+Is 'nothing is left after removing it' "$((Entries).Count) $((Exes).Count)" '0 0'
+
 $script:Case = 'setup over setup'
 Start-Process -FilePath "$Work/old/Mr.Usage_1.0.0_x64-setup.exe" -ArgumentList '/S' -Wait
 Use-Old '1.0.0'
@@ -107,17 +118,6 @@ $p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$NewMsi`"", '/qn
 Is 'the installer finished' $p.ExitCode 0
 [void] (Until 30 { (Entries).Count -eq 1 })
 Check-New "$env:ProgramFiles\Mr. Usage"
-Stop-App
-Start-Process -FilePath msiexec.exe -ArgumentList '/x', "`"$NewMsi`"", '/qn', '/norestart' -Wait
-Is 'nothing is left after removing it' "$((Entries).Count) $((Exes).Count)" '0 0'
-
-$script:Case = 'msi over msi'
-Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$Work\old\Mr.Usage_1.0.0_x64_en-US.msi`"", '/qn', '/norestart' -Wait
-Use-Old '1.0.0'
-./installers/install.ps1 -From "$Work/new"
-Is 'and opens the new version' (Until 30 { $p = Running; $p.Count -eq 1 -and $p[0].MainWindowHandle -ne 0 }) $true
-Check-New "$env:ProgramFiles\Mr. Usage"
-
 Stop-App
 ./installers/install.ps1 -Uninstall
 Is 'uninstalling removes everything' "$((Entries).Count) $((Exes).Count) $([bool] ((& cmdkey.exe /list) -match 'mr-usage'))" '0 0 False'

@@ -685,23 +685,6 @@ Not yet verified: The error body.
 
 Not yet verified: Whether the hosted service runs the commit that was read. OpenSEO's documentation site does not list `whoami`, so the vendor could change it without notice.
 
-## OpenAI
-
-| Fact | State | Source |
-| --- | --- | --- |
-| Endpoint `GET https://api.openai.com/v1/organization/costs`, `Authorization: Bearer <Admin key>` | Verified 2026-12-23 | https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/ |
-| Query `start_time` (Unix seconds, required), `bucket_width` only `1d`, `limit` 1 to 180 with a default of 7. With no `group_by` the project, user and key ids are null | Verified 2026-12-23 | same page |
-| 200 body `{object, data: [{start_time, end_time, results: [{amount: {value, currency}, list_amount, ...}]}], has_more, next_page}`; `list_amount` is before discounts | Verified 2026-12-23 | same page |
-| The key is made on the organization's Admin keys page on platform.openai.com. The reference for creating one lists no scopes | Verified 2026-12-23 | https://developers.openai.com/api/docs/guides/admin-apis.md, https://developers.openai.com/api/reference/resources/organization/subresources/admin_api_keys/methods/create/index.md |
-| An organization owner reviews and edits an Admin key's scopes on the Admin keys page | Verified 2026-12-23 | OpenAI staff in https://community.openai.com/t/using-admin-key-but-getting-401-errors/1150303/22 |
-| A key without the permission is refused with "Missing scopes: api.usage.read" | A developer's quote of the error, not OpenAI's own page | https://community.openai.com/t/introducing-the-usage-api-track-api-usage-and-costs-programmatically/1043058 |
-| The key form offers Restricted permissions with a Usage API scope set to Read | Two vendors' setup guides, not OpenAI's own page | https://docs.cloudzero.com/docs/connecting-to-openai, https://help.doit.com/docs/integrations/connect-openai |
-| No endpoint for a balance | Verified absent 2026-12-23 | https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/ and its neighbours |
-| Cost of the call | Not stated | the reference page |
-| Fixture `openai_200.json` | Keys and values of the page's default example | the reference page |
-
-Not yet verified: whether the form lets every owner limit a key to reading usage, and OpenAI's help article 20001407 on Admin Console keys, which could not be opened here. Error bodies for this call. How late costs appear.
-
 ## Fish Audio
 
 | Fact | State | Source |
