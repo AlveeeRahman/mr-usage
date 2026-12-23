@@ -301,9 +301,7 @@ mod tests {
             for account in ["elicit", "ibmquantum", "mangools", "xai"] {
                 assert!(store.get(account).unwrap().is_none());
             }
-            for account in &current {
-                assert!(store.get(account).unwrap().is_some(), "{account}");
-            }
+            assert!(current.iter().all(|account| store.get(account).unwrap().is_some()));
         }
     }
 
