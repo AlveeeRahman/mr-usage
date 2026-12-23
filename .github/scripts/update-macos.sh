@@ -61,7 +61,7 @@ if security find-generic-password -s mr-usage -a xai >/dev/null 2>&1; then fail 
 pkill -TERM -x mr-usage || true
 for _ in $(seq 1 100); do pgrep -x mr-usage >/dev/null || break; sleep 0.1; done
 is "every setting is unchanged" "$(jq -Sc . "$SETTINGS")" \
-  '{"collapsed":["tavily"],"enabled":["serpapi"],"pinned":["tavily","serpapi"],"pollIntervalSecs":900,"providerConfig":{"azurequantum":"kept/as/typed"},"theme":"dark","view":"pinned","window":{"height":620,"maximized":false,"width":700,"x":90,"y":70}}'
+  '{"alerts":"off","collapsed":["tavily"],"enabled":["serpapi"],"pinned":["tavily","serpapi"],"pollIntervalSecs":900,"providerConfig":{"azurequantum":"kept/as/typed"},"theme":"dark","tourSeen":false,"view":"pinned","window":{"height":620,"maximized":false,"width":700,"x":90,"y":70}}'
 is "one app in Applications" "$(find /Applications -maxdepth 1 -name '*Mr. Usage*' | wc -l | tr -d ' ')" 1
 
 code=0

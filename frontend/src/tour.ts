@@ -14,6 +14,10 @@ const sheet = $<HTMLDialogElement>("tour");
 interface Page {
   title: string;
   words(): string;
+  /** Left out where there is no room for the picture, */
+  more?: string;
+  /** and this said instead. */
+  unseen?: string;
   fine?: string;
   /** What the step shows, and the motion it arrives with. */
   picture(): { node: HTMLElement; arrive(): void };
@@ -23,7 +27,7 @@ const row = (name: HTMLElement, line: string, start: Node | null, end: Node | nu
 
 const find: Page = {
   title: "Find your API",
-  words: () => `Press ${mac ? "⌘F" : "Ctrl+F"} and type its name. A nickname or a small typo still finds it.`,
+  words: () => `Press ${mac ? "⌘F" : "Ctrl+F"} and type its name. A nickname works too, and so do most small typos.`,
   picture() {
     const word = "elevnlab";
     const typed = h("span", "", word);
@@ -50,7 +54,9 @@ const find: Page = {
 
 const safeKey: Page = {
   title: "Make a safe key",
-  words: () => "On the provider’s own site, make a new key just for Mr. Usage. Any note about that provider’s keys shows before you paste.",
+  words: () => "On the provider’s own site, make a new key just for Mr. Usage, if it lets you have more than one.",
+  more: "Any note about that provider’s keys shows before you paste.",
+  unseen: "Read-only and capped where you can.",
   picture() {
     const rows = [
       ["Only for Mr. Usage", "Don’t use this key anywhere else"],
@@ -71,7 +77,7 @@ const safeKey: Page = {
 
 const paste: Page = {
   title: "Paste it and see what’s left",
-  words: () => `The key goes straight to ${storeName()}. The first reading takes a few seconds.`,
+  words: () => `The key goes straight to ${storeName()}. The first reading usually takes a few seconds.`,
   picture() {
     const { parts, gauge } = exampleReading();
     const dots = h("span", "tour-dots", "•".repeat(16));
@@ -115,8 +121,11 @@ const ALL: readonly Page[] = [find, safeKey, paste, leaked];
 /** For somebody whose keys are in already. */
 const SAFETY: readonly Page[] = [safeKey, leaked];
 
+const isNew = (): boolean => keyed().length === 0;
+
 /** Kept in the settings file, so the tour does not open by itself again. */
 function seen(): void {
+  saferKeys.remove();
   if (ui.tourSeen) return;
   ui.tourSeen = true;
   saveLayout();
@@ -125,7 +134,6 @@ function seen(): void {
 export function openTour(by: HTMLElement, pages: readonly Page[] = ALL): void {
   seen();
   let at = 0;
-  const isNew = keyed().length === 0;
   const count = h("p", "tour-count");
   const progress = makeGauge();
   const skip = button("Skip", "", () => void closeSheet(sheet));
@@ -134,14 +142,28 @@ export function openTour(by: HTMLElement, pages: readonly Page[] = ALL): void {
   title.id = "tour-title";
   title.tabIndex = -1;
   const words = h("p", "tour-text");
+  words.id = "tour-text";
   const fine = h("p", "fine tour-fine");
   const back = button("Back", "", () => go(at - 1));
   const next = button("Next", "gold", () => {
     if (at < pages.length - 1) go(at + 1);
-    else void closeSheet(sheet).then(() => isNew && openAdd($("open-add")));
+    else void finish();
   });
   const live = h("p", "sr dialog-live");
   live.setAttribute("role", "status");
+
+  // A second press while the tour closes would open the next screen twice.
+  let finished = false;
+  const finish = async () => {
+    if (finished) return;
+    finished = true;
+    const add = isNew();
+    await closeSheet(sheet);
+    if (!add) return;
+    // Opened from Settings, which would stay under the add screen.
+    await closeSheet($<HTMLDialogElement>("settings"));
+    openAdd($("open-add"));
+  };
 
   const show = (from: string) => {
     const page = pages[at]!;
@@ -150,12 +172,12 @@ export function openTour(by: HTMLElement, pages: readonly Page[] = ALL): void {
     count.textContent = `Step ${at + 1} of ${pages.length}`;
     progress.set((at + 1) / pages.length);
     title.textContent = page.title;
-    words.textContent = page.words();
+    words.replaceChildren(page.words(), ...(page.more ? [h("span", "tour-more", ` ${page.more}`)] : []), ...(page.unseen ? [h("span", "tour-unseen", ` ${page.unseen}`)] : []));
     fine.textContent = page.fine ?? "";
     picture.replaceChildren(node);
     setLabel(skip, last ? "Close" : "Skip");
     back.hidden = at === 0;
-    setLabel(next, last ? (isNew ? "Add your first key" : "Done") : "Next");
+    setLabel(next, last ? (isNew() ? "Add your first key" : "Done") : "Next");
     [node, title, words, fine].forEach((el, i) => fadeIn(el, { duration: 340, delay: i * 45 }, from));
     arrive();
   };
@@ -171,7 +193,7 @@ export function openTour(by: HTMLElement, pages: readonly Page[] = ALL): void {
 
   sheet.replaceChildren(
     live,
-    h("div", "tour-in", h("div", "tour-top", count, progress.node, skip), h("div", "tour-main", picture, h("div", "tour-words", title, words, fine)), h("div", "tour-foot", back, next)),
+    h("div", "tour-in", h("div", "tour-top", count, progress.node, skip), h("div", "tour-main", h("div", "tour-words", title, words, fine), picture), h("div", "tour-foot", back, next)),
   );
   show("translateY(8px)");
   openSheet(sheet, by);
@@ -186,19 +208,10 @@ export const saferKeys = h(
   h(
     "div",
     "actions",
-    button("Show me", "gold", () => {
-      const by = $("open-settings");
-      dismiss();
-      openTour(by, SAFETY);
-    }),
+    button("Show me", "gold", () => openTour($("open-settings"), SAFETY)),
     button("Not now", "", () => {
-      dismiss();
+      seen();
       $("view").focus({ preventScroll: true });
     }),
   ),
 );
-
-function dismiss(): void {
-  seen();
-  saferKeys.remove();
-}

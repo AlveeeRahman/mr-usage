@@ -110,7 +110,7 @@ is "the key of a provider that left is gone" "$(key xai || true)" ""
 stop
 grep -i -E 'bus error|panic' "$SANDBOX/app.log" && fail "the app crashed"
 is "every setting is unchanged" "$(jq -Sc 'del(.window)' "$SETTINGS")" \
-  '{"collapsed":["tavily"],"enabled":["serpapi"],"pinned":["tavily","serpapi"],"pollIntervalSecs":900,"providerConfig":{"azurequantum":"kept/as/typed"},"theme":"dark","view":"pinned"}'
+  '{"alerts":"off","collapsed":["tavily"],"enabled":["serpapi"],"pinned":["tavily","serpapi"],"pollIntervalSecs":900,"providerConfig":{"azurequantum":"kept/as/typed"},"theme":"dark","tourSeen":false,"view":"pinned"}'
 # With nothing enabled, a start turns on the providers whose key it can read.
 jq '.enabled = []' "$SETTINGS" >"$SANDBOX/s.json" && cat "$SANDBOX/s.json" >"$SETTINGS"
 start

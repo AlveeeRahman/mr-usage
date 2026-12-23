@@ -195,7 +195,7 @@ Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 m
 | | Where | Until |
 | --- | --- | --- |
 | API keys | Your system credential store, under the name `mr-usage` | You press Forget key, uninstall, or update to a version that no longer supports the provider |
-| Settings (refresh interval, theme, notifications, pins, window size) | One small `settings.json` | You uninstall |
+| Settings (refresh interval, theme, notifications, pins, project and team ids, window size, and that the tour was seen) | One small `settings.json` | You uninstall |
 | Usage numbers and today's history | Memory only | Midnight, Wipe today's history, or quitting the app |
 
 Nothing else is written. The settings file never contains a key, an email address or a usage number.
@@ -221,7 +221,7 @@ You can also run a downloaded installer over your copy: `setup.exe` or the `.msi
 
 macOS may ask once for each saved key whether the new version can use it, because the builds are not signed with an Apple certificate. Enter your Mac password and choose Always Allow. If you choose Deny, that card says it cannot read its key, and your key stays saved.
 
-An older installer does not replace a newer version. To go back on purpose, add the version to the install command: `| sh -s -- --version v1.0` instead of `| sh`, or `-Version v1.0` on Windows.
+An older installer does not replace a newer version. To go back on purpose, add the version to the install command: `| sh -s -- --version v1.0` instead of `| sh`, or `-Version v1.0` on Windows. Your keys stay. 1.0 cannot read the settings of a newer version and starts with fresh ones.
 
 ## Uninstall
 

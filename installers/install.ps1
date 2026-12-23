@@ -81,7 +81,7 @@ if ($Uninstall) {
 # computer, setup.exe for one user, and both together would be two copies.
 $installed = Find-UninstallEntry
 $installedMsi = $installed -and $installed.UninstallString -match 'msiexec'
-if ($installed) { Write-Host "Mr. Usage $($installed.DisplayVersion) is installed. Your settings and keys stay." }
+if ($installed) { Write-Host "Mr. Usage $($installed.DisplayVersion) is installed. Your $(if (-not $Version) { 'settings and ' })keys stay." }
 if ($installedMsi -and -not $Msi) { $Msi = [switch] $true }
 $wasOpen = [bool] (Get-Process -Name 'mr-usage' -ErrorAction SilentlyContinue)
 

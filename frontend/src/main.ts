@@ -10,7 +10,7 @@ import { errorText, getSettings, listProviders, onUpdate } from "./ipc";
 import { focusSearch, initSearch } from "./search";
 import { slideThumb } from "./segment";
 import { openSettings, setTheme } from "./settings";
-import { initSheets } from "./sheet";
+import { closing, initSheets } from "./sheet";
 import { keyed, mac, shortcut, ui, views } from "./state";
 import { openTour } from "./tour";
 
@@ -67,7 +67,8 @@ function onKey(ev: KeyboardEvent): void {
     return;
   }
   const command = mac ? ev.metaKey && !ev.ctrlKey : ev.ctrlKey && !ev.metaKey;
-  const sheetOpen = document.querySelector("dialog[open]") !== null;
+  const sheet = document.querySelector<HTMLDialogElement>("dialog[open]");
+  const sheetOpen = sheet !== null;
   if (!command) {
     const typing = ev.target instanceof HTMLInputElement;
     if (ev.key === "/" && !typing && !sheetOpen && !ev.ctrlKey && !ev.metaKey) {
@@ -95,7 +96,9 @@ function onKey(ev: KeyboardEvent): void {
   if (!action) return;
   // Also with a sheet open, so the web view never reloads or opens a find bar of its own.
   ev.preventDefault();
-  if (!sheetOpen) action();
+  if (!sheet) action();
+  // Pressed right after leaving a sheet, it waits for the sheet to be gone.
+  else void closing(sheet)?.then(() => document.querySelector("dialog[open]") || action());
 }
 
 /** The keys are known once every provider in use has one, or once the store has had its time. */
@@ -107,8 +110,14 @@ function settle(inUse: readonly string[]): void {
     if (!keyed().length) ui.view = "pinned";
     render(true);
     slideThumb($("tabs"), $(`tab-${ui.view}`), false);
-    // Nobody has used this copy before. A store that is still locked is another matter.
-    if (!ui.tourSeen && !inUse.length && !keyed().length) openTour(document.querySelector<HTMLElement>(".first-words .gold") ?? $("open-add"));
+    // Nobody has used this copy before. A moment later, because keys from a
+    // lost settings file come in only once the store has answered.
+    if (!ui.tourSeen && !inUse.length)
+      window.setTimeout(() => {
+        const start = document.querySelector<HTMLElement>(".first-words .gold");
+        // Not over something the user has already opened.
+        if (start?.checkVisibility() && !keyed().length && !document.querySelector("dialog[open]")) openTour(start);
+      }, 700);
   };
   if (inUse.every((id) => views.get(id)?.hasKey)) finish();
   else window.setTimeout(finish, STORE_WAIT);
@@ -122,11 +131,11 @@ const settled = new Promise<void>((resolve) => {
 
 async function start(): Promise<void> {
   if (!listening) {
-    listening = true;
     await onUpdate((view) => {
       // The first event comes after the credential store has answered.
       void apply(view).then(resolveSettled);
     });
+    listening = true;
   }
   const { settings, storeLabel } = await getSettings();
   setTheme(settings.theme);

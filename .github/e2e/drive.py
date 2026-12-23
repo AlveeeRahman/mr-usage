@@ -123,8 +123,9 @@ try:
     # what the user is typing. Changing the interval sends one per provider.
     check("the add screen opens on the key", open_provider("azure quantum", "Azure Quantum"))
     type_in("#add-config", "half typed")
-    js("window.__TAURI_INTERNALS__.invoke('update_settings', {pollIntervalSecs: 900, theme: 'system', alerts: 'off'})")
-    time.sleep(1.5)
+    for seconds in (1800, 900):
+        js("window.__TAURI_INTERNALS__.invoke('update_settings', {pollIntervalSecs: arguments[0], theme: 'system', alerts: 'off'})", seconds)
+        time.sleep(1)
     check("an update keeps a half-typed identifier", js("return document.getElementById('add-config').value") == "half typed")
     close_sheet("add")
 
@@ -134,7 +135,7 @@ try:
     press(ENTER)
     # A fake key is refused, or cannot be checked without a network. Both say so in the sheet.
     said = wait_for("const e=[...document.querySelectorAll('#add [role=alert]')].find(e=>e.textContent); return e?e.textContent:null", 40)
-    check("the first check ran and says what went wrong", said, said)
+    check("the first check ran and says what went wrong", said is not None and ("SerpApi" in said or "reach" in said or "connection" in said), said)
     check("the message does not contain the key", said is not None and KEY not in said)
     check("input cleared after save", js("return [...document.querySelectorAll('input')].every(i=>i.type!=='password'||i.value==='')"))
     found = secret_search()
@@ -208,6 +209,38 @@ try:
     time.sleep(3)
     after = js("return location.href")
     check("navigation guard blocks remote pages", after == before and "example.com" not in after, f"{before} -> {after}")
+
+    # A new computer: no settings file and no key.
+    def restart(ready=".first-run"):
+        global sid
+        try: req("DELETE", f"/session/{sid}")
+        except Exception as e: print("delete session:", e)
+        for _ in range(40):
+            if subprocess.run(["pgrep", "-x", "mr-usage"], capture_output=True).returncode: break
+            time.sleep(0.25)
+        sid = new_session()
+        check(f"the window comes up with {ready}", wait_for(f"return document.querySelector('{ready}') !== null", 30))
+        return wait_for("return document.querySelector('#tour').open", 4)
+    kept = open(SETTINGS).read()
+    os.remove(SETTINGS)
+    check("the tour opens by itself on a new computer", restart())
+    shot("05-tour.png")
+    for step in range(3): click("#tour .gold", "Next")
+    check("its last step leads to the first key", js("return document.querySelector('#tour .gold').textContent") == "Add your first key")
+    check("Escape leaves it", close_sheet("tour"))
+    time.sleep(0.5)
+    check("only that it was seen is saved", json.load(open(SETTINGS)).get("tourSeen") is True)
+    check("and it does not open again", not restart())
+    # Somebody from 1.0, whose file knows nothing of a tour.
+    old = json.loads(kept)
+    old.pop("tourSeen"), old.pop("alerts")
+    old["enabled"] = ["serpapi"]
+    store("serpapi", KEY)
+    json.dump(old, open(SETTINGS, "w"))
+    check("somebody updating with a key gets the small card and no tour", not restart(".card[data-id=serpapi]") and js("return document.querySelector('.tour-line') !== null"))
+    click(".tour-line button", "Not now")
+    time.sleep(0.5)
+    check("which goes away for good", js("return document.querySelector('.tour-line') === null") and json.load(open(SETTINGS)).get("tourSeen") is True)
 finally:
     try: req("DELETE", f"/session/{sid}")
     except Exception as e: print("delete session:", e)

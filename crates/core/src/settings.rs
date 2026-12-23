@@ -53,7 +53,8 @@ pub struct WindowGeometry {
 }
 
 /// Fields this version does not know are ignored on load and gone after the
-/// next save, so going back to an older version keeps every setting it has.
+/// next save. 1.0 refuses a file with a field it does not know, so going back
+/// to it starts with fresh settings.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {

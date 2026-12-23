@@ -33,6 +33,8 @@ impl Alerts {
 struct Seen {
     level: Level,
     remaining: Option<u64>,
+    /// What was left when the level last rose.
+    risen_at: Option<u64>,
 }
 
 /// Remembers each provider's last level, so one crossing gives one notice.
@@ -60,21 +62,42 @@ impl Watch {
             // A balance has no level in its first hours, and one that turns
             // out low after them is news.
             let level = level.unwrap_or(Level::Ok);
-            self.seen.insert(id, Seen { level, remaining });
+            self.seen.insert(
+                id,
+                Seen {
+                    level,
+                    remaining,
+                    risen_at: remaining,
+                },
+            );
             return None;
         };
-        // A balance goes by its pace, and a quiet night makes that slower. It
-        // is not better off until there is more of it, so without a top-up
-        // the same shortage is not told again the next morning.
+        // A balance goes by its pace, and a quiet night makes that slower. That
+        // is no recovery, so the same shortage is not told again the next
+        // morning. After a top-up it starts over, and also at half of what was
+        // left then: one busy hour must not be the last word for weeks.
         let is_balance = remaining.is_some() && reading.limit.is_none_or(|l| l == 0);
         let topped_up = remaining > before.remaining;
+        let halved = remaining.zip(before.risen_at).is_some_and(|(now, then)| now <= then / 2);
         let level = match level {
-            Some(level) if !is_balance || topped_up => level,
+            Some(level) if !is_balance || topped_up || halved => level,
             Some(level) => level.max(before.level),
+            // The top-up counts even when there is no pace to judge it by yet.
+            None if is_balance && topped_up => Level::Ok,
             None => before.level,
         };
-        let worse = level > before.level;
-        *before = Seen { level, remaining };
+        let ran_out = is_balance && remaining == Some(0) && before.remaining != Some(0);
+        let worse = level > before.level || ran_out;
+        let risen_at = if level > before.level || topped_up {
+            remaining
+        } else {
+            before.risen_at
+        };
+        *before = Seen {
+            level,
+            remaining,
+            risen_at,
+        };
         (worse && self.alerts.wants(level)).then_some(level)
     }
 
@@ -131,8 +154,26 @@ mod tests {
         assert_eq!(see(300, Some(Level::Critical)), Some(Level::Critical));
         assert_eq!(see(250, Some(Level::Low)), None);
         assert_eq!(see(200, Some(Level::Critical)), None);
-        assert_eq!(see(5000, Some(Level::Ok)), None);
+        // A top-up overnight, before there is a pace to judge it by.
+        assert_eq!(see(5000, None), None);
+        assert_eq!(see(4900, Some(Level::Ok)), None);
         assert_eq!(see(900, Some(Level::Low)), Some(Level::Low));
+    }
+
+    #[test]
+    fn one_busy_hour_is_not_the_last_word() {
+        let mut w = Watch::new(Alerts::Critical);
+        let mut see = |remaining, level| w.see("a", &reading(remaining, None), Some(level));
+        assert_eq!(see(10_000, Level::Ok), None);
+        assert_eq!(see(9_000, Level::Critical), Some(Level::Critical));
+        assert_eq!(see(8_000, Level::Ok), None);
+        assert_eq!(see(7_000, Level::Critical), None);
+        // Half of what was left then: it is judged afresh.
+        assert_eq!(see(4_400, Level::Ok), None);
+        assert_eq!(see(900, Level::Critical), Some(Level::Critical));
+        // And nothing left is always told, once.
+        assert_eq!(see(0, Level::Critical), Some(Level::Critical));
+        assert_eq!(see(0, Level::Critical), None);
     }
 
     #[test]

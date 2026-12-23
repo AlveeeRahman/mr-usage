@@ -525,7 +525,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 .group-title.first { margin-top: 4px; }
 
 /* A provider with a key is one line, and opens into the full card in place. */
-.lines { gap: 8px; }
+.lines { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 352px), 1fr)); }
 .lines .card:not(.open) { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 5px 8px 5px 16px; border-radius: 16px; }
 .lines .card:not(.open) > :is(.head, .body) { display: contents; }
 .lines .card:not(.open) :is(.gauge, .under, .of, .space, .error-slot, .more) { display: none; }
@@ -717,6 +717,9 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
   .answer { gap: 10px; padding: 6px 4px 14px; }
 }
 
+/* A name is not cut in two by the badge beside it. */
+@media (max-width: 380px) { .lines .card:not(.open) { flex-wrap: wrap; } .lines .card:not(.open) h3 { flex-shrink: 0; max-width: 100%; } .lines .card:not(.open) .plain { flex: 1 1 90px; text-align: right; } }
+
 /* 200 percent zoom of the smallest window. */
 @media (max-width: 319px) {
   .bar { gap: 8px; padding: 8px 10px; }
@@ -751,6 +754,9 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 .tour-top .gauge { margin: 0; }
 .tour-top .btn { min-width: 72px; }
 .tour-main { display: grid; flex: 1; align-content: start; padding-top: clamp(12px, 9vh, 120px); gap: 28px; padding-bottom: 24px; }
+/* First in reading order, and under the picture where there is one column. */
+.tour-words { order: 1; }
+.tour-unseen { display: none; }
 .tour-picture { display: grid; align-content: end; min-height: 256px; }
 .tour-words { display: flex; flex-direction: column; gap: 12px; }
 .tour-words h2 { font-size: clamp(32px, 9vw, 56px); font-weight: 700; line-height: 1.02; letter-spacing: -0.034em; text-wrap: balance; outline: none; }
@@ -758,7 +764,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 .tour-foot { position: sticky; bottom: 0; display: flex; gap: 10px; margin: 0 -20px; padding: 12px 20px 20px; background: linear-gradient(transparent, var(--page) 16px); }
 .tour-foot .btn { min-height: 46px; }
 .tour-foot .gold { flex: 1; min-width: 0; white-space: normal; }
-.tour-card { display: grid; gap: 14px; padding: 20px; }
+.tour-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px; }
 .tour-card h3 { font-size: 16px; font-weight: 600; }
 .tour-field { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; border-radius: 23px; background: var(--field); box-shadow: inset 0 0 0 1px var(--edge); font-size: 16px; }
 .tour-dots { letter-spacing: 0.12em; white-space: nowrap; overflow: hidden; }
@@ -783,7 +789,8 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 
 @media (min-width: 820px) {
   .tour-main { grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr); align-items: center; gap: 56px; }
-  .tour-picture { order: 2; align-content: center; min-height: 280px; }
+  .tour-words { order: 0; }
+  .tour-picture { align-content: center; min-height: 280px; }
   .tour-main { flex: none; padding: 0 0 28px; margin-top: auto; }
   .tour-foot { position: static; justify-content: flex-start; margin-bottom: auto; padding-bottom: 72px; background: none; }
   .tour-foot .gold { flex: none; min-width: 180px; }
@@ -795,20 +802,25 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
   .tour-words { gap: 6px; }
   .tour-words h2 { font-size: clamp(22px, 5vw, 34px); }
   .tour-text { font-size: 15px; line-height: 1.4; }
-  .tour-foot { padding: 8px 20px 10px; margin-bottom: 0; }
+  .tour-foot { position: sticky; padding: 8px 20px 10px; margin-bottom: 0; background: linear-gradient(transparent, var(--page) 12px); }
   .tour-foot .btn { min-height: 40px; }
   .tour-picture { min-height: 0; align-content: center; }
   .tour-card { gap: 10px; padding: 12px 16px; }
-  .tour-card > h3:first-child, .tour-fine { display: none; }
+  .tour-card > h3:first-child { display: none; }
   .tour-list { gap: 8px; }
 }
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 819px) {
   .tour-main { grid-template-columns: 1fr 1fr; align-items: center; }
-  .tour-picture { order: 2; }
+  .tour-words { order: 0; }
 }
 /* No room for the picture: the words and the buttons stay. */
-@media (max-height: 480px) and (max-width: 559px) { .tour-picture { display: none; } }
+@media (max-height: 480px) and (max-width: 559px), (max-height: 260px) {
+  .tour-picture, .tour-more { display: none; }
+  .tour-unseen { display: inline; }
+}
 @media (max-height: 260px) {
+  .tour-fine { display: none; }
+  .tour-main { grid-template-columns: 1fr; }
   .tour-in { padding: 4px 14px 0; }
   .tour-top { min-height: 34px; }
   .tour-main { padding: 2px 0; }

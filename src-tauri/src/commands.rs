@@ -140,6 +140,7 @@ impl AppState {
             }
         });
         // The new value is in use from here on even if it could not be written.
+        crate::notify::lock(&self.watch).forget(id);
         self.poller.config_changed(id);
         saved.map(|_| ())
     }
@@ -169,6 +170,8 @@ pub async fn save_key(state: State<'_, AppState>, provider_id: String, key: Secr
         .await
         .map_err(|_| "The credential store task failed.".to_owned())?
         .map_err(|e| e.to_string())?;
+    // It may belong to another account.
+    crate::notify::lock(&state.watch).forget(id);
     state.poller.key_saved(id);
     state.update(|s| {
         if !s.enabled.iter().any(|e| e == id) {

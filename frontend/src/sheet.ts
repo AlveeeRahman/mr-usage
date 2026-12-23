@@ -5,7 +5,7 @@ import { done, EASE, play } from "./motion";
 interface Opened {
   by: HTMLElement;
   scroll: number;
-  closing: boolean;
+  closing: Promise<void> | null;
 }
 
 const opened = new WeakMap<HTMLDialogElement, Opened>();
@@ -22,17 +22,24 @@ const circle = (radius: number, x: number, y: number): string => `circle(${radiu
 const cover = (x: number, y: number): number => Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
 
 export function openSheet(sheet: HTMLDialogElement, by: HTMLElement): void {
-  opened.set(sheet, { by, scroll: scrollY, closing: false });
+  opened.set(sheet, { by, scroll: scrollY, closing: null });
   const { x, y, radius } = origin(by);
   sheet.showModal();
   sheet.scrollTop = 0;
   play(sheet, [{ clipPath: circle(Math.min(radius, 60), x, y) }, { clipPath: circle(cover(x, y), x, y) }], { duration: 620, easing: EASE.grow });
 }
 
-export async function closeSheet(sheet: HTMLDialogElement): Promise<void> {
+/** Resolves when the sheet is gone, also for a second call while it closes. */
+export function closeSheet(sheet: HTMLDialogElement): Promise<void> {
   const state = opened.get(sheet);
-  if (!sheet.open || !state || state.closing) return;
-  state.closing = true;
+  if (!sheet.open || !state) return Promise.resolve();
+  return (state.closing ??= shrinkAway(sheet, state));
+}
+
+/** What is under way when the open sheet is already on its way out. */
+export const closing = (sheet: HTMLDialogElement): Promise<void> | null => opened.get(sheet)?.closing ?? null;
+
+async function shrinkAway(sheet: HTMLDialogElement, state: Opened): Promise<void> {
   const now = getComputedStyle(sheet).clipPath;
   for (const animation of sheet.getAnimations()) animation.cancel();
   const { x, y } = origin(state.by);
