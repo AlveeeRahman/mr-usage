@@ -5,7 +5,7 @@ import { find } from "./find";
 import { makeGauge } from "./gauge";
 import { apply, jumpTo, providerRow } from "./home";
 import { icon } from "./icons";
-import { errorText, saveKey, setProviderConfig, type ProviderView } from "./ipc";
+import { errorText, listProviders, saveKey, setProviderConfig, type ProviderView } from "./ipc";
 import { fadeIn, play, pop } from "./motion";
 import { pin } from "./pins";
 import { amount, CATEGORIES, read, trouble } from "./reading";
@@ -30,6 +30,8 @@ interface Run {
   id: string | null;
   steps: [Step, Step, Step];
   change: HTMLButtonElement;
+  /** Said with the result: the key is in the store, and something else could not be saved. */
+  warning: string;
   /** The first check is over and its result is on screen. */
   finished: boolean;
 }
@@ -54,6 +56,12 @@ export function openAdd(by: HTMLElement, id?: string): void {
   focusStep();
 }
 
+// A key that was typed and not saved does not wait in the page.
+sheet.addEventListener("close", () => {
+  const key = document.getElementById("add-key");
+  if (key instanceof HTMLInputElement) key.value = "";
+});
+
 function start(id: string | null): void {
   const change = button("Change", "", () => go(1));
   const [search, list] = picker();
@@ -63,7 +71,7 @@ function start(id: string | null): void {
     makeStep(3, "See what is left", "Your first reading shows here."),
   ];
   steps[0].head.append(change);
-  run = { at: id ? 2 : 1, id, steps, change, finished: false };
+  run = { at: id ? 2 : 1, id, steps, change, finished: false, warning: "" };
   sheet.replaceChildren(h("div", "sheet-in", ...sheetTop(sheet, "Add a provider", "add-title"), h("ol", "steps", ...steps.map((s) => s.node))));
   if (id) steps[1].content.replaceWith((steps[1].content = keyForm(views.get(id)!)));
   paint();
@@ -240,12 +248,18 @@ async function submit(view: ProviderView, key: string, config: { value: string |
   try {
     saved = await saveKey(view.id, key);
   } catch (err) {
-    return errorText(err);
+    warning = errorText(err);
+    // The key went in, and only the settings file refused.
+    const now = warning.startsWith("Applied for this session") ? (await listProviders().catch(() => [])).find((v) => v.id === view.id) : null;
+    if (!now?.hasKey) return warning;
+    saved = now;
   }
-  if (!ui.pinned.includes(view.id)) pin(view.id);
+  // A new key goes on Pinned. A replaced one stays where the user put it.
+  if (!view.hasKey && !ui.pinned.includes(view.id)) pin(view.id);
   await apply(saved);
   if (showing() && mine) {
     mine.at = 3;
+    mine.warning = warning;
     waitForReading(mine, saved, since);
     paint();
     mine.steps[2].title.tabIndex = -1;
@@ -303,7 +317,7 @@ function endButtons(view: ProviderView): HTMLElement {
     focusStep();
   });
   queueMicrotask(() => finish.focus({ preventScroll: true }));
-  return h("div", "actions", finish, again);
+  return h("div", "", ...(run?.warning ? [h("p", "problem", run.warning)] : []), h("div", "actions", finish, again));
 }
 
 function landed(mine: Run, view: ProviderView): void {

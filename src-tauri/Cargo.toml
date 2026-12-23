@@ -28,6 +28,10 @@ tracing-subscriber.workspace = true
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
 
+# The version Tauri itself is built on, to ask for the window's size on Wayland.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk.workspace = true
+
 # macOS already brings the open app forward when it is started again.
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 tauri-plugin-single-instance.workspace = true

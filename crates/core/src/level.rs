@@ -5,10 +5,9 @@ use serde::Serialize;
 
 use crate::poller::{Point, SnapshotView};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Level {
-    #[default]
     Ok,
     Low,
     Critical,
@@ -16,30 +15,31 @@ pub enum Level {
 
 const HOUR_MS: i64 = 60 * 60 * 1000;
 /// Fewer readings than this say nothing about a whole day.
-const MIN_PACE_MS: i64 = HOUR_MS / 3;
+const MIN_PACE_MS: i64 = 2 * HOUR_MS;
 
 impl Level {
     /// A quota is low under 20 percent and critical under 5. A balance goes
     /// by how long it lasts at this pace: under three days, under one. Spend
-    /// against a cap reads the other way round, from 80 and 95 percent. A
-    /// reading with nothing to measure against is never low.
-    pub fn of(latest: &SnapshotView, history: &[Point]) -> Self {
+    /// against a cap reads the other way round, from 80 and 95 percent.
+    /// `None` when there is nothing to judge by, which is not the same as
+    /// having plenty: a balance has no pace in the first hours of a day.
+    pub fn of(latest: &SnapshotView, history: &[Point]) -> Option<Self> {
         let limit = latest.limit.filter(|l| *l > 0);
         match (latest.remaining, latest.spent, limit) {
             (Some(remaining), _, Some(limit)) => {
                 let (part, whole) = (u128::from(remaining) * 100, u128::from(limit));
-                Self::when(part < whole * 5, part < whole * 20)
+                Some(Self::when(part < whole * 5, part < whole * 20))
             }
-            (Some(0), _, None) => Self::Critical,
-            (Some(remaining), _, None) => match pace_per_day(latest, history) {
-                Some(per_day) => Self::when(u128::from(remaining) < per_day, u128::from(remaining) < per_day.saturating_mul(3)),
-                None => Self::Ok,
-            },
+            (Some(0), _, None) => Some(Self::Critical),
+            (Some(remaining), _, None) => {
+                let (left, per_day) = (u128::from(remaining), pace_per_day(latest, history)?);
+                Some(Self::when(left < per_day, left < per_day.saturating_mul(3)))
+            }
             (None, Some(spent), Some(limit)) => {
                 let (part, whole) = (u128::from(spent) * 100, u128::from(limit));
-                Self::when(part >= whole * 95, part >= whole * 80)
+                Some(Self::when(part >= whole * 95, part >= whole * 80))
             }
-            (None, _, _) => Self::Ok,
+            (None, _, _) => None,
         }
     }
 
@@ -54,19 +54,20 @@ impl Level {
     }
 }
 
-/// The vendor's own rate when it has one, else the drop over today's readings.
+/// The vendor's own rate when it has one, else what was used over today's
+/// readings. Every drop counts and a top-up does not, so buying credits in the
+/// middle of the day does not hide how fast they go.
 fn pace_per_day(latest: &SnapshotView, history: &[Point]) -> Option<u128> {
     if let Some(rate) = latest.spend_per_hour.filter(|r| *r > 0) {
         return Some(u128::from(rate) * 24);
     }
-    let mut counted = history.iter().filter_map(|p| p.remaining.map(|r| (p.t, r)));
-    let first = counted.next()?;
-    let last = counted.next_back()?;
-    let (span, drop) = (last.0 - first.0, first.1.checked_sub(last.1)?);
-    if span <= MIN_PACE_MS || drop == 0 {
+    let counted: Vec<(i64, u64)> = history.iter().filter_map(|p| p.remaining.map(|r| (p.t, r))).collect();
+    let span = counted.last()?.0 - counted.first()?.0;
+    if span < MIN_PACE_MS {
         return None;
     }
-    Some(u128::from(drop) * u128::from((24 * HOUR_MS).unsigned_abs()) / u128::from(span.unsigned_abs()))
+    let used: u128 = counted.windows(2).map(|w| u128::from(w[0].1.saturating_sub(w[1].1))).sum();
+    Some(used * u128::from((24 * HOUR_MS).unsigned_abs()) / u128::from(span.unsigned_abs()))
 }
 
 #[cfg(test)]
@@ -98,11 +99,14 @@ mod tests {
         ] {
             assert_eq!(
                 Level::of(&reading(Some(remaining), Some(1000), None, None), &[]),
-                want,
+                Some(want),
                 "{remaining}"
             );
         }
-        assert_eq!(Level::of(&reading(Some(u64::MAX), Some(u64::MAX), None, None), &[]), Level::Ok);
+        assert_eq!(
+            Level::of(&reading(Some(u64::MAX), Some(u64::MAX), None, None), &[]),
+            Some(Level::Ok)
+        );
     }
 
     #[test]
@@ -115,20 +119,25 @@ mod tests {
             (719, Level::Low),
             (720, Level::Ok),
         ] {
-            assert_eq!(Level::of(&reading(Some(remaining), None, None, Some(10)), &[]), want, "{remaining}");
+            assert_eq!(
+                Level::of(&reading(Some(remaining), None, None, Some(10)), &[]),
+                Some(want),
+                "{remaining}"
+            );
         }
         // The same pace, read from the day's own numbers.
-        let day = |t: i64, remaining| Point { t, remaining };
-        let history = [day(0, Some(300)), day(HOUR_MS, None), day(2 * HOUR_MS, Some(280))];
-        assert_eq!(Level::of(&reading(Some(280), None, None, None), &history), Level::Low);
-        // A top-up, a single reading and ten minutes of readings show no pace.
-        for history in [
-            &[day(0, Some(5)), day(HOUR_MS, Some(280))][..],
-            &[day(0, Some(280))],
-            &[day(0, Some(300)), day(HOUR_MS / 6, Some(280))],
-            &[],
-        ] {
-            assert_eq!(Level::of(&reading(Some(280), None, None, None), history), Level::Ok);
+        let at = |t: i64, remaining| Point { t, remaining };
+        let history = [at(0, Some(300)), at(HOUR_MS, None), at(2 * HOUR_MS, Some(280))];
+        assert_eq!(Level::of(&reading(Some(280), None, None, None), &history), Some(Level::Low));
+        // 890 used in 9 hours, with a top-up on the way.
+        let history = [at(0, Some(100)), at(HOUR_MS, Some(1000)), at(9 * HOUR_MS, Some(110))];
+        assert_eq!(Level::of(&reading(Some(110), None, None, None), &history), Some(Level::Critical));
+        // Nothing used all morning.
+        let history = [at(0, Some(5)), at(3 * HOUR_MS, Some(5))];
+        assert_eq!(Level::of(&reading(Some(5), None, None, None), &history), Some(Level::Ok));
+        // A single reading, and a busy first half hour, show no pace.
+        for history in [&[at(0, Some(600))][..], &[at(0, Some(600)), at(HOUR_MS / 2, Some(580))], &[]] {
+            assert_eq!(Level::of(&reading(Some(580), None, None, None), history), None);
         }
     }
 
@@ -141,10 +150,10 @@ mod tests {
             (950, Level::Critical),
             (2000, Level::Critical),
         ] {
-            assert_eq!(Level::of(&reading(None, Some(1000), Some(spent), None), &[]), want, "{spent}");
+            assert_eq!(Level::of(&reading(None, Some(1000), Some(spent), None), &[]), Some(want), "{spent}");
         }
-        assert_eq!(Level::of(&reading(None, None, Some(9), None), &[]), Level::Ok);
-        assert_eq!(Level::of(&reading(None, Some(0), Some(9), None), &[]), Level::Ok);
-        assert_eq!(Level::of(&reading(None, None, None, None), &[]), Level::Ok);
+        assert_eq!(Level::of(&reading(None, None, Some(9), None), &[]), None);
+        assert_eq!(Level::of(&reading(None, Some(0), Some(9), None), &[]), None);
+        assert_eq!(Level::of(&reading(None, None, None, None), &[]), None);
     }
 }

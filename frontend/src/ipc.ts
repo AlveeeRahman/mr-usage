@@ -7,9 +7,9 @@ export type Unit = "credits" | "searches" | "requests" | "percent" | "usd" | "cn
 export type Category = "search" | "data" | "llm" | "media" | "compute" | "quantum" | "seo";
 export type Theme = "system" | "light" | "dark";
 export type View = "pinned" | "all";
-/** When to send a system notification. */
 /** How close a provider is to running out. The core decides, so a card and a notification agree. */
 export type Level = "ok" | "low" | "critical";
+/** When to send a system notification. */
 export type Alerts = "off" | "low" | "critical";
 
 export interface ConfigField {
@@ -54,7 +54,8 @@ export interface ProviderView {
   pollIntervalSecs: number;
   minPollIntervalSecs: number;
   latest: SnapshotView | null;
-  level: Level;
+  /** Null while there is nothing to judge by, as for a balance in its first hours. */
+  level: Level | null;
   history: Point[];
   lastSuccessMs: number | null;
   nextPollMs: number | null;
@@ -94,12 +95,20 @@ export const forgetKey = (providerId: string) => invoke<ProviderView>("forget_ke
 export const keyHint = (providerId: string) => invoke<string | null>("key_hint", { providerId });
 export const refresh = (providerId: string) => invoke<ProviderView>("refresh", { providerId });
 export const getSettings = () => invoke<SettingsView>("get_settings");
+/** Settings are written one after the other, so the last press is the one that stays. */
+let writing: Promise<unknown> = Promise.resolve();
+function inTurn<T>(write: () => Promise<T>): Promise<T> {
+  const next = writing.then(write, write);
+  writing = next.catch(() => undefined);
+  return next;
+}
+
 export const updateSettings = (pollIntervalSecs: number, theme: Theme, alerts: Alerts) =>
-  invoke<SettingsView>("update_settings", { pollIntervalSecs, theme, alerts });
+  inTurn(() => invoke<SettingsView>("update_settings", { pollIntervalSecs, theme, alerts }));
 export const updateLayout = (view: View, pinned: string[], collapsed: string[]) =>
-  invoke<SettingsView>("update_layout", { view, pinned, collapsed });
+  inTurn(() => invoke<SettingsView>("update_layout", { view, pinned, collapsed }));
 export const setProviderConfig = (providerId: string, value: string | null) =>
-  invoke<ProviderView>("set_provider_config", { providerId, value });
+  inTurn(() => invoke<ProviderView>("set_provider_config", { providerId, value }));
 export const wipeNow = () => invoke<void>("wipe_now");
 export const forgetAllKeys = () => invoke<void>("forget_all_keys", { confirmed: true });
 export const checkForUpdates = () => invoke<UpdateCheck>("check_for_updates");

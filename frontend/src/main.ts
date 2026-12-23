@@ -59,6 +59,12 @@ function initHeader(): void {
 
 function onKey(ev: KeyboardEvent): void {
   if (!ready || dragging() || ev.altKey || ev.shiftKey || ev.isComposing) return;
+  // The web view's own reload would empty the window for a moment.
+  if (ev.key === "F5") {
+    ev.preventDefault();
+    if (keyed().length && !document.querySelector("dialog[open]")) void refreshAll(checkAllButton);
+    return;
+  }
   const command = mac ? ev.metaKey && !ev.ctrlKey : ev.ctrlKey && !ev.metaKey;
   const sheetOpen = document.querySelector("dialog[open]") !== null;
   if (!command) {
@@ -157,4 +163,8 @@ initHeader();
 initSearch();
 initSheets();
 addEventListener("keydown", onKey);
+// The web view's own menu has Back and Reload on it. Text fields and selected text keep theirs.
+addEventListener("contextmenu", (ev) => {
+  if (!(ev.target instanceof HTMLInputElement) && !getSelection()?.toString()) ev.preventDefault();
+});
 start().catch(failed);

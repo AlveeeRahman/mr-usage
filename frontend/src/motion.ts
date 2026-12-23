@@ -34,10 +34,11 @@ const sliding = new WeakMap<Element, Animation | null>();
 export function flip(els: readonly Element[], change: () => void): void {
   const before = els.map((el) => [el, el.getBoundingClientRect()] as const);
   change();
-  for (const [el, was] of before) {
-    if (!el.isConnected || el.classList.contains("lifted")) continue;
-    sliding.get(el)?.cancel();
-    const now = el.getBoundingClientRect();
+  // All writes, then all reads, then all writes. Mixed, every card costs a layout.
+  const moved = before.filter(([el]) => el.isConnected && !el.classList.contains("lifted"));
+  for (const [el] of moved) sliding.get(el)?.cancel();
+  const after = moved.map(([el, was]) => [el, was, el.getBoundingClientRect()] as const);
+  for (const [el, was, now] of after) {
     const x = was.left - now.left;
     const y = was.top - now.top;
     if (was.width && (x || y)) {

@@ -173,6 +173,13 @@ pub fn remember_geometry(app: &AppHandle) {
         return;
     }
     let size = size.to_logical::<u32>(scale);
+    // On Wayland the size above includes GTK's own title bar and shadow, and
+    // the window would grow by them at every start.
+    #[cfg(target_os = "linux")]
+    let size = match window.gtk_window().map(|w| gtk::prelude::GtkWindowExt::size(&w)) {
+        Ok((width, height)) => tauri::LogicalSize::new(width.unsigned_abs(), height.unsigned_abs()),
+        Err(_) => size,
+    };
     let (x, y) = if PHYSICAL_POSITIONS {
         (position.x, position.y)
     } else {

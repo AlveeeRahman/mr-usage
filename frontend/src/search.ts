@@ -171,7 +171,7 @@ function choose(index: number): void {
   const picked = options[index];
   if (!picked) return;
   if (views.get(picked.id)?.hasKey) jumpTo(picked.id, true);
-  else openAdd(picked.node, picked.id);
+  else openAdd(input, picked.id);
 }
 
 export function initSearch(): void {

@@ -2277,6 +2277,7 @@ dependencies = [
 name = "mr-usage"
 version = "1.0.0"
 dependencies = [
+ "gtk",
  "libc",
  "mr-usage-core",
  "notify-rust",

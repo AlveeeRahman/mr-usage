@@ -69,8 +69,11 @@ pub fn place(saved: WindowGeometry, areas: &[Area]) -> Place {
     let Some(limit) = home.or(areas.first()) else {
         return Place { at: None, width, height };
     };
-    let fit_width = width.min(limit.width / limit.scale).max(f64::from(MIN_WINDOW_WIDTH));
-    let fit_height = height.min(limit.height / limit.scale - TITLE_BAR).max(f64::from(MIN_WINDOW_HEIGHT));
+    // A little over is a snapped window whose title bar or border is not
+    // exactly the size assumed here.
+    let within = |size: f64, room: f64| if size <= room + SLACK { size } else { room };
+    let fit_width = within(width, limit.width / limit.scale).max(f64::from(MIN_WINDOW_WIDTH));
+    let fit_height = within(height, limit.height / limit.scale - TITLE_BAR).max(f64::from(MIN_WINDOW_HEIGHT));
     let at = home.map(|home| {
         let reachable = areas.iter().any(|a| {
             let across = (x + width * a.scale).min(a.left + a.width) - x.max(a.left);
@@ -142,7 +145,8 @@ mod tests {
     #[test]
     fn a_snapped_window_keeps_its_half_third_or_quarter() {
         // Windows reports the invisible border, 11 pixels at 150%.
-        unchanged(saved(-11, 0, 640, 640), &[LAPTOP]);
+        // The title bar there is a pixel less than assumed here.
+        unchanged(saved(-11, 0, 641, 641), &[LAPTOP]);
         unchanged(saved(-11, 504, 640, 304), &[LAPTOP]);
         unchanged(saved(949, 504, 640, 304), &[LAPTOP]);
         unchanged(saved(-2567, -200, 1280, 1360), &[LAPTOP, DESK]);

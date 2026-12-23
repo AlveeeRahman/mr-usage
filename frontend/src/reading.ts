@@ -41,7 +41,7 @@ export function extraText(value: string): string {
     const ms = Date.parse(`${value}T00:00:00Z`);
     return Number.isNaN(ms) ? value : day(ms);
   }
-  return value.replace(/(?<![\d.,-])\d{4,}(?![\d.,-])/g, (n) => numberFmt.format(Number(n)));
+  return value.replace(/[\d.,-]+/g, (n) => (/^\d{4,}$/.test(n) ? numberFmt.format(Number(n)) : n));
 }
 
 /** The reading's own unit when it has one, since a currency can differ per account. */
@@ -111,12 +111,15 @@ function changeToday(view: ProviderView): { text: string; perDay: number | null 
   const since = `since ${time(first.t)}`;
   const text = drop > 0 ? `Down ${amount(view, drop)} ${since}` : drop < 0 ? `Up ${amount(view, -drop)} ${since}` : `No change ${since}`;
   const hours = (last.t - first.t) / 3_600_000;
-  // Under twenty minutes of readings say nothing about a day.
-  return { text, perDay: drop > 0 && hours > 1 / 3 ? (drop / hours) * 24 : null };
+  // The same rule as the core's level: every drop counts, a top-up does not, and two hours at least.
+  let used = 0;
+  points.forEach((p, i) => (used += i ? Math.max(0, points[i - 1]!.remaining - p.remaining) : 0));
+  return { text, perDay: used > 0 && hours >= 2 ? (used / hours) * 24 : null };
 }
 
 export function read(view: ProviderView): Reading {
-  const { latest, level } = view;
+  const { latest } = view;
+  const level = view.level ?? "ok";
   if (!latest) return { ...EMPTY, kind: view.error ? "none" : "waiting" };
 
   const today = changeToday(view);
@@ -154,7 +157,7 @@ export function read(view: ProviderView): Reading {
       value: latest.remaining,
       of: (unitOf(view) === "percent" ? "of plan left" : word ? `${word} left` : "left") + (rate !== null ? ` at ${amount(view, rate)} an hour` : ""),
       left: today.text,
-      right: periodEnd || (days === null || empty ? "" : `About ${short}`),
+      right: periodEnd || (days === null || empty ? "" : short.startsWith("under") ? `Under ${short.slice(6)}` : `About ${short}`),
       short,
       why: empty ? "Nothing is left" : level === "critical" ? "Under a day is left at this pace" : "Under 3 days are left at this pace",
     };

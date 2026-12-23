@@ -9,7 +9,7 @@ export interface Gauge {
   set(fraction: number, delay?: number): void;
   /** Run once across and back while there is nothing to show yet. */
   sweep(): void;
-  /** Start the next move from zero. */
+  /** Empty, for a reading that belonged to another key. */
   reset(): void;
 }
 
@@ -67,10 +67,13 @@ export function makeGauge(): Gauge {
     },
     sweep() {
       const frames = ["translateX(0)", "translateX(98.4%)", "translateX(0)"].map((transform) => ({ transform }));
-      for (const el of [fill, needle]) play(el, frames, { duration: 1500, easing: "ease-in-out" });
+      running = [fill, needle].map((el) => play(el, frames, { duration: 1500, easing: "ease-in-out" }));
     },
     reset() {
+      for (const animation of running) animation?.cancel();
       at = 0;
+      fill.setAttribute("x", "-100%");
+      mark.setAttribute("x", "0%");
     },
   };
 }

@@ -81,7 +81,8 @@ pub struct ProviderView {
     pub poll_interval_secs: u64,
     pub min_poll_interval_secs: u64,
     pub latest: Option<SnapshotView>,
-    pub level: Level,
+    /// `None` while there is nothing to judge by.
+    pub level: Option<Level>,
     pub history: Vec<Point>,
     pub last_success_ms: Option<i64>,
     pub next_poll_ms: Option<i64>,
@@ -339,7 +340,7 @@ impl Poller {
             has_key: rt.has_key,
             poll_interval_secs: Self::interval_for(p, state.interval).as_secs(),
             min_poll_interval_secs: p.min_poll_interval().as_secs(),
-            level: latest.as_ref().map(|l| Level::of(l, &history)).unwrap_or_default(),
+            level: latest.as_ref().and_then(|l| Level::of(l, &history)),
             latest,
             history,
             last_success_ms: rt.last_success.map(millis),
@@ -403,7 +404,8 @@ impl Poller {
         }
         for (view, old) in self.views().iter().zip(&before) {
             if view != old {
-                (self.sink)(view);
+                // As it is now: a check may have finished since.
+                self.emit(view.id);
             }
         }
         self.wake.notify_one();
@@ -825,6 +827,23 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(100)).await;
         running.abort();
         assert_eq!(h.mock.calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_setting_that_changes_no_card_sends_nothing() {
+        let h = harness(Ok(10), true, true).await;
+        h.emitted.lock().unwrap().clear();
+        let settings = |theme, poll_interval_secs| Settings {
+            poll_interval_secs,
+            enabled: vec!["mock".into()],
+            pinned: vec!["mock".into()],
+            theme,
+            ..Settings::default()
+        };
+        h.poller.apply_settings(&settings(crate::settings::Theme::Dark, 300));
+        assert!(h.emitted.lock().unwrap().is_empty());
+        h.poller.apply_settings(&settings(crate::settings::Theme::Dark, 900));
+        assert_eq!(h.emitted.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]

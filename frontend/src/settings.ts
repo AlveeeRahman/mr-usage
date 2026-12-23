@@ -244,10 +244,10 @@ function releasesPage(url: string): HTMLElement {
 const root = document.documentElement;
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 
-/** `by` is the button pressed. The new theme opens from there as a circle. */
 /** WebKitGTK 2.52 crashes the whole app on a view transition when there is no graphics acceleration, so Linux fades instead. */
 const canReveal = "startViewTransition" in document && !navigator.userAgent.includes("Linux");
 
+/** `by` is the button pressed. The new theme opens from there as a circle. */
 export function setTheme(theme: Theme, by?: HTMLElement): void {
   ui.theme = theme;
   const next = theme === "dark" || (theme === "system" && systemDark.matches) ? "dark" : "light";

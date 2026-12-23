@@ -8,7 +8,8 @@ import { moveBy, startDrag } from "./drag";
 import { errorText, forgetKey, refresh, type ProviderView } from "./ipc";
 import { fadeIn, play, pop } from "./motion";
 import { amount, extraText, interval, read, trouble, when, type Reading } from "./reading";
-import { hints, keyed, outage, ui, views } from "./state";
+import { announce } from "./notice";
+import { hints, keyed, needsUser, outage, ui, views } from "./state";
 import { openAdd } from "./add";
 import { apply } from "./home";
 import { icon } from "./icons";
@@ -117,7 +118,7 @@ export function patch(card: Card, delay = 0): void {
   const down = outage();
   const open = ui.open.has(card.id);
   const pinned = ui.pinned.includes(card.id);
-  const failed = view.error !== null && down === null;
+  const failed = view.error !== null && (down === null || needsUser(view));
 
   node.classList.toggle("low", reading.level === "low");
   node.classList.toggle("critical", reading.level === "critical");
@@ -148,11 +149,13 @@ export function patch(card: Card, delay = 0): void {
     sync(parts.body, reading.fraction === null ? [parts.figure, parts.under] : [parts.figure, card.gauge.node, parts.under]);
     const text = amount(view, reading.value);
     parts.spoken.textContent = `${text} `;
+    parts.value.classList.toggle("long", text.length > 12);
     parts.of.textContent = reading.of;
     setFigure(parts.value, text, before?.value != null ? reading.value - before.value : 1);
     if (reading.fraction !== null) card.gauge.set(reading.fraction, delay);
   } else {
     sync(parts.body, reading.kind === "plain" ? [parts.plain, parts.under] : [parts.plain, card.gauge.node, parts.under]);
+    if (before?.value != null) card.gauge.reset();
     parts.plain.textContent = reading.kind === "plain" ? "This plan reports no count" : reading.kind === "waiting" ? "Waiting for the first check" : "No reading yet";
   }
 
@@ -299,7 +302,9 @@ export async function refreshCard(id: string, quiet = false): Promise<boolean> {
   if (failure && !quiet) tell(card, failure);
   else if (!quiet) {
     const view = views.get(id);
-    if (view) say(view.error ? trouble(view) : `${view.displayName} is up to date`);
+    // Bad news has just been said by the summary.
+    if (view?.error) say(trouble(view));
+    else if (view && (view.level ?? "ok") === "ok") say(`${view.displayName} is up to date`);
   }
   return !failure;
 }
@@ -315,10 +320,23 @@ export async function refreshAll(by: HTMLElement): Promise<void> {
       .map((v) => refreshCard(v.id, true)),
   );
   setBusy(by, false);
-  say(results.some(Boolean) || !results.length ? "All providers checked" : "Checked less than a minute ago. Try again shortly.");
+  const failed = keyed().filter((v) => v.error).length;
+  announce(
+    results.length && !results.some(Boolean)
+      ? "Checked less than a minute ago. Try again shortly."
+      : outage()
+        ? "Still no answer"
+        : failed
+          ? `Checked. ${failed === 1 ? "1 provider" : `${failed} providers`} couldn’t be read.`
+          : "All providers checked",
+  );
 }
 
+const forgetting = new Set<string>();
+
 async function forget(id: string): Promise<void> {
+  if (forgetting.has(id)) return;
+  forgetting.add(id);
   const card = cardOf(id);
   const name = views.get(id)?.displayName ?? id;
   ui.asking.delete(id);
@@ -327,7 +345,10 @@ async function forget(id: string): Promise<void> {
     next = await forgetKey(id);
   } catch (err) {
     tell(card, errorText(err));
+    focusIn(card, "forget");
     return;
+  } finally {
+    forgetting.delete(id);
   }
   unpin([id]);
   await apply(next);

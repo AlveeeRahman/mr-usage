@@ -217,7 +217,7 @@ pub fn get_settings(state: State<'_, AppState>) -> SettingsView {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_settings(state: State<'_, AppState>, poll_interval_secs: u64, theme: Theme, alerts: Alerts) -> Result<SettingsView, String> {
     state.update(|s| {
         s.poll_interval_secs = poll_interval_secs;
@@ -229,7 +229,7 @@ pub fn update_settings(state: State<'_, AppState>, poll_interval_secs: u64, them
 
 /// Which view is open, which cards are pinned and which are folded. Pure
 /// layout; the poller is not involved.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_layout(state: State<'_, AppState>, view: View, pinned: Vec<String>, collapsed: Vec<String>) -> Result<SettingsView, String> {
     state.update(|s| {
         s.view = view;
@@ -242,7 +242,7 @@ pub fn update_layout(state: State<'_, AppState>, view: View, pinned: Vec<String>
 /// Set or clear a provider's extra identifier (project id, team id, workspace
 /// name). Not a key: it is stored in the settings file. The provider is
 /// polled again so the new value takes effect at once.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_provider_config(state: State<'_, AppState>, provider_id: String, value: Option<String>) -> Result<ProviderView, String> {
     let id = state.known_provider(&provider_id)?;
     state.change_config(id, value.as_deref())?;

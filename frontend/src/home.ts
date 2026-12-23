@@ -12,7 +12,8 @@ import { shownPins } from "./pins";
 import { CATEGORIES, categoryLabel, day, promise, read, time } from "./reading";
 import { endSearch, refreshHits, searching } from "./search";
 import { slideThumb } from "./segment";
-import { hints, keyed, outage, saveLayout, storeName, ui, views } from "./state";
+import { announce, notice } from "./notice";
+import { hints, keyed, needsUser, outage, saveLayout, storeName, ui, views } from "./state";
 
 const page = $("view");
 export const grid = h("div", "grid");
@@ -35,7 +36,7 @@ function answer(): { text: string; marks: Mark[]; worst: Level; down: ReturnType
   for (const view of all) {
     const reading = read(view);
     if (reading.level !== "ok") marks.push({ view, kind: reading.level, text: reading.short });
-    else if (view.error && !down) marks.push({ view, kind: "error", text: "not checked" });
+    else if (view.error && (!down || needsUser(view))) marks.push({ view, kind: "error", text: "not checked" });
   }
   marks.sort((a, b) => RANK[a.kind] - RANK[b.kind]);
   const line = (kind: Mark["kind"], one: string, many: string): string | null => {
@@ -47,7 +48,7 @@ function answer(): { text: string; marks: Mark[]; worst: Level; down: ReturnType
     line("critical", "is nearly out", "are nearly out") ??
     line("low", "is running low", "are running low") ??
     line("error", "couldn’t be checked", "couldn’t be checked") ??
-    (all.every((v) => !v.latest) ? "Running your first check" : "Nothing is running low");
+    (all.every((v) => !v.latest) ? "Running your first check" : all.every((v) => read(v).value === null) ? "No provider here reports what is left" : "Nothing is running low");
   const worst = marks.some((m) => m.kind === "critical") ? "critical" : marks.some((m) => m.kind === "low") ? "low" : "ok";
   return { text, marks, worst, down };
 }
@@ -56,7 +57,7 @@ const headline = h("h2");
 export const checkAllButton = iconButton("refresh", "Check all now", "icon-btn", (by) => void refreshAll(by));
 const downText = h("div", "down");
 const jumps = h("div", "jumps");
-const summary = h("section", "answer", h("div", "top", headline, checkAllButton), downText, jumps);
+const summary = h("section", "answer", h("div", "top", headline, checkAllButton), notice, downText, jumps);
 summary.setAttribute("aria-label", "Summary");
 const chips = new Map<string, HTMLButtonElement>();
 
@@ -104,11 +105,14 @@ function patchAnswer(first: boolean): void {
     // Each card says its own reason, or leaves it to the top.
     for (const card of cards.values()) if (card.node.isConnected) patch(card);
   }
+  if (now.down && document.activeElement === checkAllButton) downText.querySelector("button")?.focus({ preventScroll: true });
   checkAllButton.hidden = now.down !== null;
 
   const shown = now.marks.map((mark) => jumpChip(mark, !first));
   for (const [id, chip] of chips) if (!shown.includes(chip)) chips.delete(id);
+  const lost = jumps.contains(document.activeElement) && !shown.some((chip) => chip === document.activeElement);
   sync(jumps, shown);
+  if (lost) (shown[0] ?? page).focus({ preventScroll: true });
 }
 
 async function retryAll(by: HTMLElement): Promise<void> {
@@ -117,7 +121,7 @@ async function retryAll(by: HTMLElement): Promise<void> {
   const results = await Promise.all(keyed().map((v) => refreshCard(v.id, true)));
   setBusy(by, false);
   if (!outage()) page.focus({ preventScroll: true });
-  else say(results.some(Boolean) ? "Still no answer" : "Checked less than a minute ago. Try again shortly.");
+  else announce(results.some(Boolean) ? "Still no answer" : "Checked less than a minute ago. Try again shortly.");
 }
 
 /** Bring a card into view, wherever it is. */

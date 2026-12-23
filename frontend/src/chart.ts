@@ -7,6 +7,9 @@ const W = 280;
 const H = 64;
 const PAD = 6;
 
+/** The reading being looked at, by provider, so a new one arriving does not take it away. */
+const chosen = new Map<string, number>();
+
 export function dayChart(view: ProviderView): [SVGSVGElement, HTMLElement] | null {
   const points = view.history.filter((p): p is { t: number; remaining: number } => p.remaining !== null);
   const first = points[0];
@@ -52,6 +55,7 @@ export function dayChart(view: ProviderView): [SVGSVGElement, HTMLElement] | nul
     cross.setAttribute("x2", left);
   };
   const rest = () => {
+    chosen.delete(view.id);
     at = points.length - 1;
     cross.setAttribute("visibility", "hidden");
     mark(at);
@@ -59,6 +63,7 @@ export function dayChart(view: ProviderView): [SVGSVGElement, HTMLElement] | nul
   };
   const show = (i: number) => {
     at = i;
+    chosen.set(view.id, points[at]!.t);
     mark(at);
     cross.setAttribute("visibility", "visible");
     readout.replaceChildren(h("span", "", describe(points[at]!)));
@@ -75,7 +80,9 @@ export function dayChart(view: ProviderView): [SVGSVGElement, HTMLElement] | nul
   });
   node.addEventListener("pointerleave", rest);
   node.addEventListener("focus", () => show(at));
-  node.addEventListener("blur", rest);
+  node.addEventListener("blur", () => {
+    if (node.isConnected) rest();
+  });
   node.addEventListener("keydown", (ev) => {
     const step = ev.key === "ArrowLeft" ? -1 : ev.key === "ArrowRight" ? 1 : 0;
     if (!step) return;
@@ -83,6 +90,8 @@ export function dayChart(view: ProviderView): [SVGSVGElement, HTMLElement] | nul
     show(Math.max(0, Math.min(points.length - 1, at + step)));
     say(describe(points[at]!));
   });
-  rest();
+  const kept = points.findIndex((p) => p.t === chosen.get(view.id));
+  if (kept >= 0) show(kept);
+  else rest();
   return [node, readout];
 }

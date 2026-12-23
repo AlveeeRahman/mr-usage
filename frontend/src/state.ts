@@ -40,9 +40,12 @@ export function saveLayout(): void {
   });
 }
 
+/** An error only the user can clear, whatever else is going on: a refused key, or a setting that is wrong. */
+export const needsUser = (view: ProviderView): boolean => view.error?.kind === "unauthorized" || view.error?.kind === "unsupported";
+
 /** Cards that fail for one shared reason: no network, or a locked store. Said once at the top instead of on each card. */
 export function outage(): "transport" | "keystore" | null {
-  const all = keyed();
+  const all = keyed().filter((v) => !needsUser(v));
   const kind = all[0]?.error?.kind;
   if (all.length < 2 || (kind !== "transport" && kind !== "keystore")) return null;
   return all.every((v) => v.error?.kind === kind) ? kind : null;

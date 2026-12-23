@@ -376,6 +376,8 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 .answer { display: flex; flex-direction: column; gap: 14px; padding: 14px 4px 20px; }
 .top { display: flex; align-items: flex-start; gap: 10px; }
 .top .icon-btn { margin-top: 2px; }
+.notice { padding: 0 4px; color: var(--muted); font-size: 14px; }
+.notice:not(:empty) { margin-top: 8px; }
 .top h2 { flex: 1; font-size: clamp(29px, 7.6vw, 44px); font-weight: 700; line-height: 1.04; letter-spacing: -0.032em; overflow-wrap: anywhere; text-wrap: balance; }
 .word { display: inline-block; }
 .down { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 52ch; color: var(--muted); }
@@ -432,7 +434,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 :root[data-theme="dark"] .card.lifted { background: #1d1d1e; }
 
 .head { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-right: -8px; }
-.head h3 { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.head h3 { font-size: 16px; font-weight: 600; min-width: 0; overflow-wrap: break-word; }
 .space { flex: 1; }
 .controls { display: flex; }
 .grip { cursor: grab; touch-action: none; }
@@ -445,6 +447,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 
 .figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; margin-top: 4px; }
 .value { margin-left: -2px; font-size: 42px; font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; white-space: nowrap; }
+.value.long { font-size: 30px; line-height: 1.54; }
 .of { color: var(--muted); font-size: 14px; }
 .plain { padding: 8px 0 2px; font-size: 19px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
 .digit { display: inline-block; height: 1.1em; overflow: hidden; vertical-align: bottom; }
@@ -738,10 +741,18 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
   .badge-slot:empty { display: none; }
 }
 
+/* The narrowest window: a long name keeps its line, and the badge goes under it. */
+@media (max-width: 379px) {
+  .head:has(.badge) { flex-wrap: wrap; }
+  .head .badge-slot:has(.badge) { flex-basis: 100%; order: 9; }
+}
+
 /* ---------- system settings ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+  /* The turning arrow is what says busy. Without it, the button steps back. */
+  .spin { opacity: 0.5; }
 }
 
 @media (prefers-contrast: more) {

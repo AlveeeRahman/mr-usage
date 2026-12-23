@@ -29,11 +29,10 @@ pub fn update(app: &AppHandle, watch: &Mutex<Watch>, view: &ProviderView) {
             watch.forget(view.id);
             return;
         }
-        // Between midnight and the next check there is no reading.
-        if view.latest.is_none() {
-            return;
-        }
-        watch.see(view.id, view.level)
+        // Nothing to judge by, as in the first hours after midnight. The last
+        // answer stands, so the same shortage is not told again every day.
+        let Some(level) = view.level else { return };
+        watch.see(view.id, level)
     };
     let Some(level) = crossed else { return };
     let title = title(view.display_name, level);
@@ -70,7 +69,13 @@ fn show(title: &str, app_id: &str) -> Result<(), notify_rust::error::Error> {
     note.appname("Mr. Usage")
         .icon("mr-usage")
         .hint(notify_rust::Hint::DesktopEntry(app_id.to_owned()));
-    note.show()?;
+    let shown = note.show()?;
+    // GNOME takes a notification down when the sender leaves the bus, so stay
+    // on it until the user or the system closes the notification.
+    #[cfg(target_os = "linux")]
+    shown.on_close(|_: notify_rust::CloseReason| ());
+    #[cfg(not(target_os = "linux"))]
+    drop(shown);
     Ok(())
 }
 
