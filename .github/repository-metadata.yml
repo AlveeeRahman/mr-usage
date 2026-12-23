@@ -208,7 +208,7 @@ network_surfaces:
     purpose: "OpenSEO: the documented balance call https://app.openseo.so/mcp (a POST of one fixed request that names the whoami tool), with the user's own key."
   - component: crates/core/src/providers/openai.rs
     hosts: [api.openai.com]
-    purpose: "OpenAI: the documented cost report https://api.openai.com/v1/organization/costs?start_time=<first of the month>&bucket_width=1d&limit=31, with the user's own Admin API key."
+    purpose: "OpenAI: the documented cost report https://api.openai.com/v1/organization/costs?start_time=<first of the month>&bucket_width=1d&limit=31, with the user's own API Platform organization Admin key."
   - component: crates/core/src/providers/fishaudio.rs
     hosts: [api.fish.audio]
     purpose: "Fish Audio: the documented balance call https://api.fish.audio/wallet/self/api-credit, with the user's own key."

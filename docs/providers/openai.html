@@ -124,12 +124,12 @@
 
   <h2>What the OpenAI card shows</h2>
   <p>Main number: what your whole OpenAI organization has spent this month, in dollars. It is spend and not a balance, because OpenAI documents no way to read what is left. A yellow "Low" badge appears under 20% left and a red "Nearly out" badge under 5%, with a line of today's readings underneath.</p>
-  <p>Needs an Admin API key, which only an organization owner can manage. An ordinary key is refused. When you create the key, limit it to reading usage, because a full Admin key can manage your whole organization. Months follow UTC.</p>
+  <p>Needs an API Platform organization Admin key, made under Admin keys in the organization settings on platform.openai.com. An ordinary key is refused, and an Admin Console key of a ChatGPT workspace is a different kind that does not work here. If OpenAI offers the choice, limit the key to reading usage, because a full Admin key can manage your whole organization. Months follow UTC.</p>
 
   <h2>What Mr. Usage reads</h2>
   <table>
     <tr><th>Call</th><td><code>GET https://api.openai.com/v1/organization/costs?start_time=&lt;first of the month&gt;&amp;bucket_width=1d&amp;limit=31</code></td></tr>
-    <tr><th>Authentication</th><td>Authorization: Bearer &lt;Admin API key&gt;</td></tr>
+    <tr><th>Authentication</th><td>Authorization: Bearer &lt;Admin key&gt;</td></tr>
     <tr><th>Verified against</th><td><a href="https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/" rel="noopener">https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/</a></td></tr>
     <tr><th>Anything else contacted</th><td>Nothing. The host is on a per-provider allowlist checked before every request, redirects are off, and the connection is TLS 1.2 or newer.</td></tr>
   </table>

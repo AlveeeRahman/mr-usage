@@ -16,7 +16,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 ### Fixed
 
 - A web address nested inside another one could reach the log with its credentials and query string intact.
-- The README said no provider needs a special key. xAI needs a Management key for its balance, and the new OpenAI card needs an Admin API key, best limited to reading usage.
+- The README said no provider needs a special key. xAI needs a Management key for its balance, and the new OpenAI card needs an API Platform organization Admin key.
 
 ### Security
 

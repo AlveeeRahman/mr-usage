@@ -3,7 +3,7 @@
 //! Verified 2026-12-23 against OpenAI's API reference
 //! (<https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/>):
 //! `GET https://api.openai.com/v1/organization/costs`, `Authorization: Bearer
-//! <Admin API key>`. OpenAI documents no endpoint for a balance, so this is a
+//! <Admin key>`. OpenAI documents no endpoint for a balance, so this is a
 //! spend card for the whole organization.
 //!
 //! Query: `start_time` (Unix seconds) is midnight UTC on the first of the month,
@@ -16,14 +16,19 @@
 //! next_page}`. `amount` is what is charged and `list_amount` is before
 //! discounts, so only `amount` is read.
 //!
-//! The key: an ordinary project key is refused with "Missing scopes:
+//! The key: OpenAI's admin guides
+//! (<https://developers.openai.com/api/docs/guides/admin-apis.md>) send people to
+//! the organization's Admin keys page on platform.openai.com for it. That is an
+//! API Platform organization Admin key. The Admin Console keys of a ChatGPT
+//! workspace are a different kind. An ordinary project key is refused with "Missing scopes:
 //! api.usage.read" (error text quoted by a developer in OpenAI's forum,
 //! <https://community.openai.com/t/introducing-the-usage-api-track-api-usage-and-costs-programmatically/1043058>).
 //! OpenAI staff say in the same forum that an organization owner chooses an
 //! Admin key's scopes on the Admin keys page
 //! (<https://community.openai.com/t/using-admin-key-but-getting-401-errors/1150303/22>),
-//! so a key can be limited to reading usage. An unlimited Admin key can manage
-//! users, projects and keys, which is why the note asks for a limited one.
+//! but the reference for creating one lists no scopes, so the note says to limit
+//! the key only if OpenAI offers the choice. An unlimited Admin key can manage
+//! users, projects and keys.
 //!
 //! Cost: the page states no price. It is a report, not inference.
 //!
@@ -145,7 +150,7 @@ impl Provider for OpenAi {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "Shows spend this month, not a balance: OpenAI has no balance call. Needs an Admin API key. Limit it to reading usage when you create it, because a full Admin key can manage your whole organization.",
+            "Shows spend this month, not a balance: OpenAI has no balance call. Needs an API Platform organization Admin key, made under Admin keys in the organization settings on platform.openai.com. A ChatGPT workspace key does not work. If OpenAI offers the choice, limit it to reading usage, because a full Admin key can manage your whole organization.",
         )
     }
 
@@ -161,7 +166,8 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
             return Err(if error_message(body).is_some_and(|m| lacks_permission(&m)) {
                 ProviderError::Unsupported(
-                    "This key cannot read usage. OpenAI shows costs only to an Admin API key with the usage permission.".into(),
+                    "This key cannot read usage. OpenAI shows costs only to an API Platform organization Admin key that may read usage."
+                        .into(),
                 )
             } else {
                 ProviderError::Unauthorized

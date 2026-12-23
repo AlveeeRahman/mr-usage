@@ -580,10 +580,10 @@ PROVIDERS = [
         head='See what you have spent on the OpenAI API this month',
         lead="Mr. Usage reads OpenAI's documented cost report with your own key and keeps a card refreshed on its own. Main number: what your whole OpenAI organization has spent this month, in dollars. It is spend and not a balance, because OpenAI documents no way to read what is left.",
         card='Main number: what your whole OpenAI organization has spent this month, in dollars. It is spend and not a balance, because OpenAI documents no way to read what is left.',
-        endpoint='GET https://api.openai.com/v1/organization/costs?start_time=<first of the month>&bucket_width=1d&limit=31', auth='Authorization: Bearer <Admin API key>',
+        endpoint='GET https://api.openai.com/v1/organization/costs?start_time=<first of the month>&bucket_width=1d&limit=31', auth='Authorization: Bearer <Admin key>',
         docs='https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/',
         cost="OpenAI's page states no price for this call. It is a cost report and runs no model.",
-        note='Needs an Admin API key, which only an organization owner can manage. An ordinary key is refused. When you create the key, limit it to reading usage, because a full Admin key can manage your whole organization. Months follow UTC.',
+        note='Needs an API Platform organization Admin key, made under Admin keys in the organization settings on platform.openai.com. An ordinary key is refused, and an Admin Console key of a ChatGPT workspace is a different kind that does not work here. If OpenAI offers the choice, limit the key to reading usage, because a full Admin key can manage your whole organization. Months follow UTC.',
     ),
     dict(
         id='fishaudio', name='Fish Audio',
