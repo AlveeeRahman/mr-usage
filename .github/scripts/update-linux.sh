@@ -51,8 +51,10 @@ echo -n "update-only-password" | gnome-keyring-daemon --unlock --components=secr
 
 SETTINGS="$XDG_CONFIG_HOME/io.github.alveeerahman.mr-usage/settings.json"
 window() { xdotool search --name '^Mr\. Usage$' 2>/dev/null | head -n1 || true; }
-# The app itself. An AppImage has a second process of the same name.
-program() { $SUDO readlink "/proc/$1/exe" || true; }
+# The app itself. An AppImage has a second process of the same name. The app
+# hides its own path. Root reads it anyway, except in the container of the .rpm
+# run, where there is no second process and a hidden path is the app.
+program() { $SUDO readlink "/proc/$1/exe" 2>/dev/null || { [ "$KIND" != rpm ] || echo "/usr/bin/mr-usage"; }; }
 app() { for pid in $(pgrep -x mr-usage || true); do case "$(program "$pid")" in */usr/bin/mr-usage*) echo "$pid" ;; esac; done; }
 copies() { app | wc -l; }
 start() {
@@ -88,6 +90,8 @@ start
 xdotool windowmove "$(window)" 210 130
 sleep 1
 before_place="$(place)"
+before_pid="$(app | head -n1)"
+[ -n "$before_pid" ] || fail "1.0 is not running before the update"
 
 # --- the update, with 1.0 still open ---
 # shellcheck disable=SC2086
@@ -97,8 +101,9 @@ want="$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Carg
 is "the new version is installed" "$("$BIN" --version)" "mr-usage $want"
 if [ "$(id -u)" = 0 ]; then start; else wait_open; fi
 is "one copy runs" "$(copies)" 1
-exe="$(program "$(app | head -n1)")"
-[ -n "$exe" ] && [[ "$exe" != *"(deleted)"* ]] && pass "and it is the new program" || fail "the old program is still running: $exe"
+now_pid="$(app | head -n1)"
+exe="$(program "$now_pid")"
+[ -n "$now_pid" ] && [ "$now_pid" != "$before_pid" ] && [[ "$exe" != *"(deleted)"* ]] && pass "and it is the new program" || fail "the old program is still running: $now_pid $exe"
 is "the window is where it was" "$(place)" "$before_place"
 is "the key is unchanged" "$(key)" "$KEY"
 is "the key of a provider that left is gone" "$(key xai || true)" ""

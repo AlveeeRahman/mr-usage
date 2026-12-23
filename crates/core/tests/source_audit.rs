@@ -258,6 +258,58 @@ fn only_the_button_checks_for_updates() {
     );
 }
 
+/// Some keys can do more than read a balance. A saved key is read back in three
+/// places: to see that it is there, to make the usage call, and to show its last
+/// four characters. The installers never read one, only the app's own
+/// `--forget-keys` runs from them.
+#[test]
+fn a_saved_key_is_read_only_for_its_usage_call() {
+    let mut reads = Vec::new();
+    let mut exposes = std::collections::BTreeSet::new();
+    for (path, text) in sources() {
+        let code = without_tests(&text);
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        for word in ["store.get(", "OsKeyStore.get(", "KeyStore::get(", ".get_password(", ".get_secret("] {
+            reads.extend(code.matches(word).map(|_| format!("{name} {word}")));
+        }
+        if code.contains("expose_secret()") && name != "fuzz.rs" {
+            exposes.insert(name);
+        }
+    }
+    reads.sort();
+    assert_eq!(
+        reads,
+        [
+            "commands.rs store.get(",
+            "keystore.rs .get_password(",
+            "poller.rs store.get(",
+            "poller.rs store.get(",
+        ]
+    );
+    let exposes: Vec<_> = exposes.iter().map(String::as_str).collect();
+    assert_eq!(exposes, ["dataforseo.rs", "higgsfield.rs", "keystore.rs", "net.rs", "redact.rs"]);
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for file in [
+        "installers/install.sh",
+        "installers/install.ps1",
+        "src-tauri/windows/one-copy.wxs",
+        "src-tauri/windows/update-in-place.nsh",
+    ] {
+        let text = std::fs::read_to_string(root.join(file)).unwrap().to_ascii_lowercase();
+        for reader in [
+            "secret-tool",
+            "find-generic-password",
+            "cmdkey",
+            "credread",
+            "credentialmanager",
+            "get-storedcredential",
+        ] {
+            assert!(!text.contains(reader), "{file} uses {reader}");
+        }
+    }
+}
+
 #[test]
 fn no_frontend_reachable_network_plugins() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src-tauri");

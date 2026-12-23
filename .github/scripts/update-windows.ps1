@@ -74,12 +74,12 @@ function Check-New($where) {
   Is 'one program file' $x.Count 1
   Is 'in the right folder' ($x[0].DirectoryName) $where
   Is 'and it is the new version' ($x[0].VersionInfo.ProductVersion) $Want
-  $s = Get-Content (Settings) -Raw | ConvertFrom-Json
-  Is 'settings are unchanged' "$($s.pollIntervalSecs) $($s.theme) $($s.view) $($s.pinned -join ',') $($s.collapsed -join ',') $($s.providerConfig.azurequantum) $($s.enabled -join ',')" '900 dark pinned tavily,serpapi tavily kept/as/typed serpapi'
   Is 'the key of a provider that left is gone' (Until 20 { -not ((& cmdkey.exe /list) -match 'xai\.mr-usage') }) $true
-  # With nothing enabled, a start turns on the providers whose key it can read.
+  # The app writes the file when it closes, without the provider that left.
   if ((Running).Count) { Stop-App }
   $s = Get-Content (Settings) -Raw | ConvertFrom-Json
+  Is 'settings are unchanged' "$($s.pollIntervalSecs) $($s.theme) $($s.view) $($s.pinned -join ',') $($s.collapsed -join ',') $($s.providerConfig.azurequantum) $($s.enabled -join ',')" '900 dark pinned tavily,serpapi tavily kept/as/typed serpapi'
+  # With nothing enabled, a start turns on the providers whose key it can read.
   $s.enabled = @()
   $s | ConvertTo-Json -Depth 5 | Set-Content (Settings) -NoNewline
   Start-App

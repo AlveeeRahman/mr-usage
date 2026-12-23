@@ -9,8 +9,9 @@ with the release's SHA256SUMS.txt, refuses to run anything whose checksum is
 not on that list, clears the download's mark-of-the-web (the checksum stands
 in for the publisher signature SmartScreen looks for), and runs the installer
 silently. Run it again to update: an older Mr. Usage is closed if it is open and
-replaced, and your settings and keys stay. -Uninstall first asks the app to delete the API keys it stored in
-Credential Manager, then runs the uninstaller and removes the settings folder.
+replaced, and your settings and keys stay. -Uninstall first asks the app to
+delete the API keys it stored in Credential Manager, then runs the uninstaller
+and removes the settings folder.
 
 Options:
   -Version TAG      a specific release instead of the latest, older ones too
