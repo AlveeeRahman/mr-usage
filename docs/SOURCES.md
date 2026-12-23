@@ -767,6 +767,34 @@ Not yet verified: That the permission called Account covers this call, since no 
 
 Not yet verified: Which plans include the API.
 
+## Key permissions
+
+What a key can do beyond the usage call. SendGrid, DeepL, Similarweb and the rest of Brevo are in their own sections above. All read 2026-12-23.
+
+| Provider | Fact | Source |
+| --- | --- | --- |
+| Apify | An unscoped token "can access all data in your account" and is the kind that can create or modify Actors. Scoped tokens exist. Whether one opens this call is not stated | https://docs.apify.com/account/api-tokens/limited-permissions |
+| Azure Quantum | Only a primary and a secondary key, both for the whole workspace. That a key can send jobs is inferred: the SDK builds its client, which has `submit_job` and `cancel_job`, from a connection string | https://learn.microsoft.com/en-us/azure/quantum/security-manage-access-keys, https://learn.microsoft.com/en-us/python/azure-quantum/azure.quantum.workspace |
+| Brevo | "Use an SMTP key, not an API key, for SMTP relay connections." SMTP keys are shown once, when made | https://developers.brevo.com/docs/smtp-integration, https://help.brevo.com/hc/en-us/articles/7959631848850 |
+| Brevo | The tracker key (`client_key`, or `ma-key` over REST) goes into the page's `<head>`. It identifies contacts by email and reports events, and events can trigger automations that send email | https://developers.brevo.com/docs/getting-started-with-js-implementation, https://developers.brevo.com/docs/getting-started-with-rest-implementation, https://help.brevo.com/hc/en-us/articles/17327042425746 |
+| Bright Data | Levels Admin, Finance, Ops, Limit and User, with an expiry date. Admin has full access, billing included. Which level opens this call is not stated | https://docs.brightdata.com/general/account/api-token |
+| Context7 | A key is read-only for account changes unless Write access was ticked. Without it a key reads libraries, rules and usage | https://context7.com/docs/howto/api-keys, https://context7.com/docs/howto/admin-mcp |
+| Deepgram | Owner and Admin have `billing:read`, Member does not. Owner also has project destroy and manages members and keys. That this call needs `billing:read` is not stated | https://developers.deepgram.com/docs/working-with-roles |
+| DigitalOcean | Custom Scopes can hold `billing:read` alone. Full Access grants `api:write`, everything the team role allows | https://docs.digitalocean.com/reference/api/create-personal-access-token/, https://docs.digitalocean.com/reference/api/scopes/ |
+| ElevenLabs | Keys can be limited by scope and credit quota. The API places Twilio calls, sends WhatsApp messages and makes keys. That `user_read` alone opens this call is not stated | https://elevenlabs.io/docs/overview/administration/workspaces/api-keys, https://elevenlabs.io/docs/api-reference/twilio/outbound-call, https://elevenlabs.io/docs/api-reference/service-accounts/api-keys/create |
+| fal.ai | BILLING reads usage, invoices, contracts and settings. READONLY "grants no write access". FULL has every permission | https://fal.ai/docs/documentation/model-apis/authentication/key-based |
+| Firecrawl | Usage is "read-only access to credit usage, activity, concurrency, and exports". Full access opens every data endpoint. Monitors can email people, who confirm first unless they are on the team, or call a webhook | https://docs.firecrawl.dev/features/key-restrictions, https://docs.firecrawl.dev/features/monitoring |
+| Fish Audio | A Scoped key holds only the scopes picked. `billing:read` covers this call and needs an owner or admin. A Classic key has nearly all scopes, among them `agents:session` for calls and `models:write` | https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes |
+| HeyGen | `GET /v3/users/me` needs `account:read`. A full access key is `*:*` | https://developers.heygen.com/docs/api-key-permissions |
+| Hunter | The API sends single emails through a connected account, starts sequences, and lists, creates, renames and deletes keys. No key limits are described | https://help.hunter.io/en/articles/1970956-hunter-api, https://hunter.io/openapi.json |
+| Luma | The newer Luma Agents API has its own keys, which start with `luma-api-`, and its own balance call, `GET https://agents.lumalabs.ai/v1/credits` with `{balance_credits}`. Not used by this card | https://docs.agents.lumalabs.ai/guides/usage/, https://docs.agents.lumalabs.ai/guides/faq/ |
+| NanoGPT | A key can create invitations that carry credit from the balance. The "Usage only" management token does not open this call | https://docs.nano-gpt.com/api-reference/endpoint/invitations-create, https://docs.nano-gpt.com/api-reference/management-api |
+| Novita AI | The GPU instance calls are authenticated with "Bearer {{API Key}}". Only one kind of key is described, so that any key opens them is inferred. A key can have an expiry date. No read-only key is described | https://docs.novita.ai/api-reference/gpu-instance-create-instance, https://docs.novita.ai/guides/llm-api-keys |
+| OpenSEO | "API keys are personal: anything an agent does with your key acts as you in the workspace." No scopes for keys are described | https://openseo.so/docs/mcp |
+| RunPod | Keys are All, Restricted or Read Only. Read and write access to GraphQL can create, edit and delete pods and endpoints. Which kind opens this call is not stated | https://docs.runpod.io/get-started/api-keys, https://www.runpod.io/blog/scoped-api-keys-runpod |
+| Soniox | The "Usage and limits" permission covers the usage summary | https://docs.soniox.com/guides/authentication/api-key-permissions |
+| Vast.ai | `user_read` covers Show User, and also saved environment variables, SSH keys and a list of API keys. `instance_write` creates and destroys machines, `billing_write` transfers credit. The console can limit a key when it is made | https://docs.vast.ai/api-reference/permissions, https://docs.vast.ai/guides/reference/api-keys, https://docs.vast.ai/api-reference/accounts/transfer-credit |
+
 ## Install scripts
 
 | Fact | State | Source |

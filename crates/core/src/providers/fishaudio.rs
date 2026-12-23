@@ -84,7 +84,9 @@ impl Provider for FishAudio {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows API credit. The credits of a Fish Audio website plan are separate and are not counted.")
+        Some(
+            "Make a Scoped key with only billing:read. A Classic key can spend your credit, place calls through your agents and delete your voices. Shows API credit. The credits of a Fish Audio website plan are separate and are not counted.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

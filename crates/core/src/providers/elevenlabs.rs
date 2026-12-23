@@ -114,7 +114,9 @@ impl Provider for ElevenLabs {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Counts characters in the current billing period. Overage spend shows as an extra when usage-based billing is on.")
+        Some(
+            "Make a restricted key just for Mr. Usage with only the user read permission. An unrestricted key can spend your credits, and place calls or send WhatsApp messages if you set those up. Counts characters in the current billing period. Overage spend shows as an extra when usage-based billing is on.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

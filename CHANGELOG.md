@@ -23,7 +23,7 @@ What changed in each release. The release notes on GitHub are copied from here.
   - Email, a new group: SendGrid and Brevo.
   - Search and scraping: You.com.
   - SEO and marketing: OpenSEO and Similarweb.
-- The add form shows what to know about a provider before you paste a key, such as which kind of key to make.
+- The add form shows what to know about a provider before you paste a key. For providers whose keys can also send mail, start servers or spend money, it says so and names the limited key to make where there is one.
 - Check for updates, a button that asks GitHub for the newest version number. It runs only when you press it, sends no key and downloads nothing.
 - Remove all keys, one step that empties the credential store of every key the app saved. Use it before uninstalling through the system.
 - Installing updates. Run the installer over an older Mr. Usage and it replaces it, closes it first if it is open, and keeps your settings and keys. On Windows it no longer suggests uninstalling first. An older installer no longer replaces a newer version.

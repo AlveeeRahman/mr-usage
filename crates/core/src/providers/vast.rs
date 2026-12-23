@@ -95,7 +95,9 @@ impl Provider for Vast {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows the account's prepaid balance. Vast.ai does not report a limit or a renewal date.")
+        Some(
+            "Make a separate key just for Mr. Usage with only the user_read permission. A full key can create and destroy machines, spend your balance and send credit to another account. Shows the account's prepaid balance. Vast.ai does not report a limit or a renewal date.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

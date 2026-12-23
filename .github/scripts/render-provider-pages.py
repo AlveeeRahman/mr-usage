@@ -33,7 +33,7 @@ PROVIDERS = [
         endpoint="GET https://api.firecrawl.dev/v2/team/credit-usage", auth="Authorization: Bearer <key>",
         docs="https://docs.firecrawl.dev/api-reference/endpoint/credit-usage",
         cost="Firecrawl's open-source API server bills nothing for this call: its credit-usage controller only reads the balance, and the billing function is never called from it. A live account confirmed it: the credit count did not move across polls.",
-        note="Pay-as-you-go accounts can run past zero into an overage allowance. The card clamps the figure at zero and lists the overage separately.",
+        note='Make a Limited key with only Usage turned on. A Full access key can spend your credits and set up monitors that send email. Pay-as-you-go accounts can run past zero into an overage allowance. The card clamps the figure at zero and lists the overage separately.',
     ),
     dict(
         id="serpapi", name="SerpApi",
@@ -63,7 +63,7 @@ PROVIDERS = [
         endpoint="GET https://context7.com/api/v2/usage?days=1", auth="Authorization: Bearer <key>",
         docs="https://context7.com/docs/api-reference/usage/get-api-usage",
         cost="Context7 documents the call as free: it does not count as a request.",
-        note="On pay-as-you-go plans nothing is included, so the card shows the month's request count and cost instead of a countdown.",
+        note="A key without Write access is enough. A key with it can remove members and change the spending limit. On pay-as-you-go plans nothing is included, so the card shows the month's request count and cost instead of a countdown.",
     ),
     dict(
         id="tavily", name="Tavily",
@@ -93,7 +93,7 @@ PROVIDERS = [
         endpoint="GET https://api.apify.com/v2/users/me/limits", auth="Authorization: Bearer <token>",
         docs="https://docs.apify.com/api/v2/users-me-limits-get",
         cost="The call reads what the console's Limits page shows. Apify does not list it as billable platform usage.",
-        note="",
+        note='Make a separate token just for Mr. Usage with an expiry date. An ordinary token can run code in your account and read everything stored there. Apify has limited tokens but does not say whether they open this call.',
     ),
     dict(
         id="hunter", name="Hunter",
@@ -103,7 +103,7 @@ PROVIDERS = [
         endpoint="GET https://api.hunter.io/v2/account", auth="Authorization: Bearer <key>",
         docs="https://hunter.io/api-documentation/v2#account",
         cost="Hunter documents the account call as free.",
-        note="The response carries the owner's name and email. They are never read.",
+        note="Hunter has no limited key. Any key can also send email from the accounts you connected to Hunter and start your sequences, so make a separate one just for Mr. Usage. The response carries the owner's name and email. They are never read.",
     ),
     dict(
         id="runway", name="Runway",
@@ -213,7 +213,7 @@ PROVIDERS = [
         endpoint='`GET https://api.novita.ai/openapi/v1/billing/balance/detail`', auth='`Authorization: Bearer <key>` header.',
         docs='https://docs.novita.ai/api-reference/basic-get-user-balance',
         cost='the balance call is a billing lookup, not a model request; the docs list no price and it consumes no balance.',
-        note='Shows the spendable balance. It includes the credit line, when Novita gives the account one.',
+        note='Novita AI has no read-only key. Any key can also create and delete GPU instances, which spends your balance, so make a separate one just for Mr. Usage with an expiry date. Shows the spendable balance. It includes the credit line, when Novita gives the account one.',
     ),
     dict(
         id='fal', name='fal.ai',
@@ -223,7 +223,7 @@ PROVIDERS = [
         endpoint='`GET https://api.fal.ai/v1/account/billing?expand=credits`', auth='`Authorization: Key <key>` header; the key must be on the READONLY or BILLING preset (permission billing:usage:read). A key without it gets 403, shown as "unsupported" with that hint.',
         docs='https://fal.ai/docs/platform-apis/v1/account/billing',
         cost='the billing call is an account lookup, not a model request; the docs list no price and it consumes no credits.',
-        note='Needs a key on the READONLY or BILLING preset (permission billing:usage:read).',
+        note='Make a key on the BILLING or READONLY preset (permission billing:usage:read). A key on the FULL preset can also deploy apps and start machines.',
     ),
     dict(
         id='siliconflow', name='SiliconFlow',
@@ -243,7 +243,7 @@ PROVIDERS = [
         endpoint='`GET https://api.elevenlabs.io/v1/user/subscription`', auth='',
         docs='https://elevenlabs.io/docs/api-reference/user/subscription/get',
         cost='the docs list no price for this call; it reads the subscription and generates no speech.',
-        note='Counts characters in the current billing period. Overage spend appears in the details when usage-based billing is on.',
+        note='Make a restricted key just for Mr. Usage with only the user read permission. An unrestricted key can spend your credits, and place calls or send WhatsApp messages if you set those up. Counts characters in the current billing period. Overage spend appears in the details when usage-based billing is on.',
     ),
     dict(
         id='deepgram', name='Deepgram',
@@ -273,7 +273,7 @@ PROVIDERS = [
         endpoint='`GET https://api.heygen.com/v3/users/me`', auth='',
         docs='https://developers.heygen.com/user-profile',
         cost='the docs list no price for this call and present it as the way to check remaining quota before generating.',
-        note="Shows the wallet balance, the subscription's premium credits or the metered spend, whichever the account uses.",
+        note="Make a key with only the account:read permission. A full access key can spend your credits and delete your videos, avatars and voices. Shows the wallet balance, the subscription's premium credits or the metered spend, whichever the account uses.",
     ),
     dict(
         id='stability', name='Stability AI',
@@ -303,7 +303,7 @@ PROVIDERS = [
         endpoint='`GET https://api.lumalabs.ai/dream-machine/v1/credits`', auth='',
         docs='https://docs.lumalabs.ai/reference/getcredits',
         cost='the docs list no price for this call; it reads the balance and generates no video.',
-        note="For Dream Machine API keys. Luma's newer API Platform keys are documented elsewhere.",
+        note="Works with Dream Machine API keys only. Keys from the newer Luma Agents API, which start with luma-api-, are not supported.",
     ),
     dict(
         id='recraft', name='Recraft',
@@ -323,7 +323,7 @@ PROVIDERS = [
         endpoint='`POST https://api.runpod.io/graphql`', auth='',
         docs='https://graphql-spec.runpod.io/',
         cost="RunPod's pages state no price for reading the account; the query starts no pod.",
-        note='Shows the prepaid balance and the current hourly burn. RunPod says this GraphQL API retires in early 2027.',
+        note='Make a separate Read Only or Restricted key just for Mr. Usage. RunPod does not say whether those open this call, and it is untested with a real key. A key set to All can create and delete pods and spend your balance. Shows the prepaid balance and the current hourly burn. RunPod says this GraphQL API retires in early 2027.',
     ),
     dict(
         id='vast', name='Vast.ai',
@@ -333,7 +333,7 @@ PROVIDERS = [
         endpoint='`GET https://console.vast.ai/api/v0/users/current`', auth='',
         docs='https://docs.vast.ai/api-reference/accounts/show-user',
         cost='the page states no price; the call reads the account record and rents nothing.',
-        note="Shows the account's prepaid balance. Vast.ai does not report a limit or a renewal date.",
+        note="Make a separate key just for Mr. Usage with only the user_read permission. A full key can create and destroy machines, spend your balance and send credit to another account. Shows the account's prepaid balance. Vast.ai does not report a limit or a renewal date.",
     ),
     dict(
         id='digitalocean', name='DigitalOcean',
@@ -343,7 +343,7 @@ PROVIDERS = [
         endpoint='`GET https://api.digitalocean.com/v2/customers/my/balance`', auth='',
         docs='https://docs.digitalocean.com/reference/api/digitalocean/#tag/Billing/operation/balance_get',
         cost='the page states no price; the API is rate limited (5000 requests per hour), not billed.',
-        note="The token needs the billing:read scope. Shows credit left and this month's usage; a balance owed appears in the details.",
+        note="Make a token with only the billing:read scope. A Full Access token can create and delete servers. Shows credit left and this month's usage; a balance owed appears in the details.",
     ),
     dict(
         id='azurequantum', name='Azure Quantum',
@@ -353,7 +353,7 @@ PROVIDERS = [
         endpoint='`GET <workspace address>/quotas?api-version=2026-01-15-preview`', auth='',
         docs='https://learn.microsoft.com/en-us/rest/api/azurequantum/dataplane/quotas/list?view=rest-azurequantum-dataplane-2026-01-15-preview',
         cost='the page states no price; listing quotas runs no job and Azure Quantum bills job execution.',
-        note='Shows the largest job-hours quota as hours and minutes. The key is a workspace API key, sent in the x-ms-quantum-api-key header.',
+        note='Azure offers no read-only key. A workspace key can also send jobs, which can cost money. Shows the largest job-hours quota as hours and minutes. The key is a workspace API key, sent in the x-ms-quantum-api-key header.',
     ),
     dict(
         id='ibmquantum', name='IBM Quantum',
@@ -513,7 +513,7 @@ PROVIDERS = [
         endpoint='POST https://api.nano-gpt.com/api/check-balance', auth='x-api-key: <key>',
         docs='https://docs.nano-gpt.com/api-reference/endpoint/check-balance',
         cost="NanoGPT's page states no price for this call. It reads the balance and runs no model.",
-        note="The response also carries your account's Nano deposit address. The app never reads it.",
+        note="NanoGPT has no read-only key for this call. Any key can also spend your balance or give it away in an invitation, so make a separate one just for Mr. Usage. The response also carries your account's Nano deposit address. The app never reads it.",
     ),
     dict(
         id='higgsfield', name='Higgsfield',
@@ -563,7 +563,7 @@ PROVIDERS = [
         endpoint='POST https://app.openseo.so/mcp (one fixed request: the whoami tool)', auth='Authorization: Bearer <key>',
         docs='https://openseo.so/docs/mcp',
         cost="OpenSEO's own source describes this call as using no credits.",
-        note='For OpenSEO Cloud. The first call on a new account also sets up its billing record, at no cost. A self-hosted OpenSEO has no credits of its own: it spends your DataForSEO account, so use the DataForSEO card for that.',
+        note='OpenSEO has no limited key. Any key can do what you can do there, such as start paid jobs and make reports public, so make a separate one just for Mr. Usage. For OpenSEO Cloud. The first call on a new account also sets up its billing record, at no cost. A self-hosted OpenSEO has no credits of its own: it spends your DataForSEO account, so use the DataForSEO card for that.',
     ),
     dict(
         id='fishaudio', name='Fish Audio',
@@ -573,7 +573,7 @@ PROVIDERS = [
         endpoint='GET https://api.fish.audio/wallet/self/api-credit', auth='Authorization: Bearer <key>',
         docs='https://docs.fish.audio/api-reference/endpoint/wallet/get-api-credit',
         cost="Fish Audio's page states no price for this call. It reads the balance and makes no speech.",
-        note='The credits of a Fish Audio website plan are separate and are not counted.',
+        note='Make a Scoped key with only billing:read. A Classic key can spend your credit, place calls through your agents and delete your voices. The credits of a Fish Audio website plan are separate and are not counted.',
     ),
     dict(
         id='soniox', name='Soniox',
@@ -583,7 +583,7 @@ PROVIDERS = [
         endpoint='GET https://api.soniox.com/v1/usage/summary?start_time=<first of the month>&end_time=<now>', auth='Authorization: Bearer <project API key>',
         docs='https://docs.soniox.com/api-reference/other/get_usage_summary',
         cost="Soniox's page states no price for this call. It reads past usage and transcribes nothing.",
-        note='Works with an ordinary project key. Soniox shows the prepaid balance only to an organization key, so the card shows spend. Months follow UTC.',
+        note='Make a key with only Usage and limits turned on. A full access key can spend your credit and delete your files. Works with an ordinary project key. Soniox shows the prepaid balance only to an organization key, so the card shows spend. Months follow UTC.',
     ),
     dict(
         id='gradium', name='Gradium',

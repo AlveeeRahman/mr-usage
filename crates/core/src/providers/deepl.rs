@@ -113,7 +113,7 @@ impl Provider for DeepL {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "Make a separate key just for Mr. Usage with only the usage:read permission. A key without that limit can also translate, which uses up your characters. Accounts in DeepL's US and Japan regions are not supported.",
+            "Make a separate key just for Mr. Usage with only the usage:read permission. DeepL offers that on its API Pro, Developer, Growth and Enterprise plans. A key without that limit can also translate, which uses up your characters. Accounts in DeepL's US and Japan regions are not supported.",
         )
     }
 

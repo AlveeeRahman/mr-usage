@@ -99,7 +99,9 @@ impl Provider for Soniox {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows what this key's project has spent this month. Soniox shows the balance only to an organization key.")
+        Some(
+            "Make a key with only Usage and limits turned on. A full access key can spend your credit and delete your files. Shows what this key's project has spent this month. Soniox shows the balance only to an organization key.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {
