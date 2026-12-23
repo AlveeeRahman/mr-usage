@@ -120,7 +120,8 @@ export function read(view: ProviderView): Reading {
   if (!latest) return { ...EMPTY, kind: view.error ? "none" : "waiting" };
 
   const today = changeToday(view);
-  const periodEnd = latest.periodEndMs ? `${view.id === "serpapi" ? "Renews" : "Period ends"} ${day(latest.periodEndMs)}` : "";
+  const ended = latest.periodEndMs !== null && latest.periodEndMs < Date.now();
+  const periodEnd = latest.periodEndMs ? `${ended ? "Period ended" : view.id === "serpapi" ? "Renews" : "Period ends"} ${day(latest.periodEndMs)}` : "";
   const word = unitWord(view);
   const limit = latest.limit !== null && latest.limit > 0 ? latest.limit : null;
 
@@ -179,6 +180,22 @@ export function read(view: ProviderView): Reading {
 
   const first = latest.extra[0];
   return { ...EMPTY, kind: "plain", left: first ? `${first[0]}: ${extraText(first[1])}` : "", right: periodEnd };
+}
+
+/** What went wrong with the last check, in words that say who and what to do. The core's own message is in the details. */
+export function trouble(view: ProviderView): string {
+  const { kind, message } = view.error!;
+  const name = view.displayName;
+  if (kind === "unauthorized") return `${name} rejected this key.`;
+  if (kind === "transport") {
+    if (message.includes("timed out")) return `${name} took too long to answer.`;
+    if (message.includes("could not connect")) return `Couldn’t reach ${name}. Check your internet connection.`;
+    return `The answer from ${name} didn’t come through.`;
+  }
+  const status = /^The vendor returned HTTP (\d+)\.$/.exec(message)?.[1];
+  if (status) return Number(status) >= 500 ? `${name} is having trouble right now (HTTP ${status}).` : `${name} refused the request (HTTP ${status}).`;
+  if (message.startsWith("The vendor's response did not match")) return `${name} sent an answer that Mr. Usage can’t read.`;
+  return message.replace(/^The vendor\b/, name).replace("Rate limited by the vendor", `${name} wants fewer checks`);
 }
 
 /** What a provider will show once it has a key. */

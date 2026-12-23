@@ -87,7 +87,7 @@ flowchart LR
 
 1. Open Mr. Usage. The "Add provider" panel is open on first run.
 2. Pick a provider, paste its API key and press Save key. The panel shows the exact web address the app will call for that provider. The field clears as soon as the key is saved.
-3. A card appears and fills in within about 15 seconds: what is left, out of what, when the plan renews, and a small chart of today's readings.
+3. A card appears and fills in within a few seconds: what is left, out of what, when the plan renews, and a small chart of today's readings.
 
 Repeat for each provider you use. A card gets a yellow "Low" badge under 20% left and a red "Nearly out" badge under 5%.
 

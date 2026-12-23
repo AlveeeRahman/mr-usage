@@ -58,7 +58,7 @@ function option(match: Match, query: string): HTMLElement {
     sign = icon("add", "sign");
     end = h("span", "row-action", "Add key", icon("go"));
   }
-  if (via && !view.displayName.toLowerCase().includes(via)) line = `${category}, matches "${via}"`;
+  if (via && !view.displayName.toLowerCase().includes(via)) line = `${line === category ? "" : `${line}. `}${category}, matches "${via}"`;
 
   const node = h("div", "match", h("span", "match-icon", sign), h("span", "match-name", h("span", "", ...marked(view.displayName, query)), h("span", "match-line", line)), end);
   node.id = `match-${index}`;

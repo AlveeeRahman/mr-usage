@@ -21,7 +21,7 @@
   --field: #fff;
   --gold: #f1b82d;
   --gold-hover: #f7c645;
-  --gold-ink: #b97f00;
+  --gold-ink: #a06d00;
   --on-gold: #17140d;
   --red: #b3261e;
   --red-ink: #a3211a;
@@ -120,12 +120,18 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .icon, .sign {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.icon-move { stroke-width: 3.2; }
+.icon-critical { fill: currentColor; stroke: none; }
+/* On screens without extra pixels, lines land on whole ones. */
+@media (max-resolution: 1.2dppx) {
+  .icon { stroke-width: 2.667; }
+  .icon-low { stroke-width: 2.5; }
+  .icon-failed { stroke-width: 2.25; }
+}
 
 .sign { flex: none; width: 16px; height: 16px; }
 .sign.low { color: var(--gold-ink); }
@@ -200,12 +206,12 @@ body[data-worst="critical"] { --glow: rgb(224 64 48 / 0.2); --glow-edge: rgb(224
 
 .brand { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
 .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
-.logo { flex: none; width: 30px; height: 30px; }
+.logo { flex: none; width: 32px; height: 32px; }
 .logo .tile { fill: #17140d; }
-.logo .bar-1 { fill: #fffdfa; }
-.logo .bar-2 { fill: var(--gold); }
-:root[data-theme="dark"] .logo .tile { fill: var(--gold); }
-:root[data-theme="dark"] .logo :is(.bar-1, .bar-2) { fill: #17140d; }
+.logo .rim { fill: none; stroke: #7a6f59; stroke-width: 0.5; }
+.logo .groove { fill: #6f6552; }
+.logo .bar { fill: #fffdfa; }
+.logo .last { fill: #f1b82d; }
 .bar-end { display: flex; gap: 8px; }
 
 /* ---------- buttons ---------- */
@@ -433,7 +439,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 .grip:active { cursor: grabbing; }
 
 .badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px 5px 7px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; }
-.badge .icon { width: 14px; height: 14px; }
+.badge .icon { width: 16px; height: 16px; margin: -1px 0; }
 .badge.low { background: var(--gold); color: var(--on-gold); }
 .badge.critical { background: var(--red); color: var(--on-red); }
 
@@ -649,6 +655,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 .settings .actions, .updates .answer-box:empty + .actions { margin-top: 0; }
 
 /* The new theme opens as a circle over the old one. */
+.veil { position: fixed; inset: 0; z-index: 10; opacity: 0; pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* ---------- window sizes ---------- */
@@ -748,6 +755,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 }
 
 @media (forced-colors: active) {
+  .sign, .error-strip > .icon, .search-icon { color: CanvasText !important; }
   .gauge .track { fill: Canvas; stroke: CanvasText; }
   .gauge .fill { fill: Highlight !important; }
   .gauge .needle, .day .dot { fill: CanvasText; }

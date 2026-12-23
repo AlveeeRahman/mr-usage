@@ -60,7 +60,6 @@ const ALSO: Readonly<Record<string, string>> = {
   venice: "private uncensored",
   vercelgateway: "ai gateway v0",
   wavespeed: "wave speed images video",
-  xai: "grok",
   youcom: "you search",
 };
 

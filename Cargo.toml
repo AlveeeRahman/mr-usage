@@ -19,7 +19,7 @@ base64 = "=0.23.1"
 jiff = { version = "=0.2.38", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo", "tzdb-concatenated"] }
 keyring = { version = "=4.2.0", default-features = false, features = ["v1"] }
 libc = "=0.2.190"
-notify-rust = "4.18"
+notify-rust = "=4.18.2"
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 secrecy = { version = "=0.10.3", features = ["serde"] }

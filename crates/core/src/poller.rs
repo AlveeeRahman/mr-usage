@@ -10,6 +10,8 @@ use std::time::Duration;
 use jiff::{SignedDuration, Timestamp};
 use secrecy::SecretString;
 use serde::Serialize;
+use tokio::sync::Notify;
+use tokio::task::JoinSet;
 
 use crate::keystore::{KeyStore, KeystoreError};
 use crate::level::Level;
@@ -135,6 +137,9 @@ pub struct Poller {
     clock: Arc<dyn Clock>,
     sink: Sink,
     state: Mutex<State>,
+    /// Rung when something may be due before the next tick: a new key should
+    /// show its first reading at once.
+    wake: Notify,
 }
 
 fn after(ts: Timestamp, d: Duration) -> Timestamp {
@@ -206,6 +211,7 @@ impl Poller {
                 enabled: settings.enabled.clone(),
                 config: settings.provider_config.clone(),
             }),
+            wake: Notify::new(),
         })
     }
 
@@ -400,6 +406,7 @@ impl Poller {
                 (self.sink)(view);
             }
         }
+        self.wake.notify_one();
     }
 
     /// A new key was stored: forget the old account's history and poll soon.
@@ -439,6 +446,7 @@ impl Poller {
             }
         }
         self.emit(id);
+        self.wake.notify_one();
     }
 
     pub fn key_forgotten(&self, id: &str) {
@@ -491,19 +499,18 @@ impl Poller {
             self.providers
                 .iter()
                 .map(|p| p.id())
-                .filter(|id| {
-                    state.enabled.iter().any(|e| e == id)
-                        && state
-                            .runtime
-                            .get(id)
-                            .is_some_and(|rt| rt.has_key && !rt.in_flight && rt.next_due.is_some_and(|d| d <= now))
-                })
+                .filter(|id| Self::is_due(&state, id, now))
                 .collect()
         };
-        let mut polls = tokio::task::JoinSet::new();
+        let mut polls = JoinSet::new();
         for id in due {
             let poller = Arc::clone(self);
-            polls.spawn(async move { poller.poll_one(id).await });
+            polls.spawn(async move {
+                // Another step may have polled it since.
+                if Self::is_due(&poller.lock(), id, now) {
+                    let _ = poller.poll_one(id).await;
+                }
+            });
         }
         while let Some(joined) = polls.join_next().await {
             // Each poll records its own outcome in the provider's runtime. A
@@ -513,6 +520,14 @@ impl Poller {
                 tracing::warn!(error = %e, "poll task failed");
             }
         }
+    }
+
+    fn is_due(state: &State, id: &str, now: Timestamp) -> bool {
+        state.enabled.iter().any(|e| e == id)
+            && state
+                .runtime
+                .get(id)
+                .is_some_and(|rt| rt.has_key && !rt.in_flight && rt.next_due.is_some_and(|d| d <= now))
     }
 
     /// A last attempt in the future means the clock was set back. Times
@@ -530,11 +545,15 @@ impl Poller {
         }
     }
 
-    /// Run `tick` forever. Abort the task to stop.
+    /// Run `tick` forever. Abort the task to stop. A step still waiting for a
+    /// slow vendor does not hold up the next one.
     pub async fn run(self: Arc<Self>) {
+        let mut steps = JoinSet::new();
         loop {
-            self.tick().await;
-            tokio::time::sleep(TICK).await;
+            let poller = Arc::clone(&self);
+            steps.spawn(async move { poller.tick().await });
+            while steps.try_join_next().is_some() {}
+            let _ = tokio::time::timeout(TICK, self.wake.notified()).await;
         }
     }
 
@@ -777,6 +796,51 @@ mod tests {
         advance(&h.clock, 300);
         h.poller.tick().await;
         assert_eq!(h.mock.calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_new_key_is_checked_at_once_and_once() {
+        let h = harness(Ok(1000), false, true).await;
+        let running = tokio::spawn(Arc::clone(&h.poller).run());
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(h.mock.calls.load(Ordering::SeqCst), 0);
+        // The order in which the window saves a key.
+        h.poller.key_saved("mock");
+        h.poller.apply_settings(&Settings {
+            enabled: vec!["mock".into()],
+            ..Settings::default()
+        });
+        let read = async {
+            while h.poller.view_of("mock").unwrap().latest.is_none() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        tokio::time::timeout(TICK / 3, read).await.expect("waited for the next tick");
+        // Later settings changes ring the bell too and must not poll again.
+        h.poller.apply_settings(&Settings {
+            enabled: vec!["mock".into()],
+            poll_interval_secs: 900,
+            ..Settings::default()
+        });
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        running.abort();
+        assert_eq!(h.mock.calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_slow_vendor_does_not_hold_up_the_next_step() {
+        let (poller, provider, _, settings) = scripted("mock-key-123", true, |_, _| Ok(Snapshot::at(Timestamp::UNIX_EPOCH)));
+        poller.load_key_presence().await;
+        poller.apply_settings(&settings);
+        let running = tokio::spawn(Arc::clone(&poller).run());
+        provider.entered.notified().await;
+        // The first answer is still out. A new key is asked about all the same.
+        poller.key_saved("mock");
+        poller.apply_settings(&settings);
+        tokio::time::timeout(TICK / 3, provider.entered.notified())
+            .await
+            .expect("waited for the slow answer");
+        running.abort();
     }
 
     #[tokio::test]

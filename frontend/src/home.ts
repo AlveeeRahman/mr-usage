@@ -73,7 +73,10 @@ function jumpChip(mark: Mark, arrive: boolean): HTMLButtonElement {
   }
   if (chip.dataset.kind !== mark.kind) {
     chip.dataset.kind = mark.kind;
-    chip.firstElementChild!.replaceChildren(icon(mark.kind === "error" ? "failed" : mark.kind, `sign ${mark.kind}`));
+    chip.firstElementChild!.replaceChildren(
+      icon(mark.kind === "error" ? "failed" : mark.kind, `sign ${mark.kind}`),
+      h("span", "sr", mark.kind === "low" ? "Low, " : mark.kind === "critical" ? "Nearly out, " : ""),
+    );
   }
   chip.lastElementChild!.textContent = mark.text;
   return chip;
@@ -292,7 +295,7 @@ function firstRun(): void {
     "how",
     step(1, "Pick a provider", `Search the ${views.size} APIs it can read.`),
     step(2, "Paste its key", `It goes straight to ${storeName()}.`),
-    step(3, "See what is left", "The first reading takes about 15 seconds."),
+    step(3, "See what is left", "The first reading takes a few seconds."),
   );
   const words = h(
     "div",

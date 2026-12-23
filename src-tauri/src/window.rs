@@ -150,7 +150,7 @@ pub fn remember_geometry(app: &AppHandle) {
     if !state.window_changed.swap(false, Ordering::Relaxed) {
         return;
     }
-    let Some(window) = app.get_window("main") else { return };
+    let Some(window) = app.get_webview_window("main") else { return };
     let (Ok(false), Ok(false), Ok(maximized)) = (window.is_minimized(), window.is_fullscreen(), window.is_maximized()) else {
         return;
     };

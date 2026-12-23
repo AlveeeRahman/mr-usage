@@ -7,7 +7,7 @@ import { makeGauge, type Gauge } from "./gauge";
 import { moveBy, startDrag } from "./drag";
 import { errorText, forgetKey, refresh, type ProviderView } from "./ipc";
 import { fadeIn, play, pop } from "./motion";
-import { amount, extraText, interval, read, when, type Reading } from "./reading";
+import { amount, extraText, interval, read, trouble, when, type Reading } from "./reading";
 import { hints, keyed, outage, ui, views } from "./state";
 import { openAdd } from "./add";
 import { apply } from "./home";
@@ -127,7 +127,8 @@ export function patch(card: Card, delay = 0): void {
   card.grip.hidden = ui.view !== "pinned" || shownPins().length < 2;
   card.pin.setAttribute("aria-pressed", String(pinned));
   card.pin.title = pinned ? "Unpin" : "Pin";
-  card.pin.setAttribute("aria-label", `${card.pin.title} ${view.displayName}`);
+  // The pressed state says the rest.
+  card.pin.setAttribute("aria-label", `Pin ${view.displayName}`);
   card.chevron.setAttribute("aria-expanded", String(open));
   card.chevron.title = open ? "Less" : "More";
   card.chevron.setAttribute("aria-label", `${card.chevron.title} about ${view.displayName}`);
@@ -157,7 +158,7 @@ export function patch(card: Card, delay = 0): void {
 
   const lines =
     reading.kind === "waiting"
-      ? ["It runs within 15 seconds"]
+      ? ["It takes a few seconds"]
       : down
         ? [view.lastSuccessMs ? `Last reading ${when(view.lastSuccessMs)}` : ""]
         : [reading.left, reading.right];
@@ -171,7 +172,7 @@ export function patch(card: Card, delay = 0): void {
 function patchError(card: Card, view: ProviderView, failed: boolean, animate: boolean): void {
   const slot = card.parts.error;
   const error = failed ? view.error : null;
-  const text = error ? error.message + (view.lastSuccessMs && view.latest ? ` Last reading ${when(view.lastSuccessMs)}.` : "") : "";
+  const text = error ? trouble(view) + (view.lastSuccessMs && view.latest ? ` Last reading ${when(view.lastSuccessMs)}.` : "") : "";
   const key = error ? `${error.kind}:${text}` : "";
   if (card.errorKey !== key) {
     const hadFocus = slot.contains(document.activeElement);
@@ -196,7 +197,7 @@ function patchError(card: Card, view: ProviderView, failed: boolean, animate: bo
 
 function fillDetails(card: Card, view: ProviderView): void {
   const asking = ui.asking.has(card.id);
-  const key = JSON.stringify([view.latest, view.history.length, view.lastSuccessMs, view.pollIntervalSecs, view.config, hints.get(card.id), asking, card.busy, card.message]);
+  const key = JSON.stringify([view.latest, view.history.length, view.lastSuccessMs, view.error, view.pollIntervalSecs, view.config, hints.get(card.id), asking, card.busy, card.message]);
   if (card.detailsKey === key) return;
   const inside = document.activeElement instanceof Element && card.details.contains(document.activeElement) ? document.activeElement.getAttribute("data-key") : null;
   card.detailsKey = key;
@@ -210,6 +211,7 @@ function fillDetails(card: Card, view: ProviderView): void {
   if (view.configField && view.config) fact(view.configField.label, view.config);
   fact("Last reading", view.lastSuccessMs ? when(view.lastSuccessMs) : "None yet");
   fact("Checks every", interval(view.pollIntervalSecs));
+  if (view.error) fact("Last check", view.error.message);
   const hint = hints.get(card.id);
   if (hint) fact("Key", hint);
 
@@ -295,7 +297,10 @@ export async function refreshCard(id: string, quiet = false): Promise<boolean> {
   if (cards.get(id) !== card) return false;
   patch(card);
   if (failure && !quiet) tell(card, failure);
-  else if (!quiet) say(views.get(id)?.error?.message ?? `${views.get(id)?.displayName} is up to date`);
+  else if (!quiet) {
+    const view = views.get(id);
+    if (view) say(view.error ? trouble(view) : `${view.displayName} is up to date`);
+  }
   return !failure;
 }
 

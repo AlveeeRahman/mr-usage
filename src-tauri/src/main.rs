@@ -163,10 +163,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             window::create_main(app, settings.window)?;
 
             let handle = app.handle().clone();
-            let watch = Arc::new(Mutex::new(Watch {
-                alerts: settings.alerts,
-                ..Watch::default()
-            }));
+            let watch = Arc::new(Mutex::new(Watch::new(settings.alerts)));
             let seen = Arc::clone(&watch);
             let sink: Sink = Arc::new(move |view: &ProviderView| {
                 if let Err(e) = handle.emit(UPDATE_EVENT, view) {

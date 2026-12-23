@@ -3,7 +3,7 @@ import { $, button, h, isBusy, say, setBusy, setLabel } from "./dom";
 import { apply } from "./home";
 import { icon, type IconName } from "./icons";
 import { checkForUpdates, errorText, forgetAllKeys, listProviders, updateSettings, wipeNow, type Alerts, type Theme } from "./ipc";
-import { calm, EASE, fadeIn } from "./motion";
+import { calm, EASE, fadeIn, play } from "./motion";
 import { unpin } from "./pins";
 import { interval } from "./reading";
 import { segment, type Option } from "./segment";
@@ -209,7 +209,8 @@ function updates(): HTMLElement {
           show("new", "newVersion", `Version ${found.latest} is out`, `You have ${found.current}. Get the new one from this page:`, releasesPage(found.releasesPage));
         } else show("ok", "done", "You have the newest version", `This is ${found.current}.`);
       } catch (err) {
-        show("error", "failed", "The check didn’t finish", errorText(err));
+        const why = errorText(err);
+        show("error", "failed", "The check didn’t finish", why.startsWith("Network error") ? "Couldn’t reach GitHub. Check your internet connection." : why);
       }
       setBusy(check, false);
       setLabel(check, "Check again");
@@ -244,6 +245,9 @@ const root = document.documentElement;
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 
 /** `by` is the button pressed. The new theme opens from there as a circle. */
+/** WebKitGTK 2.52 crashes the whole app on a view transition when there is no graphics acceleration, so Linux fades instead. */
+const canReveal = "startViewTransition" in document && !navigator.userAgent.includes("Linux");
+
 export function setTheme(theme: Theme, by?: HTMLElement): void {
   ui.theme = theme;
   const next = theme === "dark" || (theme === "system" && systemDark.matches) ? "dark" : "light";
@@ -251,8 +255,19 @@ export function setTheme(theme: Theme, by?: HTMLElement): void {
   const change = () => {
     root.dataset.theme = next;
   };
-  if (next === now || !by || calm() || !("startViewTransition" in document)) {
+  if (next === now || !by || calm()) {
     change();
+    return;
+  }
+  if (!canReveal) {
+    const veil = h("div", "veil");
+    const before = getComputedStyle(root).backgroundColor;
+    sheet.append(veil);
+    change();
+    const fade = play(veil, [{ backgroundColor: before, opacity: 1 }, { backgroundColor: before, opacity: 0 }], { duration: 320, easing: "ease-out" });
+    const drop = () => veil.remove();
+    if (fade) fade.finished.then(drop, drop);
+    else drop();
     return;
   }
   const box = by.getBoundingClientRect();

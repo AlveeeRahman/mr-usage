@@ -8,7 +8,7 @@ import { icon } from "./icons";
 import { errorText, saveKey, setProviderConfig, type ProviderView } from "./ipc";
 import { fadeIn, play, pop } from "./motion";
 import { pin } from "./pins";
-import { amount, CATEGORIES, read } from "./reading";
+import { amount, CATEGORIES, read, trouble } from "./reading";
 import { marked } from "./search";
 import { closeSheet, openSheet, sheetTop } from "./sheet";
 import { storeName, ui, views } from "./state";
@@ -261,7 +261,7 @@ async function submit(view: ProviderView, key: string, config: { value: string |
 function waitForReading(mine: Run, view: ProviderView, since: number): void {
   const gauge = makeGauge();
   const content = mine.steps[2].content;
-  content.replaceChildren(h("p", "plain", `Asking ${view.displayName}`), gauge.node, h("p", "fine", "The first check runs within 15 seconds. You can close this and it carries on."));
+  content.replaceChildren(h("p", "plain", `Asking ${view.displayName}`), gauge.node, h("p", "fine", "This takes a few seconds. You can close this and it carries on."));
   const watch = window.setInterval(() => {
     const now = views.get(view.id);
     if (run !== mine || !sheet.open || !now?.hasKey) {
@@ -275,7 +275,7 @@ function waitForReading(mine: Run, view: ProviderView, since: number): void {
       return;
     }
     window.clearInterval(watch);
-    if (now.error && !fresh) failed(mine, now, now.error.message, now.error.kind === "unauthorized");
+    if (now.error && !fresh) failed(mine, now, trouble(now), now.error.kind === "unauthorized");
     else landed(mine, now);
   }, 200);
 }
@@ -289,7 +289,7 @@ function failed(mine: Run, view: ProviderView, message: string, refused: boolean
   }
   const strip = h("div", "error-strip", icon("failed"), h("p", "", message));
   strip.setAttribute("role", "alert");
-  mine.steps[2].content.replaceChildren(strip, h("p", "fine", "The key is saved, and Mr. Usage keeps trying."), endButtons(view));
+  mine.steps[2].content.replaceChildren(strip, h("p", "fine", view.error?.kind === "unsupported" ? "The key is saved. It is checked again once you change it or its settings." : "The key is saved, and Mr. Usage keeps trying."), endButtons(view));
   fadeIn(strip);
   mine.finished = true;
 }

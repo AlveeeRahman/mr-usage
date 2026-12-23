@@ -37,6 +37,13 @@ pub struct Watch {
 }
 
 impl Watch {
+    pub fn new(alerts: Alerts) -> Self {
+        Self {
+            alerts,
+            levels: HashMap::new(),
+        }
+    }
+
     /// A new reading. Returns its level if this is the one that crossed the
     /// line. The first reading never is: the window has just opened, or the
     /// key was just added, and the card is in front of the user.
@@ -55,16 +62,9 @@ impl Watch {
 mod tests {
     use super::*;
 
-    fn watch(alerts: Alerts) -> Watch {
-        Watch {
-            alerts,
-            ..Watch::default()
-        }
-    }
-
     #[test]
     fn each_crossing_is_told_once() {
-        let mut w = watch(Alerts::Low);
+        let mut w = Watch::new(Alerts::Low);
         assert_eq!(w.see("a", Level::Ok), None);
         assert_eq!(w.see("a", Level::Low), Some(Level::Low));
         assert_eq!(w.see("a", Level::Low), None);
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn the_first_reading_is_never_told() {
-        let mut w = watch(Alerts::Low);
+        let mut w = Watch::new(Alerts::Low);
         assert_eq!(w.see("a", Level::Critical), None);
         assert_eq!(w.see("b", Level::Critical), None);
         w.see("a", Level::Ok);
@@ -91,7 +91,7 @@ mod tests {
             (Alerts::Low, Some(Level::Low), Some(Level::Critical)),
             (Alerts::Critical, None, Some(Level::Critical)),
         ] {
-            let mut w = watch(alerts);
+            let mut w = Watch::new(alerts);
             w.see("a", Level::Ok);
             assert_eq!(w.see("a", Level::Low), low);
             assert_eq!(w.see("a", Level::Critical), critical);
