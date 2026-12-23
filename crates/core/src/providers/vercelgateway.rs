@@ -31,7 +31,7 @@ use reqwest::StatusCode;
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use super::{balance, cents, dollars, error_message, http_status_message, malformed};
+use super::{cents, decimal, dollars, error_message, http_status_message, malformed, signed_cents};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -48,10 +48,6 @@ struct Body {
 }
 
 /// A documented decimal string such as `"95.50"` as a number.
-fn decimal(raw: Option<&str>) -> Option<f64> {
-    raw?.trim().parse::<f64>().ok()
-}
-
 #[async_trait]
 impl Provider for VercelGateway {
     fn id(&self) -> &'static str {
@@ -111,11 +107,11 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         _ => {}
     }
     let parsed: Body = serde_json::from_slice(body).map_err(|_| malformed())?;
-    let (left, owed) = balance(decimal(parsed.balance.as_deref())).ok_or_else(malformed)?;
+    let (left, owed) = decimal(parsed.balance.as_deref()).and_then(signed_cents).ok_or_else(malformed)?;
     let mut snapshot = Snapshot::at(now);
     snapshot.unit = Some(Unit::Usd);
     snapshot.remaining = Some(left);
-    if let Some(owed) = owed {
+    if owed > 0 {
         snapshot.extra.push(("Owed".to_owned(), dollars(owed)));
     }
     // Lifetime spend. Kept in `spent` so the card can show it, and labelled

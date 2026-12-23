@@ -35,7 +35,7 @@ use reqwest::StatusCode;
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use super::{balance, cents, dollars, error_message, http_status_message, malformed};
+use super::{cents, decimal, dollars, error_message, http_status_message, malformed, signed_cents};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -71,10 +71,6 @@ enum Currency {
 }
 
 /// A documented decimal string such as `"110.00"` as a number.
-fn decimal(raw: Option<&str>) -> Option<f64> {
-    raw?.trim().parse::<f64>().ok()
-}
-
 fn currency_unit(info: &BalanceInfo) -> Result<Unit, ProviderError> {
     match info.currency {
         Some(Currency::Cny) => Ok(Unit::Cny),
@@ -159,9 +155,9 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
     if let Some(info) = infos.get(main) {
         let unit = currency_unit(info)?;
         snapshot.unit = Some(unit);
-        if let Some((left, owed)) = balance(total(info)) {
+        if let Some((left, owed)) = total(info).and_then(signed_cents) {
             snapshot.remaining = Some(left);
-            if let Some(owed) = owed {
+            if owed > 0 {
                 snapshot.extra.push(("Owed".to_owned(), money(unit, owed)));
             }
         }

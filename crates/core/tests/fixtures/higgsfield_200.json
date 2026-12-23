@@ -1,0 +1,21 @@
+{
+  "time_series": [
+    {
+      "bucket": "2026-10-23T00:00:00Z",
+      "results": [
+        {
+          "model": "higgsfield-ai/soul/v2/standard",
+          "unit": "generation",
+          "quantity": "120",
+          "unit_price": "0.0940",
+          "cost": "11.2800",
+          "currency": "USD",
+          "auth_method": "3f0c8a2e-5b7d-4e19-9a61-2c4d8e7f1a90"
+        }
+      ]
+    }
+  ],
+  "total": 23,
+  "page": 1,
+  "limit": 50
+}

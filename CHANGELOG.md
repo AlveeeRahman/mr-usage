@@ -17,6 +17,11 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Added
 
+- Fifteen more providers, fifty-nine in all.
+  - LLM inference: OpenAI (spend this month), Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
+  - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox and Gradium.
+  - Search and scraping: You.com.
+  - SEO and marketing: OpenSEO.
 - Check for updates, a button that asks GitHub for the newest version number. It runs only when you press it, sends no key and downloads nothing.
 - Remove all keys, one step that empties the credential store of every key the app saved. Use it before uninstalling through the system.
 - Installing updates. Run the installer over an older Mr. Usage and it replaces it, closes it first if it is open, and keeps your settings and keys. On Windows it no longer suggests uninstalling first. An older installer no longer replaces a newer version.
@@ -39,11 +44,12 @@ What changed in each release. The release notes on GitHub are copied from here.
 - The installer stopped with an error for anyone who had a `GH_TOKEN` set.
 - The one-line Windows install could stop at a security question that current Windows PowerShell asks.
 - Novita AI counted down from the credit line instead of showing the balance. DeepSeek showed only the first of two currencies. Semrush and Majestic could take an outage for a rejected key. A balance below zero at Bright Data, DeepSeek, Linkup, SiliconFlow and Vercel AI Gateway now shows as zero left and the amount owed.
+- The README said no provider needs a special key. xAI needs a Management key for its balance, and the new OpenAI card needs an API Platform organization Admin key.
 
 ### Changed
 
 - Settings written by a newer version no longer reset everything in an older one.
-- Dependency updates, including fixes for published advisories in cookie, ctutils, rustix, rustls-webpki, url, serde_json and Vite.
+- Dependency updates, including fixes for published advisories in cookie, ctutils, rustix, rustls-webpki, url, serde_json and Vite, and a move off a withdrawn serde release.
 
 ## [1.0.0] - 2026-10-17
 

@@ -1,0 +1,10 @@
+{
+  "object": "credits",
+  "data": {
+    "remaining_usd": 4.18,
+    "balance_usd": 4.2,
+    "pending_usage_usd": 0.02,
+    "currency": "usd",
+    "top_up_url": "https://openuncensored.com/credits"
+  }
+}

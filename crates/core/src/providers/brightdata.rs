@@ -25,7 +25,7 @@ use reqwest::StatusCode;
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use super::{balance, cents, dollars, error_message, http_status_message, malformed};
+use super::{cents, dollars, error_message, http_status_message, malformed, signed_cents};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -101,9 +101,9 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         _ => {}
     }
     let parsed: Body = serde_json::from_slice(body).map_err(|_| malformed())?;
-    let (left, owed) = balance(parsed.balance).ok_or_else(malformed)?;
+    let (left, owed) = parsed.balance.and_then(signed_cents).ok_or_else(malformed)?;
     let mut extra = Vec::new();
-    if let Some(owed) = owed {
+    if owed > 0 {
         extra.push(("Owed".to_owned(), dollars(owed)));
     }
     if let Some(c) = cents(parsed.credit).filter(|c| *c > 0) {

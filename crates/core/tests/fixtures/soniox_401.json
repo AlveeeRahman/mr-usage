@@ -1,0 +1,8 @@
+{
+  "status_code": 401,
+  "error_type": "unauthenticated",
+  "message": "Incorrect API key provided. You can get an API key at https://console.soniox.com",
+  "validation_errors": [],
+  "request_id": "3d37a3bd-5078-47ee-a369-b204e3bbedda",
+  "more_info": "https://docs.soniox.com/api-reference/errors#unauthenticated"
+}

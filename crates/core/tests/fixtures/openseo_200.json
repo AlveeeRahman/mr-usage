@@ -1,0 +1,1 @@
+{"result":{"_meta":{"creditsRemaining":500},"content":[{"type":"text","text":"Account: user@example.com\nMode: hosted\nScopes: mcp\nCredits remaining: 500"}],"structuredContent":{"userEmail":"user@example.com","scopes":["mcp"],"mode":"hosted","creditsRemaining":500,"meta":{"creditsRemaining":500}}},"jsonrpc":"2.0","id":1}
