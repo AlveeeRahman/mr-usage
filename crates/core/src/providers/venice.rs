@@ -15,7 +15,8 @@
 //! the main number only when there are no dollars. None of the three is marked
 //! required.
 //!
-//! Cost: the page states no price. It is a lookup, not inference.
+//! Cost: nothing, says
+//! <https://docs.venice.ai/guides/getting-started/generating-api-key.md>.
 //!
 //! Errors: 401 and 500 `{"error": "<text>"}`. 403 is documented for a key
 //! restricted to other IP addresses, so its text is shown instead of "rejected".
@@ -100,7 +101,9 @@ impl Provider for Venice {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Works with an ordinary inference key. Dollars include bundled plan credits. DIEM is a separate balance.")
+        Some(
+            "Make an Inference Only key just for Mr. Usage. An Admin key can also make and delete your other keys. Dollars include bundled plan credits. DIEM is a separate balance.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

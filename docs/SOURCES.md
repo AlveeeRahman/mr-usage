@@ -524,10 +524,10 @@ Not yet verified: Whether the call is free. How the billing scope is given to a 
 | The path is listed as usable with an admin or an inference key. `GET /billing/balance` needs an admin key, so it is not used | Verified 2026-12-23 | https://docs.venice.ai/api-reference/api-spec |
 | 200 body `{data: {accessPermitted, apiTier, balances: {USD, DIEM, BUNDLED_CREDITS}, keyExpiration, nextEpochBegins, rateLimits}}`; no balance is marked required | Verified 2026-12-23 | the endpoint's page |
 | Errors 401, 403 (the key's IP allowlist) and 500, `{"error": "<text>"}` | Verified 2026-12-23 | the endpoint's page |
-| Cost of the call | Not stated | the endpoint's page |
+| The call costs nothing | Verified 2026-12-23 | https://docs.venice.ai/guides/getting-started/generating-api-key.md |
 | Fixture `venice_200.json` | The page's field examples assembled to its schema; no whole example is published | the endpoint's page |
 
-Not yet verified: Whether the call is free. The size of a real response: `rateLimits` lists every model, and an oversized body is refused.
+Not yet verified: The size of a real response: `rateLimits` lists every model, and an oversized body is refused.
 
 ## OpenUncensored
 
@@ -756,6 +756,7 @@ Which permission opens the usage call. DeepL, SendGrid, Brevo and Similarweb are
 | RunPod | Keys are All, Restricted or Read Only. The page does not name the one for this call | https://docs.runpod.io/get-started/api-keys |
 | Soniox | Usage and limits | https://docs.soniox.com/guides/authentication/api-key-permissions |
 | Vast.ai | `user_read` | https://docs.vast.ai/api-reference/permissions |
+| Venice AI | Inference Only | https://docs.venice.ai/guides/getting-started/generating-api-key.md |
 
 What the other cards say about a key comes from these pages:
 
@@ -765,6 +766,8 @@ What the other cards say about a key comes from these pages:
 - NanoGPT: https://docs.nano-gpt.com/api-reference/management-api
 - Novita AI: https://docs.novita.ai/guides/llm-api-keys
 - OpenSEO: https://openseo.so/docs/mcp
+- Poe: https://creator.poe.com/docs/api-bots/bots-rest-api
+- You.com: https://you.com/docs/administration/api-keys.md
 
 ## Install scripts
 
