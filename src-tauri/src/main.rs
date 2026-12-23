@@ -9,10 +9,10 @@ mod window;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 
-use mr_usage_core::keystore::OsKeyStore;
+use mr_usage_core::keystore::{OsKeyStore, forget_retired};
 use mr_usage_core::net::Http;
 use mr_usage_core::poller::{Poller, ProviderView, Sink};
-use mr_usage_core::providers::registry;
+use mr_usage_core::providers::{RETIRED, registry};
 use mr_usage_core::settings::Settings;
 use mr_usage_core::wipe::SystemClock;
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
@@ -67,8 +67,9 @@ fn forget_keys() -> ExitCode {
 
     let store = OsKeyStore;
     let mut failed = false;
-    for provider in registry() {
-        match store.delete(provider.id()) {
+    let current = registry().into_iter().map(|p| (p.id(), p.display_name()));
+    for (id, name) in current.chain(RETIRED.iter().copied()) {
+        match store.delete(id) {
             Ok(()) => {}
             // No store at all: every further attempt would say the same thing.
             Err(e @ mr_usage_core::keystore::KeystoreError::Unavailable(_)) => {
@@ -77,11 +78,7 @@ fn forget_keys() -> ExitCode {
             }
             Err(e) => {
                 failed = true;
-                let _ = writeln!(
-                    std::io::stderr(),
-                    "mr-usage: could not remove the {} key: {e}",
-                    provider.display_name()
-                );
+                let _ = writeln!(std::io::stderr(), "mr-usage: could not remove the {name} key: {e}");
             }
         }
     }
@@ -164,7 +161,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
             app.manage(AppState {
                 poller: Arc::clone(&poller),
-                keystore,
+                keystore: keystore.clone(),
                 settings: Mutex::new(settings.clone()),
                 settings_path,
                 window_geometry: Mutex::new(settings.window),
@@ -177,6 +174,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 // Same path as closing the window: RunEvent::Exit wipes history.
                 exit_handle.exit(0);
             });
+
+            tauri::async_runtime::spawn_blocking(move || forget_retired(keystore.as_ref()));
 
             tauri::async_runtime::spawn(async move {
                 poller.load_key_presence().await;

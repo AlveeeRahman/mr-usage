@@ -1,6 +1,6 @@
 # Test fixtures
 
-Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers, 2026-10-17 for the next thirty-five and 2026-12-23 for the fourteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
+Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers, 2026-10-17 for the next thirty-four and 2026-12-23 for the fourteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
 
 | File | Source |
 | --- | --- |
@@ -44,7 +44,6 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `novita_200.json` | https://docs.novita.ai/api-reference/basic-get-user-balance (200 example; amounts in 1/10000 USD) |
 | `fal_200.json`, `fal_400.json`, `fal_401.json`, `fal_403.json`, `fal_429.json`, `fal_500.json` | https://fal.ai/docs/platform-apis/v1/account/billing (200, 400, 401, 403, 429 and 500 examples). The 200 example echoes `username: "my-team"`; a test asserts it does not survive. |
 | `siliconflow_200.json`, `siliconflow_401.json` | https://docs.siliconflow.com/en/api-reference/userinfo/get-user-info (200 example, which holds placeholder `id`, `name`, `image` and `email`; a test asserts none survive. The error body is the bare string `"<string>"`.) |
-| `xai_200.json` | https://docs.x.ai/developers/rest-api-reference/management/billing ("List prepaid credit balance" 200 example). Contains a `teamId`, an `invoiceId` and an `invoiceNumber`; a test asserts none survive. |
 | `elevenlabs_200.json` | https://elevenlabs.io/docs/api-reference/user/subscription/get (200 example, from the page's `.md` rendering). `elevenlabs_422.json` is the smallest body matching the documented 422 schema `{detail: [{loc, msg, type}]}`; the page shows no example for it. |
 | `deepgram_200.json` | https://developers.deepgram.com/reference/manage/billing/list (200 example, from the page's `.md` rendering). Contains a `balance_id` and a `purchase_order_id`; a test asserts neither survives. `deepgram_400.json` is the smallest body matching the documented legacy error schema `{err_code, err_msg, request_id}`; the page shows no example. |
 | `did_200.json`, `did_404.json` | https://docs.d-id.com/reference/getcredits (OpenAPI "Example 1" for 200 and 404, from the page's `.md` rendering). The 200 example contains an `owner_id`; a test asserts it does not survive. |

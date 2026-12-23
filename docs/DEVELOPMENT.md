@@ -80,6 +80,8 @@ The binary answers `--help`, `--version` and `--forget-keys` before it initialis
 5. Add the host to the lists in `SECURITY.md`, `docs/THREAT_MODEL.md` and `.github/repository-metadata.yml`, a row to the README table, and an entry in `.github/scripts/render-provider-pages.py` for its page on the site.
 6. If the key has a documented prefix, add it to `KEY_PREFIXES` in `crates/core/src/redact.rs` with its source.
 
+To remove a provider that a release already had, also add its id and name to `RETIRED` in `providers/mod.rs`. The app then deletes a saved key at the next start, and unknown ids drop out of the settings file on their own.
+
 ## Release
 
 Add a `## [0.2.0] - YYYY-MM-DD` section to `CHANGELOG.md` first, moving the entries from "Unreleased" under it; the workflow copies that section into the release notes and stops, before building anything, when the tag has no section. Then:

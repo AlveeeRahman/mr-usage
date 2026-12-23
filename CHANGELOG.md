@@ -6,17 +6,21 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Added
 
-- Fourteen more providers, fifty-eight in all.
+- Fourteen more providers, fifty-seven in all.
   - LLM inference: Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
   - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox and Gradium.
   - Search and scraping: You.com.
   - SEO and marketing: OpenSEO.
 - Signed downloads. The checksum list of every release is signed, and each installer carries a build attestation. SECURITY.md shows how to verify a download.
 
+### Removed
+
+- xAI is no longer supported, because it shows a balance only to a Management key, which can also manage a team's keys. The first start after the update deletes a saved xAI key from the credential store and drops the xAI card. Every other card, pin and setting stays.
+
 ### Fixed
 
 - A web address nested inside another one could reach the log with its credentials and query string intact.
-- The README said no provider needs a special key. xAI does: it shows a balance only to a Management key.
+- The README now says that a key you limit has to be able to read your balance or usage.
 
 ### Security
 

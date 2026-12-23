@@ -76,7 +76,6 @@ const PARSERS: &[Parser] = &[
     venice::parse,
     vercelgateway::parse,
     wavespeed::parse,
-    xai::parse,
     youcom::parse,
 ];
 
