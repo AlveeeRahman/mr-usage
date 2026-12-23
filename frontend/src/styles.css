@@ -552,7 +552,7 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
   text-align: left;
 }
 
-.row-name { flex: 1; transition: transform 0.3s var(--ease-out); }
+.row-name { flex: 1; min-width: 0; overflow-wrap: anywhere; transition: transform 0.3s var(--ease-out); }
 .row-action { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .row:is(:hover, :focus-visible) .row-name { transform: translateX(8px); }
 .row:is(:hover, :focus-visible) .row-action { color: var(--ink); }

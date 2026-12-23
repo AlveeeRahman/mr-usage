@@ -167,6 +167,11 @@ pub fn remember_geometry(app: &AppHandle) {
     let (Ok(size), Ok(position), Ok(scale)) = (window.inner_size(), window.outer_position(), window.scale_factor()) else {
         return;
     };
+    // On Linux the new size can arrive before the word that it is full screen.
+    let screen = window.current_monitor().ok().flatten().map(|m| *m.size());
+    if screen.is_some_and(|s| size.width >= s.width && size.height >= s.height) {
+        return;
+    }
     let size = size.to_logical::<u32>(scale);
     let (x, y) = if PHYSICAL_POSITIONS {
         (position.x, position.y)

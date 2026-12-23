@@ -389,6 +389,7 @@ mod tests {
                 poll_interval_secs: 900,
                 enabled: list(&["serpapi", "deepseek", "deepgram"]),
                 theme: Theme::Dark,
+                alerts: Default::default(),
                 pinned: list(&["deepseek", "serpapi"]),
                 collapsed: list(&["deepgram"]),
                 view: View::Pinned,
