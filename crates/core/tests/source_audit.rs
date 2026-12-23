@@ -160,6 +160,8 @@ fn providers_do_not_deserialize_echoed_identity_fields() {
             &["label", "creator_user_id", "workspace_id", "organization_id"][..],
         ),
         ("openrouter.rs", "Budget", &["guardrail_id", "budget_id"][..]),
+        ("openai.rs", "Cost", &["project_id", "user_id", "api_key_id"][..]),
+        ("fishaudio.rs", "Body", &["_id", "user_id"][..]),
         ("higgsfield.rs", "Usage", &["auth_method"][..]),
         ("kling.rs", "Pack", &["resource_pack_id"][..]),
         ("nanogpt.rs", "Body", &["deposit"][..]),

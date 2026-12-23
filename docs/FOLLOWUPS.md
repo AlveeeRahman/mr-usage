@@ -54,8 +54,12 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 ## Providers considered and not added
 
 29. Checked on 2026-12-23 and not added:
-    - Admin, service or organization key needed: Exa, MiniMax, Cartesia, Parallel, OpenAI (its Costs endpoint reports spend and no balance). Anthropic's usage and cost pages say keys scoped to a single workspace do not work for those endpoints.
-    - No documented endpoint for what is left: Browser Use (the current v4 API has none), Browserbase and Together AI (usage or spend lines only).
+    - Admin, service or organization key needed: Exa, MiniMax, Cartesia, Parallel. Anthropic's usage and cost pages say keys scoped to a single workspace do not work for those endpoints.
+    - No documented endpoint for what is left or spent: Abacus.AI (other people's tools call an account address on its RouteLLM host, but Abacus.AI's own docs and Python client do not mention it), Wispr Flow, AssemblyAI, Gladia, Hume, Speechify, Resemble AI (a billing call with no described contents), Browser Use (the current v4 API has none).
+    - Quantities only, with no money and no limit: Speechmatics, Inworld, Browserbase. Together AI lists spend lines only.
+    - Documented in a changelog but in no current reference page: Rev AI's account balance.
     - Response carries billing address and card details: DeepInfra.
     - Documented, but with no example response: World Labs, Hedra, AI/ML API. World Labs is the next one to add.
-    - Not checked in full: Zyte, Groq, Replicate, Perplexity, Mistral, Fireworks, AssemblyAI, Leonardo, ScraperAPI, Scrapingdog.
+    - Not checked in full: Zyte, Groq, Replicate, Perplexity, Mistral, Fireworks, Murf, Leonardo, ScraperAPI, Scrapingdog.
+
+30. Venice AI's reply also lists every model's limits. If the list outgrows the largest reply the app accepts, the card will say that the response is too large. Check it with a live key.

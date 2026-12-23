@@ -74,8 +74,8 @@ struct Pack {
 enum Status {
     ToBeOnline,
     Online,
-    #[serde(other)]
-    Finished,
+    Expired,
+    RunOut,
 }
 
 fn error_number(body: &[u8]) -> Option<i64> {
@@ -155,8 +155,10 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
     let mut snapshot = Snapshot::at(now);
     let (mut left, mut total, mut active, mut waiting) = (0_u64, 0_u64, 0_usize, 0_usize);
     for pack in &packs {
-        match pack.status {
-            Some(Status::Online) => {
+        // A pack in an unknown state may still hold units, so it is never
+        // taken for a finished one.
+        match pack.status.ok_or_else(malformed)? {
+            Status::Online => {
                 let remaining = count(pack.remaining_quantity).ok_or_else(malformed)?;
                 active += 1;
                 left = left.saturating_add(remaining);
@@ -166,8 +168,8 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
                     snapshot.period_end = expiry;
                 }
             }
-            Some(Status::ToBeOnline) => waiting += 1,
-            _ => {}
+            Status::ToBeOnline => waiting += 1,
+            Status::Expired | Status::RunOut => {}
         }
     }
     snapshot.remaining = Some(left);
@@ -273,7 +275,14 @@ mod tests {
 
     #[test]
     fn unparseable_200_is_malformed() {
-        for body in ["not json", "{}", r#"{"code":0,"data":{}}"#] {
+        for body in [
+            "not json",
+            "{}",
+            r#"{"code":0,"data":{}}"#,
+            // 60 units left in a pack whose state is missing or not documented.
+            r#"{"code":0,"data":{"resource_pack_subscribe_infos":[{"total_quantity":60,"remaining_quantity":60}]}}"#,
+            r#"{"code":0,"data":{"resource_pack_subscribe_infos":[{"total_quantity":60,"remaining_quantity":60,"status":"paused"}]}}"#,
+        ] {
             assert_eq!(run(StatusCode::OK, body), Err(malformed()), "{body}");
         }
     }

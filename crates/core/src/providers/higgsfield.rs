@@ -12,7 +12,8 @@
 //! Query: `start` is midnight UTC on the first of the month and `end` is now,
 //! inside the documented 31-day maximum. `timeframe=month` puts the whole range
 //! in one bucket, `bound_to_timeframe=false` keeps the range as sent, and
-//! `limit=100` is the page maximum. `expand=auth_method`, which adds key ids, is
+//! `limit=100` is the page maximum. Later pages are read while `total` says there
+//! are more, five at most, and past that the card calls its figure partial. `expand=auth_method`, which adds key ids, is
 //! never asked for.
 //!
 //! 200 body `{time_series: [{bucket, results: [{model, unit, quantity,
@@ -41,7 +42,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 
 use super::digitalocean::start_of_next_utc_month;
-use super::{cents, detail_message, http_status_message, malformed, whole};
+use super::{cents, decimal, detail_message, http_status_message, malformed, whole};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -50,12 +51,13 @@ pub struct Higgsfield;
 const ENDPOINT: &str = "https://api.higgsfield.ai/models/usage";
 /// What the add form shows: the whole query, with the dates left open.
 const SHOWN: &str =
-    "https://api.higgsfield.ai/models/usage?start=<first of the month>&end=<now>&timeframe=month&bound_to_timeframe=false&limit=100";
+    "https://api.higgsfield.ai/models/usage?start=<first of the month>&end=<now>&timeframe=month&bound_to_timeframe=false&page=1&limit=100";
 const HOST: &str = "api.higgsfield.ai";
 
 #[derive(Deserialize)]
 struct Body {
     time_series: Option<Vec<Bucket>>,
+    total: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -71,15 +73,33 @@ struct Usage {
     currency: Option<String>,
 }
 
-fn decimal(raw: Option<&str>) -> Option<f64> {
-    raw?.trim().parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0)
+/// The documented page maximum.
+const PAGE_SIZE: u64 = 100;
+/// Enough for any plausible month, and a stop for a `total` that never ends.
+const MAX_PAGES: u64 = 5;
+
+/// What one page adds to the month.
+#[derive(Default)]
+struct Page {
+    rows: usize,
+    spent: f64,
+    units: f64,
+    other_currency: usize,
+    total: u64,
+}
+
+/// True when `pages`, read from the first on, leave part of the month out. The
+/// page does not say what `total` counts, so an empty page also ends the read.
+fn incomplete(pages: &[Page]) -> bool {
+    let read = PAGE_SIZE.saturating_mul(pages.len() as u64);
+    pages.last().is_some_and(|last| last.rows > 0 && last.total > read)
 }
 
 /// The usage URL for the UTC month `now` falls in.
-fn month_to_date_url(now: Timestamp) -> String {
+fn month_to_date_url(now: Timestamp, page: u64) -> String {
     let first = now.to_zoned(jiff::tz::TimeZone::UTC).date().first_of_month();
     let end = now.strftime("%Y-%m-%dT%H:%M:%SZ");
-    format!("{ENDPOINT}?start={first}T00:00:00Z&end={end}&timeframe=month&bound_to_timeframe=false&limit=100")
+    format!("{ENDPOINT}?start={first}T00:00:00Z&end={end}&timeframe=month&bound_to_timeframe=false&page={page}&limit={PAGE_SIZE}")
 }
 
 #[async_trait]
@@ -126,17 +146,31 @@ impl Provider for Higgsfield {
                 "Higgsfield needs both halves of the key. Paste it as KEY_ID:KEY_SECRET.".into(),
             ));
         }
-        let auth = Auth::Header {
-            name: "authorization",
-            prefix: "Key ",
-            value: key,
-        };
-        let response = http.get(&month_to_date_url(Timestamp::now()), HOST, auth).await?;
-        parse(response.status, response.retry_after, &response.body, Timestamp::now())
+        let now = Timestamp::now();
+        let mut pages = Vec::new();
+        for number in 1..=MAX_PAGES {
+            let auth = Auth::Header {
+                name: "authorization",
+                prefix: "Key ",
+                value: key,
+            };
+            let response = http.get(&month_to_date_url(now, number), HOST, auth).await?;
+            pages.push(read_page(response.status, response.retry_after, &response.body)?);
+            if !incomplete(&pages) {
+                break;
+            }
+        }
+        summarize(&pages, now)
     }
 }
 
+/// One page on its own, which is a whole month for all but the largest accounts.
+#[cfg(any(test, feature = "fuzzing"))]
 pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u8], now: Timestamp) -> Result<Snapshot, ProviderError> {
+    summarize(&[read_page(status, retry_after, body)?], now)
+}
+
+fn read_page(status: StatusCode, retry_after: Option<Duration>, body: &[u8]) -> Result<Page, ProviderError> {
     match status {
         StatusCode::UNAUTHORIZED => return Err(ProviderError::Unauthorized),
         StatusCode::TOO_MANY_REQUESTS => {
@@ -158,21 +192,35 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         .ok_or_else(malformed)?
         .into_iter()
         .flat_map(|b| b.results.unwrap_or_default());
-    let mut spent = 0.0;
-    let mut generations = 0.0;
-    let mut other_currency = 0_usize;
+    let mut page = Page {
+        total: parsed.total.unwrap_or(0),
+        ..Page::default()
+    };
     for row in rows {
+        page.rows += 1;
         if row.currency.as_deref().is_some_and(|c| !c.eq_ignore_ascii_case("usd")) {
-            other_currency += 1;
+            page.other_currency += 1;
             continue;
         }
-        spent += decimal(row.cost.as_deref()).ok_or_else(malformed)?;
-        generations += decimal(row.quantity.as_deref()).unwrap_or(0.0);
+        page.spent += decimal(row.cost.as_deref()).ok_or_else(malformed)?;
+        page.units += decimal(row.quantity.as_deref()).unwrap_or(0.0);
     }
+    Ok(page)
+}
+
+fn summarize(pages: &[Page], now: Timestamp) -> Result<Snapshot, ProviderError> {
+    let spent: f64 = pages.iter().map(|p| p.spent).sum();
+    let units: f64 = pages.iter().map(|p| p.units).sum();
+    let other_currency: usize = pages.iter().map(|p| p.other_currency).sum();
     let mut snapshot = Snapshot::at(now);
-    snapshot.spent = cents(Some(spent));
+    snapshot.spent = Some(cents(Some(spent.max(0.0))).ok_or_else(malformed)?);
     snapshot.period_end = start_of_next_utc_month(now);
-    snapshot.extra.push(("Units generated".to_owned(), whole(generations)));
+    if incomplete(pages) {
+        snapshot
+            .extra
+            .push(("Partial figure".to_owned(), "Higgsfield has more usage than was read".to_owned()));
+    }
+    snapshot.extra.push(("Units generated".to_owned(), whole(units.max(0.0))));
     if other_currency > 0 {
         snapshot
             .extra
@@ -223,12 +271,34 @@ mod tests {
     }
 
     #[test]
+    fn an_account_with_more_than_one_page_is_added_up_or_called_partial() {
+        let page = |rows: &str, total: u64| {
+            let body = format!(r#"{{"time_series":[{{"results":[{rows}]}}],"total":{total}}}"#);
+            read_page(StatusCode::OK, None, body.as_bytes()).unwrap()
+        };
+        let row = r#"{"quantity":"1","cost":"2","currency":"USD"}"#;
+        let mut pages = vec![page(row, 250)];
+        assert!(incomplete(&pages));
+        assert_eq!(summarize(&pages, Timestamp::UNIX_EPOCH).unwrap().extra[0].0, "Partial figure");
+        pages.push(page(row, 250));
+        assert!(incomplete(&pages));
+        pages.push(page(row, 250));
+        assert!(!incomplete(&pages));
+        let s = summarize(&pages, Timestamp::UNIX_EPOCH).unwrap();
+        assert_eq!(s.spent, Some(600));
+        assert_eq!(s.extra, vec![("Units generated".to_owned(), "3".to_owned())]);
+        // Nothing on the second page: `total` counted something else.
+        assert!(!incomplete(&[page(row, 250), page("", 250)]));
+        assert!(!incomplete(&[page(row, 100)]));
+    }
+
+    #[test]
     fn the_query_covers_the_current_utc_month() {
         let now: Timestamp = "2026-12-31T23:59:59.5Z".parse().unwrap();
-        let url = month_to_date_url(now);
+        let url = month_to_date_url(now, 2);
         assert_eq!(
             url,
-            "https://api.higgsfield.ai/models/usage?start=2026-12-01T00:00:00Z&end=2026-12-31T23:59:59Z&timeframe=month&bound_to_timeframe=false&limit=100"
+            "https://api.higgsfield.ai/models/usage?start=2026-12-01T00:00:00Z&end=2026-12-31T23:59:59Z&timeframe=month&bound_to_timeframe=false&page=2&limit=100"
         );
         assert!(crate::net::check_allowed(&reqwest::Url::parse(&url).unwrap(), HOST).is_ok());
     }

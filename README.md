@@ -16,13 +16,14 @@
 
 **Documentation**: [alveeerahman.github.io/mr-usage](https://alveeerahman.github.io/mr-usage/)
 
-**mr-usage** is one window that shows how much of each paid API you have left: 55 providers
+**mr-usage** is one window that shows how much of each paid API you have left: 59 providers
 across search and scraping, research and data, LLM inference, speech and media, compute,
 quantum and SEO, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod,
 Azure Quantum and Ahrefs. Every card reads the vendor's own documented usage endpoint with
 an API key you create there: no cookies, no private endpoints, and no call that costs money.
-An ordinary key is enough for every provider but xAI, which shows a balance only to a
-separate Management key. Paste a key once.
+An ordinary key is enough for every provider but two. xAI shows a balance only to a
+separate Management key, and OpenAI shows spend only to an Admin API key, which you can
+limit to reading usage. Paste a key once.
 It goes into the credential store your operating system already has (Keychain on macOS,
 Credential Manager on Windows, GNOME Keyring or KWallet on Linux) and never comes back to
 the window. The app has no account, no server and no analytics. The only thing it talks to
@@ -132,6 +133,7 @@ Every card has the same layout. The big figure is the main number: what you have
 | Ollama | Main number: dollars left, which is the plan's included credits plus any you bought. With none bought, it counts down from the plan's allowance. Details: included and purchased credits separately, and when the period ends. An older plan shows the percentage left on its session or weekly limit, whichever is lower. |
 | Poe | Main number: points left, plan points and add-on points together. Poe reports no limit and no renewal date, so there are no details. |
 | NanoGPT | Main number: account balance in dollars. Details: the Nano (XNO) balance when you hold any, and any amount owed. |
+| OpenAI | Main number: what your whole OpenAI organization has spent this month, in dollars. It is spend and not a balance, because OpenAI documents no way to read what is left. The card needs an Admin API key, best limited to reading usage. |
 
 **Speech and media**
 
@@ -151,6 +153,9 @@ Every card has the same layout. The big figure is the main number: what you have
 | Kling AI | Main number: units left, out of the total, across every resource pack in effect. Details: the first pack to expire, how many packs are in effect, and how many have not started yet. |
 | WaveSpeedAI | Main number: account balance in dollars. Details: any amount owed when the balance is below zero. |
 | Meshy | Main number: credits left to spend. Details: monthly credits, credits that do not expire, and when the monthly credits refresh. |
+| Fish Audio | Main number: API credit left in dollars. Details: package credit, reserved credit, and any amount owed. |
+| Soniox | Main number: what the key's project has spent this month, in dollars. Details: how many requests it made. |
+| Gradium | Main number: credits left in this billing period, out of the credits allocated for it. Details: when the credits roll over. |
 
 **Compute**
 
@@ -236,7 +241,7 @@ This removes the keys from your credential store, then the app, then its setting
 | Gate | What runs |
 | --- | --- |
 | Lints | `cargo fmt --check` and `cargo clippy -D warnings`, with `unwrap`, `expect`, `panic!` and print macros denied outside tests |
-| Tests on three operating systems | 361 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
+| Tests on three operating systems | 382 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
 | Minimum Rust version | The core crate on Rust 1.90 with the locked dependency graph |
 | Real keystore | Round trip and a core-dump leak scan against GNOME Keyring |
 | End to end | The real Linux build driven through WebDriver: save a key, see it land in the Secret Service, watch the first poll |

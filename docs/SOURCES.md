@@ -567,7 +567,7 @@ Not yet verified: Whether the call is free. How the billing scope is given to a 
 | Cost of the call | Not stated | the endpoint's page |
 | Fixture `venice_200.json` | The page's field examples assembled to its schema; no whole example is published | the endpoint's page |
 
-Not yet verified: Whether the call is free. The size of a real response: `rateLimits` lists every model, and a body over 64 KiB is refused.
+Not yet verified: Whether the call is free. The size of a real response: `rateLimits` lists every model, and an oversized body is refused.
 
 ## OpenUncensored
 
@@ -623,7 +623,7 @@ Not yet verified: Whether the call is free. The status for a bad key (401 and 40
 | Fact | State | Source |
 | --- | --- | --- |
 | Endpoint `GET https://api.higgsfield.ai/models/usage`, `Authorization: Key <KEY_ID>:<KEY_SECRET>`. Returns completed generations and their estimated cost in USD, by time bucket and model | Verified 2026-12-23 | https://docs.higgsfield.ai/docs/enterprise/usage-and-billing |
-| Query `start`, `end` (31 days at most), `timeframe` hour, day, week or month, `bound_to_timeframe` (default true), `page`, `limit` (100 at most). `expand=auth_method` adds key ids and is never sent | Verified 2026-12-23 | same page |
+| Query `start`, `end` (31 days at most), `timeframe` hour, day, week or month, `bound_to_timeframe` (default true), `page`, `limit` (100 at most). `expand=auth_method` adds key ids and is never sent. The page does not say what `total` counts, so later pages are read until one is empty, up to a limit | Verified 2026-12-23 | same page |
 | 200 body `{time_series: [{bucket, results: [{model, unit, quantity, unit_price, cost, currency, auth_method}]}], total, page, limit}`, amounts as decimal strings | Verified 2026-12-23 | same page |
 | The figures are analytics, not a billing record, and can lag | Verified 2026-12-23 | same page |
 | No balance endpoint: llms.txt, openapi.json, the billing page and the FAQ name none | Verified absent 2026-12-23 | https://docs.higgsfield.ai/llms.txt |
@@ -676,7 +676,7 @@ Not yet verified: The error body.
 | Fact | State | Source |
 | --- | --- | --- |
 | API keys start with `oseo_` and go to `https://app.openseo.so/mcp` as `Authorization: Bearer <key>` | Verified 2026-12-23 | https://openseo.so/docs/mcp ("Connect with an API key") |
-| The `whoami` tool returns `structuredContent.creditsRemaining`, plan plus purchased credits, or null when billing cannot be reached. Its description says "Uses no credits" | Verified 2026-12-23, commit 0c8af8d | https://github.com/every-app/open-seo/blob/main/src/server/mcp/tools/whoami.ts |
+| The `whoami` tool returns `structuredContent.creditsRemaining`, plan plus purchased credits, or null when billing cannot be reached. Its description says "Uses no credits" and that a new hosted account's first call sets up billing, which is why the tool is marked not read-only | Verified 2026-12-23, commit 0c8af8d | https://github.com/every-app/open-seo/blob/main/src/server/mcp/tools/whoami.ts |
 | The server keeps no session, so `tools/call` works without `initialize`. It needs `Accept: application/json, text/event-stream` and answers in JSON | Verified 2026-12-23 by running the server's MCP library (`@modelcontextprotocol/server` 2.3.1) with a tool of the same shape | https://github.com/every-app/open-seo/blob/main/src/server/mcp/transport.ts |
 | 1000 credits are one dollar | Verified 2026-12-23, commit 0c8af8d | https://github.com/every-app/open-seo/blob/main/src/shared/billing.ts |
 | Errors `{error, error_description}`: 401 `invalid_api_key`, 403 `account_access_revoked`, 429 `rate_limited` (`Retry-After`), 500 | Verified 2026-12-23, commit 0c8af8d | https://github.com/every-app/open-seo (`api-key-auth.ts`) |
@@ -684,6 +684,59 @@ Not yet verified: The error body.
 | Fixtures `openseo_200.json`, `openseo_403.json` | Not vendor copies: no example is published. Built from the source above, the first by its MCP library | the files above |
 
 Not yet verified: Whether the hosted service runs the commit that was read. OpenSEO's documentation site does not list `whoami`, so the vendor could change it without notice.
+
+## OpenAI
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.openai.com/v1/organization/costs`, `Authorization: Bearer <Admin API key>` | Verified 2026-12-23 | https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/ |
+| Query `start_time` (Unix seconds, required), `bucket_width` only `1d`, `limit` 1 to 180 with a default of 7. With no `group_by` the project, user and key ids are null | Verified 2026-12-23 | same page |
+| 200 body `{object, data: [{start_time, end_time, results: [{amount: {value, currency}, list_amount, ...}]}], has_more, next_page}`; `list_amount` is before discounts | Verified 2026-12-23 | same page |
+| An organization owner reviews and edits an Admin key's scopes on the Admin keys page | Verified 2026-12-23 | OpenAI staff in https://community.openai.com/t/using-admin-key-but-getting-401-errors/1150303/22 |
+| A key without the permission is refused with "Missing scopes: api.usage.read" | A developer's quote of the error, not OpenAI's own page | https://community.openai.com/t/introducing-the-usage-api-track-api-usage-and-costs-programmatically/1043058 |
+| The key form offers Restricted permissions with a Usage API scope set to Read | Two vendors' setup guides, not OpenAI's own page | https://docs.cloudzero.com/docs/connecting-to-openai, https://help.doit.com/docs/integrations/connect-openai |
+| No endpoint for a balance | Verified absent 2026-12-23 | https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/ and its neighbours |
+| Cost of the call | Not stated | the reference page |
+| Fixture `openai_200.json` | Keys and values of the page's default example | the reference page |
+
+Not yet verified: OpenAI's help page on Admin keys could not be read, so the wording of the permission form is second-hand. Error bodies for this call. How late costs appear.
+
+## Fish Audio
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.fish.audio/wallet/self/api-credit`, `Authorization: Bearer <key>` | Verified 2026-12-23 | https://docs.fish.audio/api-reference/endpoint/wallet/get-api-credit |
+| 200 body `{credit, available_credit, package_credit, reserved_credit, cumulative_top_up, balance_status, _id, user_id, ...}`, amounts as decimal strings; only `credit` of the amounts used is marked required | Verified 2026-12-23 | same page |
+| Amounts are US dollars | Verified 2026-12-23 | same page (the code samples print `credit` in USD) |
+| Errors `{status, message, reason}` with 401, 403 and 503 | Verified 2026-12-23 | same page |
+| Cost of the call | Not stated | same page |
+| Fixtures `fishaudio_200.json`, `fishaudio_401.json` | Keys and values of the page's examples | same page |
+
+Not yet verified: How `available_credit`, `package_credit` and `reserved_credit` relate: the page does not describe them. Whether the call is free.
+
+## Soniox
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.soniox.com/v1/usage/summary?start_time=<ISO>&end_time=<ISO>`, `Authorization: Bearer <project API key>`; covers the key's own project, 366 days at most | Verified 2026-12-23 | https://docs.soniox.com/api-reference/other/get_usage_summary |
+| 200 body `{total: {total_cost_usd, total_num_requests, ...}, models: [...]}`, costs as decimal strings | Verified 2026-12-23 | same page |
+| The prepaid balance is `GET /v1/organization/balance`, which refuses project keys. An admin creates organization keys, and they can also manage keys | Verified, not used 2026-12-23 | https://docs.soniox.com/console/organization-api |
+| Errors `{status_code, error_type, message, validation_errors, request_id, more_info}`; 401 bad key, 402 balance or budget used up, 403 no permission, 429 | Verified 2026-12-23 | https://docs.soniox.com/api-reference/errors |
+| Cost of the call | Not stated | the endpoint's page |
+| Fixtures `soniox_200.json`, `soniox_401.json` | Verbatim copies of the examples | the endpoint's page and the errors page |
+
+Not yet verified: Whether the call is free. Keys of projects in Soniox's regional hosts.
+
+## Gradium
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.gradium.ai/api/usages/credits`, header `x-api-key` | Verified 2026-12-23 | https://docs.gradium.ai/api-reference/endpoint/get-credits |
+| 200 body `{remaining_credits, allocated_credits, billing_period, next_rollover_date, plan_name}` | Verified 2026-12-23 | same page |
+| Cost of the call | Not stated | same page |
+| Fixture `gradium_200.json` | Smallest body matching the schema; no example is published | same page |
+
+Not yet verified: Error statuses and bodies. Whether the call is free.
 
 ## Install scripts
 

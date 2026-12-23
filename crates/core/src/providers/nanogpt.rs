@@ -24,7 +24,7 @@ use reqwest::StatusCode;
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use super::{dollars, error_message, http_status_message, malformed, signed_cents};
+use super::{decimal, dollars, error_message, http_status_message, malformed, signed_cents};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -38,10 +38,6 @@ const HOST: &str = "api.nano-gpt.com";
 struct Body {
     usd_balance: Option<String>,
     nano_balance: Option<String>,
-}
-
-fn decimal(raw: Option<&str>) -> Option<f64> {
-    raw?.trim().parse::<f64>().ok().filter(|n| n.is_finite())
 }
 
 #[async_trait]

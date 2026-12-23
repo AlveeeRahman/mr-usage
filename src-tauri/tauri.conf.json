@@ -53,7 +53,7 @@
     "targets": "all",
     "category": "Utility",
     "shortDescription": "Remaining API credits at a glance",
-    "longDescription": "Mr. Usage polls the documented usage endpoint of each paid API you gave it a key for, 55 providers across search and scraping, research and data, LLM inference, speech and media, compute, quantum and SEO, and shows how much you have left. Keys live in the OS credential store.",
+    "longDescription": "Mr. Usage polls the documented usage endpoint of each paid API you gave it a key for, 59 providers across search and scraping, research and data, LLM inference, speech and media, compute, quantum and SEO, and shows how much you have left. Keys live in the OS credential store.",
     "license": "MIT OR Apache-2.0",
     "icon": [
       "icons/32x32.png",

@@ -4,7 +4,8 @@
 //! `GET https://api.wavespeed.ai/api/v3/balance`, `Authorization: Bearer <key>`.
 //! 200 body `{code: 200, message: "success", data: {balance: 50.25}}` with the
 //! balance a number in US dollars. In a team organization the key's creator must
-//! be an Owner, Admin, Developer or Billing member.
+//! be an Owner, Admin, Developer or Billing member, so a 403 shows the vendor's
+//! text instead of "rejected".
 //!
 //! Cost: the page states no price for this call and suggests it for monitoring.
 //!
@@ -84,7 +85,7 @@ impl Provider for WaveSpeed {
 
 pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u8], now: Timestamp) -> Result<Snapshot, ProviderError> {
     match status {
-        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => return Err(ProviderError::Unauthorized),
+        StatusCode::UNAUTHORIZED => return Err(ProviderError::Unauthorized),
         StatusCode::TOO_MANY_REQUESTS => {
             return Err(ProviderError::RateLimited {
                 retry_after,
@@ -97,6 +98,9 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         _ => {}
     }
     let parsed: Body = serde_json::from_slice(body).map_err(|_| malformed())?;
+    if parsed.code == Some(401) {
+        return Err(ProviderError::Unauthorized);
+    }
     if parsed.code.is_some_and(|c| c != 200) {
         return Err(error_message(body).map_or_else(malformed, ProviderError::Vendor));
     }
@@ -135,7 +139,15 @@ mod tests {
         let failed = r#"{"code":5000,"message":"Internal Error"}"#;
         assert_eq!(run(StatusCode::OK, failed), Err(ProviderError::Vendor("Internal Error".into())));
         assert_eq!(run(StatusCode::UNAUTHORIZED, failed), Err(ProviderError::Unauthorized));
-        assert_eq!(run(StatusCode::FORBIDDEN, ""), Err(ProviderError::Unauthorized));
+        assert_eq!(
+            run(StatusCode::OK, r#"{"code":401,"message":"Unauthorized"}"#),
+            Err(ProviderError::Unauthorized)
+        );
+        // The key is real, but its creator's team role may not read the balance.
+        assert_eq!(
+            run(StatusCode::FORBIDDEN, r#"{"code":403,"message":"Role not allowed"}"#),
+            Err(ProviderError::Vendor("Role not allowed".into()))
+        );
         assert_eq!(
             run(StatusCode::BAD_GATEWAY, ""),
             Err(ProviderError::Vendor("The vendor returned HTTP 502.".into()))

@@ -25,6 +25,8 @@ pub mod elevenlabs;
 pub mod elicit;
 pub mod fal;
 pub mod firecrawl;
+pub mod fishaudio;
+pub mod gradium;
 pub mod heygen;
 pub mod higgsfield;
 pub mod hunter;
@@ -41,6 +43,7 @@ pub mod moz;
 pub mod nanogpt;
 pub mod novita;
 pub mod ollama;
+pub mod openai;
 pub mod openrouter;
 pub mod openseo;
 pub mod openuncensored;
@@ -55,6 +58,7 @@ pub mod seranking;
 pub mod serpapi;
 pub mod serpstat;
 pub mod siliconflow;
+pub mod soniox;
 pub mod stability;
 pub mod tavily;
 pub mod vast;
@@ -95,6 +99,7 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(ollama::Ollama),
         Arc::new(poe::Poe),
         Arc::new(nanogpt::NanoGpt),
+        Arc::new(openai::OpenAi),
         Arc::new(elevenlabs::ElevenLabs),
         Arc::new(deepgram::Deepgram),
         Arc::new(did::DId),
@@ -107,6 +112,9 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(kling::Kling),
         Arc::new(wavespeed::WaveSpeed),
         Arc::new(meshy::Meshy),
+        Arc::new(fishaudio::FishAudio),
+        Arc::new(soniox::Soniox),
+        Arc::new(gradium::Gradium),
         Arc::new(runpod::RunPod),
         Arc::new(vast::Vast),
         Arc::new(digitalocean::DigitalOcean),
@@ -230,6 +238,11 @@ pub(crate) fn cents(usd: Option<f64>) -> Option<u64> {
     usd.filter(|n| n.is_finite() && *n >= 0.0).map(|n| (n * 100.0).round() as u64)
 }
 
+/// A finite number a vendor sent as a string.
+pub(crate) fn decimal(raw: Option<&str>) -> Option<f64> {
+    raw?.trim().parse::<f64>().ok().filter(|n| n.is_finite())
+}
+
 /// A dollar balance that may be below zero, as (cents left, cents owed). One of
 /// the two is always zero.
 pub(crate) fn signed_cents(usd: f64) -> Option<(u64, u64)> {
@@ -290,6 +303,7 @@ mod tests {
                 "ollama",
                 "poe",
                 "nanogpt",
+                "openai",
                 "elevenlabs",
                 "deepgram",
                 "did",
@@ -302,6 +316,9 @@ mod tests {
                 "kling",
                 "wavespeed",
                 "meshy",
+                "fishaudio",
+                "soniox",
+                "gradium",
                 "runpod",
                 "vast",
                 "digitalocean",
@@ -398,6 +415,11 @@ mod tests {
         assert_eq!(cents(Some(74.5)), Some(7450));
         assert_eq!(cents(Some(0.005)), Some(1));
         assert_eq!(cents(None), None);
+        assert_eq!(decimal(Some(" 1E+4 ")), Some(10_000.0));
+        assert_eq!(decimal(Some("-0.5")), Some(-0.5));
+        for bad in [None, Some(""), Some("NaN"), Some("inf"), Some("$5")] {
+            assert_eq!(decimal(bad), None);
+        }
         assert_eq!(signed_cents(4.18), Some((418, 0)));
         assert_eq!(signed_cents(-1.5), Some((0, 150)));
         assert_eq!(signed_cents(0.0), Some((0, 0)));

@@ -1,6 +1,6 @@
 # Test fixtures
 
-Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers, 2026-10-17 for the next thirty-five and 2026-12-23 for the eleven after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
+Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers, 2026-10-17 for the next thirty-five and 2026-12-23 for the fifteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
 
 | File | Source |
 | --- | --- |
@@ -77,5 +77,9 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `wavespeed_200.json` | https://wavespeed.ai/docs/check-balance (example response). |
 | `meshy_200.json` | https://docs.meshy.ai/api/v2/balance (example response). |
 | `openseo_200.json`, `openseo_403.json` | Not from the docs, which publish no example. Built from OpenSEO's own source at commit 0c8af8d: the 200 is what its MCP library answers for a `whoami` result, the 403 is the body `api-key-auth.ts` builds. The 200 carries an account email twice; a test asserts it does not survive. |
+| `openai_200.json` | https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/ (keys and values of the default example). |
+| `fishaudio_200.json`, `fishaudio_401.json` | https://docs.fish.audio/api-reference/endpoint/wallet/get-api-credit (keys and values of the 200 and 401 examples). The 200 carries `_id` and `user_id`; a test asserts neither survives. |
+| `soniox_200.json`, `soniox_401.json` | https://docs.soniox.com/api-reference/other/get_usage_summary (200 example) and https://docs.soniox.com/api-reference/errors (401 example). |
+| `gradium_200.json` | https://docs.gradium.ai/api-reference/endpoint/get-credits shows the schema and no example, so this is the smallest body matching it. |
 
 `serpapi_200.json` contains the strings `SECRET_API_KEY` and `demo@serpapi.com` exactly as SerpApi documents them. A test asserts that neither string survives parsing.

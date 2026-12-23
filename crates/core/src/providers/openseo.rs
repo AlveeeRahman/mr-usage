@@ -22,8 +22,10 @@
 //! the dollar value is a line. The email, the scopes and the text copy of both
 //! in `content` are never deserialized.
 //!
-//! On an account's first call `whoami` also sets up its billing record, as
-//! opening the OpenSEO app does.
+//! The call changes one thing. On a new hosted account's first call `whoami`
+//! also sets up the account's billing record, as opening the OpenSEO app does,
+//! and OpenSEO marks the tool as not read-only for that reason. It buys nothing
+//! and uses no credits.
 //!
 //! A self-hosted OpenSEO has no credits and no such balance: it spends the
 //! owner's own DataForSEO account, which the DataForSEO card covers.
@@ -106,6 +108,15 @@ fn vendor_message(body: &[u8]) -> Option<String> {
         .or_else(|| error_message(body))
 }
 
+/// The `error` code of `{"error": "<code>", "error_description": "<text>"}`.
+fn error_name(body: &[u8]) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Envelope {
+        error: Option<String>,
+    }
+    serde_json::from_slice::<Envelope>(body).ok()?.error
+}
+
 #[async_trait]
 impl Provider for OpenSeo {
     fn id(&self) -> &'static str {
@@ -141,7 +152,9 @@ impl Provider for OpenSeo {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("For OpenSEO Cloud. A self-hosted OpenSEO spends your own DataForSEO account, so use the DataForSEO card for that.")
+        Some(
+            "For OpenSEO Cloud. The first call on a new account also sets up its billing record, at no cost. A self-hosted OpenSEO spends your DataForSEO account, so use that card instead.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {
@@ -153,6 +166,11 @@ impl Provider for OpenSeo {
 pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u8], now: Timestamp) -> Result<Snapshot, ProviderError> {
     match status {
         StatusCode::UNAUTHORIZED => return Err(ProviderError::Unauthorized),
+        // The key's access was taken away for good, so polling stops.
+        StatusCode::FORBIDDEN if error_name(body).as_deref() == Some("account_access_revoked") => {
+            let text = vendor_message(body).unwrap_or_else(|| "OpenSEO revoked this key's access.".into());
+            return Err(ProviderError::Unsupported(text));
+        }
         StatusCode::TOO_MANY_REQUESTS => {
             return Err(ProviderError::RateLimited {
                 retry_after,
@@ -251,8 +269,12 @@ mod tests {
             Err(ProviderError::Unauthorized)
         );
         assert_eq!(
+            run(StatusCode::FORBIDDEN, r#"{"error":"other","error_description":"Not now"}"#),
+            Err(ProviderError::Vendor("Not now".into()))
+        );
+        assert_eq!(
             run(StatusCode::FORBIDDEN, REVOKED),
-            Err(ProviderError::Vendor(
+            Err(ProviderError::Unsupported(
                 "This API key's organization access was revoked. Create a new key in Settings.".into()
             ))
         );
