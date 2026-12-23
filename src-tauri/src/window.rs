@@ -256,7 +256,7 @@ mod linux {
             let Some(rest) = name.to_str().and_then(|n| n.strip_prefix(PREFIX)) else {
                 continue;
             };
-            // Before 1.1 the name ended at the PID.
+            // Before 1.2 the name ended at the PID.
             let pid = rest.split('-').next().unwrap_or(rest);
             if pid.parse::<u32>().is_ok() && !Path::new("/proc").join(pid).exists() && is_ours(&entry.path()) {
                 let _ = std::fs::remove_dir_all(entry.path());
@@ -300,7 +300,7 @@ mod linux {
         fn the_folder_is_private_and_a_planted_name_does_not_stop_startup() {
             let base = std::env::temp_dir().join(format!("mr-usage-window-test-{}", std::process::id()));
             std::fs::create_dir_all(&base).unwrap();
-            // What another user could prepare for a process id, before 1.1.
+            // What another user could prepare for a process id, before 1.2.
             std::fs::write(base.join(format!("{PREFIX}{}", std::process::id())), b"planted").unwrap();
             // A crashed run's folder. No process has this id: the kernel's limit is lower.
             let stale = base.join(format!("{PREFIX}4294967295-00"));

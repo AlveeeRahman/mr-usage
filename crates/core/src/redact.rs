@@ -39,12 +39,11 @@ const MARKER_ENDINGS: &[&str] = &["apikey", "token", "secret", "password"];
 /// (`Authorization: Basic <value>`).
 const AUTH_SCHEMES: &[&str] = &["basic", "digest", "negotiate", "ntlm"];
 
-/// Prefixes of vendor key formats. Elicit documents `elk_live_`, Tavily
-/// `tvly-`, Context7 `ctx7sk` and OpenRouter `sk-or-v1-` (docs/SOURCES.md,
-/// 2026-10-16), OpenUncensored `ou-` and OpenSEO `oseo_` (same file,
-/// 2026-12-23). TODO(verify): the Firecrawl `fc-` prefix and `elk_test_` have
-/// no recorded source.
-const KEY_PREFIXES: &[&str] = &["fc-", "elk_live_", "elk_test_", "tvly-", "ctx7sk", "sk-or-v1-", "ou-", "oseo_"];
+/// Prefixes of vendor key formats. Tavily documents `tvly-`, Context7
+/// `ctx7sk` and OpenRouter `sk-or-v1-` (docs/SOURCES.md, 2026-10-16),
+/// OpenUncensored `ou-` and OpenSEO `oseo_` (same file, 2026-12-23).
+/// TODO(verify): the Firecrawl `fc-` prefix has no recorded source.
+const KEY_PREFIXES: &[&str] = &["fc-", "tvly-", "ctx7sk", "sk-or-v1-", "ou-", "oseo_"];
 
 /// A bare token at least this long that mixes letters and digits is treated as
 /// a key. SerpApi keys are 64 hex characters. TODO(verify): no source is
@@ -231,6 +230,15 @@ fn looks_like_key(word: &str) -> bool {
         })
 }
 
+/// A vendor's error text can name the account's email address. URLs are left to
+/// `scrub`, which already drops anything before their host.
+fn without_addresses(text: &str) -> String {
+    let words = text
+        .split(' ')
+        .map(|w| if w.contains('@') && !w.contains("://") { REDACTED } else { w });
+    words.collect::<Vec<_>>().join(" ")
+}
+
 /// Characters that take no space or change the reading direction. In vendor
 /// text they can only mislead: they split a word a rule would have caught, or
 /// make a line read differently from what it says.
@@ -334,7 +342,7 @@ pub fn vendor_text(raw: &str, max_chars: usize) -> String {
     }
     // Scrub before truncating: a cut that lands inside a key would leave a
     // fragment too short for the key-shape rules to recognise.
-    let scrubbed = scrub(cleaned.trim());
+    let scrubbed = scrub(&without_addresses(cleaned.trim()));
     if scrubbed.chars().count() > max_chars {
         let mut s: String = scrubbed.chars().take(max_chars).collect();
         s.push('…');
@@ -442,6 +450,15 @@ mod tests {
     const FC_KEY: &str = "fc-4f2a9c0d7e1b4a3c8d5e6f7a8b9c0d1e";
 
     #[test]
+    fn vendor_text_drops_email_addresses() {
+        assert_eq!(
+            vendor_text("No access for <john@example.com>, ask an admin", 200),
+            "No access for [redacted] ask an admin"
+        );
+        assert_eq!(vendor_text("see https://example.com/help", 200), "see https://example.com/help");
+    }
+
+    #[test]
     fn url_query_is_removed() {
         let url = format!("https://serpapi.com/account.json?api_key={SERP_KEY}");
         let out = redact_url(&url);
@@ -486,16 +503,16 @@ mod tests {
 
     #[test]
     fn bare_key_shaped_tokens_are_scrubbed() {
-        let out = scrub(&format!("saw {FC_KEY} and {SERP_KEY} and elk_live_abcdefgh1234"));
+        let out = scrub(&format!("saw {FC_KEY} and {SERP_KEY} and tvly-abcdefgh1234"));
         assert!(!out.contains(FC_KEY));
         assert!(!out.contains(SERP_KEY));
-        assert!(!out.contains("elk_live_abcdefgh1234"));
+        assert!(!out.contains("tvly-abcdefgh1234"));
     }
 
     #[test]
     fn keys_after_a_slash_are_scrubbed() {
         for text in [
-            format!("https://elicit.com/api/v2/{SERP_KEY}"),
+            format!("https://api.example.com/v2/{SERP_KEY}"),
             format!("path/{SERP_KEY}"),
             format!("x/{FC_KEY}"),
         ] {

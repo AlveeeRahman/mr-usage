@@ -74,6 +74,12 @@ impl Provider for NanoGpt {
         Duration::from_secs(60)
     }
 
+    fn note(&self) -> Option<&'static str> {
+        Some(
+            "NanoGPT has no read-only key for this call. Any key can also spend your balance or give it away in an invitation, so make a separate one just for Mr. Usage.",
+        )
+    }
+
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {
         let auth = Auth::Header {
             name: "x-api-key",

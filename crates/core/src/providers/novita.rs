@@ -89,7 +89,9 @@ impl Provider for Novita {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows the spendable balance. It includes the credit line, when Novita gives the account one.")
+        Some(
+            "Novita AI has no read-only key. Any key can also create and delete GPU instances, which spends your balance, so make a separate one just for Mr. Usage with an expiry date. Shows the spendable balance. It includes the credit line, when Novita gives the account one.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

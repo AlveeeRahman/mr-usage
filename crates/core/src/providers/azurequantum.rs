@@ -151,7 +151,9 @@ impl Provider for AzureQuantum {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows the largest job-hours quota in seconds. The key is a workspace API key, sent in the x-ms-quantum-api-key header.")
+        Some(
+            "Azure offers no read-only key. A workspace key can also send jobs, which can cost money. Shows the largest job-hours quota in seconds. The key is a workspace API key, sent in the x-ms-quantum-api-key header.",
+        )
     }
 
     fn config_field(&self) -> Option<ConfigField> {

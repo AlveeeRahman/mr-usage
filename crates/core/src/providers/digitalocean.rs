@@ -95,7 +95,9 @@ impl Provider for DigitalOcean {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("The token needs the billing:read scope. Shows credit left and this month's usage; a balance owed appears as a line.")
+        Some(
+            "Make a token with only the billing:read scope. A Full Access token can create and delete servers. Shows credit left and this month's usage; a balance owed appears as a line.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

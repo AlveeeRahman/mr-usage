@@ -110,7 +110,9 @@ impl Provider for RunPod {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows the prepaid balance and the current hourly burn. RunPod says this GraphQL API retires in early 2027.")
+        Some(
+            "Make a separate Read Only or Restricted key just for Mr. Usage. RunPod does not say whether those open this call, and it is untested with a real key. A key set to All can create and delete pods and spend your balance. Shows the prepaid balance and the current hourly burn. RunPod says this GraphQL API retires in early 2027.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

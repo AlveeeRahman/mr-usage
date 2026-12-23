@@ -214,7 +214,7 @@ impl Settings {
 mod tests {
     use super::*;
 
-    const IDS: &[&str] = &["firecrawl", "serpapi", "elicit"];
+    const IDS: &[&str] = &["firecrawl", "serpapi", "tavily"];
 
     #[test]
     fn serialized_settings_hold_no_secrets() {
@@ -224,7 +224,7 @@ mod tests {
             theme: Theme::Dark,
             alerts: Alerts::Critical,
             pinned: vec!["serpapi".into()],
-            collapsed: vec!["elicit".into()],
+            collapsed: vec!["tavily".into()],
             view: View::Pinned,
             tour_seen: true,
             provider_config: [("firecrawl".to_owned(), "wrkspc_01".to_owned())].into_iter().collect(),
@@ -272,12 +272,12 @@ mod tests {
             poll_interval_secs: 1,
             enabled: vec!["serpapi".into(), "nope".into(), "serpapi".into()],
             theme: Theme::Light,
-            pinned: vec!["nope".into(), "elicit".into()],
-            collapsed: vec!["elicit".into(), "elicit".into()],
+            pinned: vec!["nope".into(), "tavily".into()],
+            collapsed: vec!["tavily".into(), "tavily".into()],
             provider_config: [
                 ("serpapi".to_owned(), "  team_1 ".to_owned()),
                 ("nope".to_owned(), "x".to_owned()),
-                ("elicit".to_owned(), "   ".to_owned()),
+                ("tavily".to_owned(), "   ".to_owned()),
                 ("firecrawl".to_owned(), "a\nb".to_owned()),
             ]
             .into_iter()
@@ -294,8 +294,8 @@ mod tests {
         .sanitized(IDS);
         assert_eq!(s.poll_interval_secs, MIN_POLL_SECS);
         assert_eq!(s.enabled, vec!["serpapi".to_owned()]);
-        assert_eq!(s.pinned, vec!["elicit".to_owned()]);
-        assert_eq!(s.collapsed, vec!["elicit".to_owned()]);
+        assert_eq!(s.pinned, vec!["tavily".to_owned()]);
+        assert_eq!(s.collapsed, vec!["tavily".to_owned()]);
         assert_eq!(s.provider_config.get("serpapi").map(String::as_str), Some("team_1"));
         assert_eq!(s.provider_config.len(), 1);
         assert_eq!(
@@ -346,7 +346,7 @@ mod tests {
         let path = dir.0.join("settings.json");
         let s = Settings {
             poll_interval_secs: 600,
-            enabled: vec!["elicit".into()],
+            enabled: vec!["tavily".into()],
             theme: Theme::Dark,
             ..Settings::default()
         };

@@ -30,20 +30,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | Errors are `{"error": "<text>"}`. 401 for an invalid key, 429 for the hourly throughput limit or no searches left, 403 for a deleted account | Verified | https://serpapi.com/api-status-and-error-codes. 401 and 429 examples copied verbatim to fixtures |
 | Live response | Verified live, 2026-10-17 | macOS build, real key: 200 of 250 searches left, renewal 2026-11-15, extra credits 0, this hour 0 of 250, all parsed and shown on the card. |
 
-## Elicit
-
-| Fact | State | Source |
-| --- | --- | --- |
-| `GET https://elicit.com/api/v2/usage`, `Authorization: Bearer elk_live_...` | Verified | https://docs.elicit.com/ ("Usage" → "Get usage status") and https://docs.elicit.com/openapi.json (OpenAPI 3.1.0, API version 2.0.0, server `https://elicit.com/api/v2`, security scheme `BearerAuth`) |
-| 200 body `GetUsageResponse`: `hasUsageRemaining` (boolean), `percentUsed` (number), `periodStart` and `periodEnd` (ISO 8601 strings), `extraUsage` (`{limitUsdCents: integer or null, spentUsdCents: integer}` or null). All five required | Verified | openapi.json `components.schemas.GetUsageResponse` and `ExtraUsage` |
-| Usage is reported as a percentage, not a credit count | Verified | same schema. The app shows "99% of plan left" and says so on the card. |
-| Errors: 401 `invalid_api_key`, 403 `api_access_denied`, 409 `not_credits_pricing` or `usage_unavailable`, 429 flat Cloudflare body, 500 `internal_error` | Verified | openapi.json examples for `GET /usage`. All copied verbatim to fixtures |
-| Rate limit: 100 requests per minute per IP, then a 5-minute block | Verified | docs.elicit.com "Billing" section |
-| The only documented 200 example uses the schema placeholder `"string"` for both dates | Verified | docs.elicit.com renders the example from the schema. The parser treats an unparseable date as "no date" instead of failing. The fixture test covers this. |
-| Whether `GET /usage` is billable | Unverified | The docs do not say. It reads the same meter the account settings page shows. `TODO(verify)` in `providers/elicit.rs`. |
-| Elicit's MCP `get_usage` tool | Not used | https://docs.elicit.com/ says MCP is not a one-to-one mirror of REST. The app uses REST only. |
-| Live response | Not yet verified live | |
-
 ## Context7
 
 | Fact | State | Source |
@@ -342,7 +328,7 @@ Not yet verified: No error bodies are documented; 401/403/429 are mapped by stat
 | Call is free: the page lists no price; it reads the balance and generates nothing | Inferred, not stated | same |
 | Fixture `luma_200.json` built from the schema (no example 200 body on the page); `luma_error.json` is the schema's own example | Verified 2026-10-17 | same |
 
-Not yet verified: The page carries a banner pointing new integrations to the Luma API Platform (https://platform.lumalabs.ai/) and the Luma Agents API docs (https://docs.agents.lumalabs.ai/). Whether keys from that platform work on this Dream Machine endpoint is not stated; the card's note says it is for Dream Machine keys. No 200 example exists; the fixture is schema-shaped.
+Not yet verified: The page carries a banner pointing new integrations to the Luma API Platform (https://platform.lumalabs.ai/) and the Luma Agents API docs (https://docs.agents.lumalabs.ai/). Whether keys from that platform work on this Dream Machine endpoint is not stated; the card's note says it is for Dream Machine keys. The Agents API has its own keys, which start with `luma-api-`, and its own balance call (https://docs.agents.lumalabs.ai/guides/usage/, read 2026-12-23), which this card does not use. No 200 example exists; the fixture is schema-shaped.
 
 ## Recraft
 
@@ -481,19 +467,6 @@ Not yet verified: Dates are zoneless; read as UTC. Error bodies and the status f
 | Fixture `serpstat_200.json` | Verbatim copy of the Response Example | same page |
 
 Not yet verified: Error body shape and HTTP status for a bad token (app: 200 + `error.message` mentioning "token" = Unauthorized). The Response Codes page was not fetched.
-
-## Mangools
-
-| Fact | State | Source |
-| --- | --- | --- |
-| Endpoint `GET https://api.mangools.com/v3/kwfinder/limits`, header `x-access-token: <key>` (explicitly not Bearer) | Verified 2026-10-17 | https://apidocs.mangools.com/kwfinder/get-limits/ |
-| Response `resources: {<pool>: {limit, remaining, reset (s or null)}}` plus `api_quota`, `permanent_credits`, plan strings | Verified 2026-10-17 | same page |
-| Bad/missing token returns HTTP 200 "with nothing remaining in any pool rather than HTTP 401" | Verified 2026-10-17 | same page |
-| 429 returns a `text/html` "429 Too Many Requests" page | Verified 2026-10-17 | same page |
-| Cost of the call | Not stated; page describes it as for "quota checks before sending expensive requests" | same page |
-| Fixtures `mangools_200.json`, `mangools_429.json` | Verbatim copies of the 200 and 429 examples (429 stored as the HTML the page shows inside a JSON string) | same page |
-
-Not yet verified: Whether the call is free (not stated). Whether a bad token yields empty pools or pools with zero limits (app: no pool with a positive limit = Unauthorized).
 
 ## DataForSEO
 
@@ -708,6 +681,90 @@ Not yet verified: Whether the call is free. Keys of projects in Soniox's regiona
 | Fixture `gradium_200.json` | Smallest body matching the schema; no example is published | same page |
 
 Not yet verified: Error statuses and bodies. Whether the call is free.
+
+## DeepL
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET /v2/usage`, `Authorization: DeepL-Auth-Key <key>`; `api.deepl.com` for Pro and `api-free.deepl.com` for Free | Verified 2026-12-23 | https://developers.deepl.com/api-reference/usage-and-quota/check-usage-and-limits |
+| US and Japan accounts use `api-us.deepl.com` and `api-jp.deepl.com`, and a key works only in its own region | Verified, not used 2026-12-23 | https://developers.deepl.com/docs/getting-started/regional-endpoints |
+| Free keys end in `:fx` | Verified 2026-12-23 | https://developers.deepl.com/docs/getting-started/auth |
+| 200 body `{character_count, character_limit}`; Pro adds `api_key_character_count`, `api_key_character_limit`, speech minutes, `start_time` and `end_time`. 1000000000000 means no limit is set | Verified 2026-12-23 | the endpoint's page |
+| `GET /v2/usage` is the only call the scope `usage:read` allows | Verified 2026-12-23 | https://developers.deepl.com/docs/admin/permission-scopes |
+| Permissions are offered on the API Pro, Developer, Growth and Enterprise plans. Free is not named | Verified 2026-12-23 | https://developers.deepl.com/docs/admin/api-key-permissions |
+| 403 for a wrong key and for a missing scope, with "Missing required scope(s): ..." in `message`; 429 and 529 too many requests; 456 quota used up | Verified 2026-12-23 | the endpoint's page and the permissions page |
+| Cost of the call | Not stated | the endpoint's page |
+| Fixtures `deepl_200_free.json`, `deepl_200_pro.json`, `deepl_403_scope.json` | Values of the page's examples; the 403 is the documented message form with this scope in it | the endpoint's page and the permissions page |
+
+Not yet verified: Whether a Free account can limit a key. Whether the call is free.
+
+## SendGrid
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.sendgrid.com/v3/user/credits`, `Authorization: Bearer <key>`; EU regional subusers use `api.eu.sendgrid.com` | Verified 2026-12-23 | https://www.twilio.com/docs/sendgrid/api-reference/users-api/retrieve-your-credit-balance |
+| 200 body `{remain, total, overage, used, last_reset, next_reset, reset_frequency}` | Verified 2026-12-23 | same page |
+| The scope is `user.credits.read` | Verified 2026-12-23 | https://www.twilio.com/docs/sendgrid/api-reference/api-key-permissions |
+| A Custom Access key gets only the endpoints and levels picked for it; a key made without scopes has Full Access | Verified 2026-12-23 | https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys, https://www.twilio.com/docs/sendgrid/api-reference/api-keys/create-api-keys |
+| Errors `{errors: [{field, message}]}`: 401 for a wrong key, an address that is not allowed, a disabled account or "Maximum credits exceeded"; 403 "Access Forbidden" for a missing scope; 429 | Verified 2026-12-23 | https://support.sendgrid.com/hc/en-us/articles/18322114821403, https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/errors |
+| Cost of the call | Not stated | the endpoint's page |
+| Fixtures `sendgrid_200.json`, `sendgrid_403.json` | Values of the page's example; the 403 is built from the two error pages | as above |
+
+Not yet verified: That `user.credits.read` alone opens this endpoint, since no page says so in words. What SendGrid's own key form calls that permission. Whether the call is free.
+
+## Brevo
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.brevo.com/v3/account`, header `api-key` | Verified 2026-12-23 | https://developers.brevo.com/reference/get-account |
+| `plan: [{type, credits, creditsType, startDate, endDate}]`, `type` one of `payAsYouGo`, `free`, `subscription`, `sms`; `credits` is what is left. The same reply carries account details that the app leaves out | Verified 2026-12-23 | same page |
+| A Restricted key reaches only the resources picked for it (None, Read, Read/write or All); a Full key reaches everything; keys made before permissions existed are Full. One resource is called Account | Verified 2026-12-23 | https://help.brevo.com/hc/en-us/articles/209467485, https://help.brevo.com/hc/en-us/articles/40158277171474 |
+| Errors `{code, message}`: 401 wrong or missing key, 403 missing permission, 402, 429 | Verified 2026-12-23 | https://developers.brevo.com/docs/how-it-works |
+| An account can refuse unknown IP addresses. The page gives no status or text for that | Verified 2026-12-23 | https://developers.brevo.com/docs/ip-security |
+| Cost of the call | Not stated | the endpoint's page |
+| Fixture `brevo_200.json` | The page's plan example; every other value is made up | the endpoint's page |
+
+Not yet verified: That the permission called Account covers this call, since no page says so in words. Whether the call is free.
+
+## Similarweb
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.similarweb.com/v3/batch/credits`, header `api-key` | Verified 2026-12-23 | https://developers.similarweb.com/reference/get-credits |
+| 200 body `{credits}`, the data credits left for the entire account | Verified 2026-12-23 | same page |
+| The call is free and uses no quota | Verified 2026-12-23 | https://developers.similarweb.com/docs/api-discovery-endpoints |
+| 401 is a wrong key or an inactive account; 400, 429 and 500 are the others. No body is published | Verified 2026-12-23 | https://developers.similarweb.com/docs/error-codes-batch |
+| Any key works for every API, and no permissions are described. An admin can cap a user's credits | Verified 2026-12-23 | https://support.similarweb.com/hc/en-us/articles/22469174026397 |
+| `GET /capabilities?api_key=<key>` gives the same number and puts the key in the address | Verified, not used 2026-12-23 | https://developers.similarweb.com/docs/check-capabilities |
+| Fixture `similarweb_200.json` | Verbatim copy of the example | the endpoint's page |
+
+Not yet verified: Which plans include the API.
+
+## Key permissions
+
+Which permission opens the usage call. DeepL, SendGrid, Brevo and Similarweb are in their own sections above. All read 2026-12-23.
+
+| Provider | Permission that opens the call | Source |
+| --- | --- | --- |
+| Context7 | Any key, Write access not needed | https://context7.com/docs/howto/api-keys |
+| DigitalOcean | `billing:read` | https://docs.digitalocean.com/reference/api/scopes/ |
+| ElevenLabs | Keys can be limited by scope. The page does not name the scope for this call | https://elevenlabs.io/docs/overview/administration/workspaces/api-keys |
+| fal.ai | `billing:usage:read`, in the BILLING and READONLY presets | https://fal.ai/docs/documentation/model-apis/authentication/key-based |
+| Firecrawl | Usage | https://docs.firecrawl.dev/features/key-restrictions |
+| Fish Audio | `billing:read`, on a key made by an owner or admin | https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes |
+| HeyGen | `account:read` | https://developers.heygen.com/docs/api-key-permissions |
+| RunPod | Keys are All, Restricted or Read Only. The page does not name the one for this call | https://docs.runpod.io/get-started/api-keys |
+| Soniox | Usage and limits | https://docs.soniox.com/guides/authentication/api-key-permissions |
+| Vast.ai | `user_read` | https://docs.vast.ai/api-reference/permissions |
+
+What the other cards say about a key comes from these pages:
+
+- Apify: https://docs.apify.com/account/api-tokens/limited-permissions
+- Azure Quantum: https://learn.microsoft.com/en-us/azure/quantum/security-manage-access-keys
+- Hunter: https://help.hunter.io/en/articles/1970956-hunter-api
+- NanoGPT: https://docs.nano-gpt.com/api-reference/management-api
+- Novita AI: https://docs.novita.ai/guides/llm-api-keys
+- OpenSEO: https://openseo.so/docs/mcp
 
 ## Install scripts
 

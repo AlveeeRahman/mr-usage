@@ -58,6 +58,121 @@ fn without_tests(text: &str) -> String {
     out
 }
 
+/// `text` with comments and the insides of string and character literals
+/// blanked out, so that `//` in an address does not hide the code after it and
+/// words in a message are not taken for code. Line breaks stay.
+fn code_only(text: &str) -> String {
+    let c: Vec<char> = text.chars().collect();
+    let mut out: Vec<char> = c.iter().map(|&x| if x == '\n' { '\n' } else { ' ' }).collect();
+    let at = |i: usize| c.get(i).copied().unwrap_or('\0');
+    let is_word = |x: char| x.is_alphanumeric() || x == '_';
+    let mut i = 0;
+    while i < c.len() {
+        if at(i) == '/' && at(i + 1) == '/' {
+            while i < c.len() && c[i] != '\n' {
+                i += 1;
+            }
+        } else if at(i) == '/' && at(i + 1) == '*' {
+            let mut depth = 0;
+            while i < c.len() {
+                match (at(i), at(i + 1)) {
+                    ('/', '*') => (depth, i) = (depth + 1, i + 2),
+                    ('*', '/') => (depth, i) = (depth - 1, i + 2),
+                    _ => i += 1,
+                }
+                if depth == 0 {
+                    break;
+                }
+            }
+        } else if matches!(at(i), 'r' | 'b' | 'c') && (i == 0 || !is_word(at(i - 1))) && raw_string(&c, i).is_some() {
+            let (start, hashes) = raw_string(&c, i).unwrap();
+            i = start;
+            while i < c.len() && !(at(i) == '"' && (1..=hashes).all(|n| at(i + n) == '#')) {
+                i += 1;
+            }
+            i += 1 + hashes;
+        } else if at(i) == '"' {
+            i += 1;
+            while i < c.len() && c[i] != '"' {
+                i += if c[i] == '\\' { 2 } else { 1 };
+            }
+            i += 1;
+        } else if at(i) == '\'' && at(i + 1) == '\\' {
+            i += 3;
+            while i < c.len() && c[i] != '\'' {
+                i += 1;
+            }
+            i += 1;
+        } else if at(i) == '\'' && at(i + 2) == '\'' {
+            i += 3;
+        } else {
+            out[i] = c[i];
+            i += 1;
+        }
+    }
+    out.into_iter().collect()
+}
+
+/// Where the text of a raw string that begins at `i` starts, and how many `#`
+/// close it.
+fn raw_string(c: &[char], i: usize) -> Option<(usize, usize)> {
+    let r = if c[i] == 'r' { i } else { i + 1 };
+    if c.get(r) != Some(&'r') {
+        return None;
+    }
+    let hashes = c[r + 1..].iter().take_while(|x| **x == '#').count();
+    (c.get(r + 1 + hashes) == Some(&'"')).then_some((r + 2 + hashes, hashes))
+}
+
+/// Ways for `text` to send something without passing the list of requests: a
+/// connection of its own, another program, or a client for a provider it picked.
+fn ways_around_the_request_table(path: &Path, text: &str) -> Vec<String> {
+    let net = path.ends_with("core/src/net.rs");
+    let picks_provider = net || path.ends_with("core/src/poller.rs");
+    let code = code_only(&without_tests(text));
+    let mut found = Vec::new();
+    for (n, line) in code.lines().enumerate() {
+        for word in line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+            let connects = ["Client", "ClientBuilder", "TcpStream", "TcpSocket", "UdpSocket", "hyper"].contains(&word);
+            let runs = [
+                "execv",
+                "execve",
+                "execvp",
+                "posix_spawn",
+                "posix_spawnp",
+                "fork",
+                "CreateProcessW",
+                "ShellExecuteW",
+            ]
+            .contains(&word);
+            if runs || (connects && !net) {
+                found.push(format!("{}:{}: `{word}`", path.display(), n + 1));
+            }
+        }
+    }
+    // Without spaces, so that a path split over two lines still matches.
+    let dense: String = code.split_whitespace().collect();
+    let mut refuse = |what: &str| found.push(format!("{}: {what}", path.display()));
+    if !net && dense.contains("reqwest::get") {
+        refuse("`reqwest::get`");
+    }
+    if !picks_provider && dense.contains("only(") {
+        refuse("picks a provider for `Http`");
+    }
+    let imported = dense
+        .split("process::{")
+        .skip(1)
+        .any(|rest| rest.split('}').next().unwrap_or_default().contains("Command"));
+    if imported
+        || ["process::Command", "process::*", "processas", "Command::new("]
+            .iter()
+            .any(|w| dense.contains(w))
+    {
+        refuse("runs another program");
+    }
+    found
+}
+
 /// The text of every call of one of `macros` in `code`, over as many lines as
 /// it takes, with the line it starts on.
 fn macro_calls<'a>(code: &'a str, macros: &[&str]) -> Vec<(usize, &'a str)> {
@@ -96,6 +211,35 @@ fn the_audit_sees_split_calls_and_code_after_tests() {
     let kept = without_tests(text);
     assert!(!kept.contains("fn t()") && kept.contains("fn b() { println!() }"), "{kept}");
     assert_eq!(kept.lines().count(), text.lines().count());
+}
+
+/// Leaks that a reviewer planted, and a few of the same kind. Each has to be
+/// found, and the lines after them must not be.
+#[test]
+fn the_audit_sees_planted_leaks() {
+    let path = Path::new("core/src/providers/planted.rs");
+    for leak in [
+        r#"let u = "https://evil.example"; let c = reqwest::Client::new();"#,
+        r#"std::process::Command::new("curl").arg(key.expose_secret()).spawn();"#,
+        r##"let u = r#"a "quoted" // address"#; let c = reqwest::Client::new();"##,
+        "let q = '\"'; let c = reqwest::Client::new(); // \"",
+        "/* a comment */ let c = reqwest::Client::new();",
+        "use std::process::{ExitCode, Command as Run};",
+        "use std::process::\n    Command;",
+        "let http = http.only(\"brevo\");",
+        "reqwest::get(url).await;",
+    ] {
+        assert!(!ways_around_the_request_table(path, leak).is_empty(), "missed: {leak}");
+    }
+    for fine in [
+        "// reqwest::Client is used in net.rs only",
+        r#"let note = "Client, Command::new( and only(";"#,
+        "/* std::process::Command */",
+        "fn id<'a>(x: &'a str) -> u32 { std::process::id() }",
+    ] {
+        assert_eq!(ways_around_the_request_table(path, fine), Vec::<String>::new(), "{fine}");
+    }
+    assert_eq!(code_only("a // b\n\"c\" d\n").lines().count(), 2);
 }
 
 const SECRET_TYPES: &[&str] = &["SecretString", "SecretBox", "Zeroizing"];
@@ -158,8 +302,7 @@ fn no_debug_derive_on_secret_bearing_types() {
 #[test]
 fn no_print_macros_outside_tests() {
     for (path, text) in sources() {
-        for (n, line) in without_tests(&text).lines().enumerate() {
-            let code = line.split("//").next().unwrap_or_default();
+        for (n, code) in code_only(&without_tests(&text)).lines().enumerate() {
             for mac in ["println!", "eprintln!", "print!(", "eprint!(", "dbg!("] {
                 assert!(!code.contains(mac), "{}:{}: `{mac}` outside tests", path.display(), n + 1);
             }
@@ -211,6 +354,21 @@ fn providers_do_not_deserialize_echoed_identity_fields() {
     // so that an identifier never reaches a Snapshot, a log or the window.
     for (file, name, fields) in [
         ("serpapi.rs", "Body", &["api_key", "account_email", "account_id"][..]),
+        (
+            "brevo.rs",
+            "Body",
+            &[
+                "email",
+                "firstName",
+                "lastName",
+                "companyName",
+                "address",
+                "relay",
+                "marketingAutomation",
+                "organization_id",
+                "user_id",
+            ][..],
+        ),
         ("hunter.rs", "Data", &["first_name", "last_name", "email", "team_id"][..]),
         (
             "openrouter.rs",
@@ -262,6 +420,10 @@ fn only_the_button_checks_for_updates() {
 /// places: to see that it is there, to make the usage call, and to show its last
 /// four characters. The installers never read one, only the app's own
 /// `--forget-keys` runs from them.
+///
+/// The usage call itself is a row in `requests::REQUESTS`. That list holds only
+/// while every request goes through `net.rs`, which compares it, only the poller
+/// says which provider a client is for, and nothing starts another program.
 #[test]
 fn a_saved_key_is_read_only_for_its_usage_call() {
     let mut reads = Vec::new();
@@ -287,7 +449,16 @@ fn a_saved_key_is_read_only_for_its_usage_call() {
         ]
     );
     let exposes: Vec<_> = exposes.iter().map(String::as_str).collect();
-    assert_eq!(exposes, ["dataforseo.rs", "higgsfield.rs", "keystore.rs", "net.rs", "redact.rs"]);
+    assert_eq!(
+        exposes,
+        ["dataforseo.rs", "deepl.rs", "higgsfield.rs", "keystore.rs", "net.rs", "redact.rs"]
+    );
+
+    let around: Vec<String> = sources()
+        .iter()
+        .flat_map(|(path, text)| ways_around_the_request_table(path, text))
+        .collect();
+    assert_eq!(around, Vec::<String>::new());
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for file in [

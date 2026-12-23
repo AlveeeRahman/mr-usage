@@ -117,6 +117,7 @@ mod tests {
     use super::*;
     use crate::net::check_allowed;
     use crate::providers::registry;
+    use crate::requests::{UPDATE_CHECK, is_listed};
 
     fn answer(tag: &str) -> Vec<u8> {
         format!(r#"{{"url":"https://evil.example","html_url":"https://evil.example","tag_name":"{tag}","body":"notes"}}"#).into_bytes()
@@ -187,6 +188,7 @@ mod tests {
     #[test]
     fn the_check_has_a_host_of_its_own() {
         assert!(check_allowed(&ENDPOINT.parse().unwrap(), HOST).is_ok());
+        assert!(is_listed(UPDATE_CHECK, &reqwest::Method::GET, &ENDPOINT.parse().unwrap()));
         for provider in registry() {
             assert!(
                 check_allowed(&ENDPOINT.parse().unwrap(), provider.allowed_host()).is_err(),

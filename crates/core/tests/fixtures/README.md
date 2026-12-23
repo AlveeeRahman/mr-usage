@@ -1,6 +1,6 @@
 # Test fixtures
 
-Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers, 2026-10-17 for the next thirty-four and 2026-12-23 for the fourteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
+Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first eight providers, 2026-10-17 for the next thirty-three and 2026-12-23 for the eighteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
 
 | File | Source |
 | --- | --- |
@@ -10,13 +10,6 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `serpapi_200.json` | https://serpapi.com/account-api ("JSON Example") |
 | `serpapi_401.json` | https://serpapi.com/api-status-and-error-codes ("Error for invalid API key") |
 | `serpapi_429.json` | same page ("Error for no searches remaining") |
-| `elicit_200.json` | https://docs.elicit.com/ "Get usage status" response example. The site generates this example from the OpenAPI schema, so `periodStart` and `periodEnd` hold the placeholder `"string"`. The parser must cope with that, and the test checks it does. |
-| `elicit_401.json` | https://docs.elicit.com/openapi.json, `GET /usage` 401 example |
-| `elicit_403.json` | same, 403 example |
-| `elicit_409_not_available.json` | same, 409 example `notAvailable` |
-| `elicit_409_not_ready.json` | same, 409 example `notReady` |
-| `elicit_429.json` | same, 429 example (flat Cloudflare body) |
-| `elicit_500.json` | same, 500 example |
 | `context7_200_pro.json` | https://context7.com/docs/api-reference/usage/get-api-usage (200 example "Pro plan, one member past the included requests") |
 | `context7_200_free.json` | same page (200 example "Free plan") |
 | `context7_401.json`, `context7_429.json`, `context7_500.json` | same page (401, 429 and 500 examples) |
@@ -61,7 +54,6 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `semrush_200.json` | https://developer.semrush.com/api/v3/get-started/api-units-balance/ ("Response example", Standard API). Plain text `1,000`, not JSON; kept under the `.json` name for the fixture glob. |
 | `seranking_200.json` | https://seranking.com/api/data/account-system/ ("Get subscription details", Response example). |
 | `serpstat_200.json` | https://api-docs.serpstat.com/docs/serpstat-public-api/p2grcut8yurv0-get-stats (Response Example). Contains `user_id`, `ga_client_Id` and `plan_id`; a test asserts none survive parsing. |
-| `mangools_200.json`, `mangools_429.json` | https://apidocs.mangools.com/kwfinder/get-limits/ (200 and 429 examples; the 429 is the `text/html` body the page shows as a JSON string, stored unescaped). The 200 carries plan strings `premium`, `BASIC`, `orange`; a test asserts none survive. |
 | `dataforseo_200.json`, `dataforseo_200_40100.json` | https://docs.dataforseo.com/v3/appendix/user_data/ documents the fields but its example is drawn by a script and is not copyable, so the 200 is the smallest body matching the field table (built 2026-10-17); the 40100 body pairs the documented envelope with the message from https://docs.dataforseo.com/v3/appendix/errors/. The 200 carries `login` `demo@example.com` and a task UUID; a test asserts neither survives. |
 | `majestic_200.json` | https://developer-support.majestic.com/api/commands/get-subscription-info.shtml ("JSON response"). Contains `ServerName`, `UniqueIndexID`, `CustomerID`, `SubscriptionID`, plan codes and titles; a test asserts none survive parsing. |
 | `keywordseverywhere_200.json` | https://api.keywordseverywhere.com/docs/miscellaneous/get_credits.md ("Sample Success Response"). |
@@ -79,5 +71,9 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `fishaudio_200.json`, `fishaudio_401.json` | https://docs.fish.audio/api-reference/endpoint/wallet/get-api-credit (keys and values of the 200 and 401 examples). The 200 carries `_id` and `user_id`; a test asserts neither survives. |
 | `soniox_200.json`, `soniox_401.json` | https://docs.soniox.com/api-reference/other/get_usage_summary (200 example) and https://docs.soniox.com/api-reference/errors (401 example). |
 | `gradium_200.json` | https://docs.gradium.ai/api-reference/endpoint/get-credits shows the schema and no example, so this is the smallest body matching it. |
+| `deepl_200_free.json`, `deepl_200_pro.json` | https://developers.deepl.com/api-reference/usage-and-quota/check-usage-and-limits (values of the two examples). `deepl_403_scope.json` is the message form from https://developers.deepl.com/docs/admin/api-key-permissions with this scope in it. |
+| `sendgrid_200.json` | https://www.twilio.com/docs/sendgrid/api-reference/users-api/retrieve-your-credit-balance (values of the example). `sendgrid_403.json` is the documented error shape with the message from https://support.sendgrid.com/hc/en-us/articles/18322114821403. |
+| `brevo_200.json` | https://developers.brevo.com/reference/get-account (the `plan` example). The name, email, address, ids, relay login and key are made up in the documented shape. A test asserts none survive. |
+| `similarweb_200.json` | https://developers.similarweb.com/reference/get-credits (200 example). |
 
 `serpapi_200.json` contains the strings `SECRET_API_KEY` and `demo@serpapi.com` exactly as SerpApi documents them. A test asserts that neither string survives parsing.

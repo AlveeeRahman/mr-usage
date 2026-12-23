@@ -27,11 +27,13 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 - A tour of four short steps for new users, on how to make a safe key and what to do if one leaks. It opens once, and Settings can open it again. If you had keys before, a small card offers the part about safe keys.
 - Notifications when a provider is low or nearly out. Off until you turn them on.
-- Fourteen more providers, fifty-seven in all.
+- Eighteen more providers. With the three that left, that makes fifty-nine.
   - LLM inference: Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
-  - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox and Gradium.
+  - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox, Gradium and DeepL.
+  - Email, a new group: SendGrid and Brevo.
   - Search and scraping: You.com.
-  - SEO and marketing: OpenSEO.
+  - SEO and marketing: OpenSEO and Similarweb.
+- The add screen shows what to know about a provider before you paste a key. For providers whose keys can also send mail, start servers or spend money, it says so and names the limited key to make where there is one.
 - Check for updates, a button that asks GitHub for the newest version number. It runs only when you press it, sends no key and downloads nothing.
 - Remove all keys, one step that empties the credential store of every key the app saved. Use it before uninstalling through the system.
 - Installing updates. Run the installer over an older Mr. Usage and it replaces it, closes it first if it is open, and keeps your settings and keys. On Windows it no longer suggests uninstalling first. An older installer no longer replaces a newer version.
@@ -40,6 +42,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 ### Removed
 
 - xAI is no longer supported, because it shows a balance only to a Management key, which can also manage a team's keys. The first start after the update deletes a saved xAI key from the credential store and drops the xAI card. Every other card, pin and setting stays.
+- Mangools and Elicit are no longer supported, because we found hardly anyone using their APIs. The first start after the update deletes a saved key for either one.
 
 ### Fixed
 
@@ -63,6 +66,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 ### Changed
 
 - Settings written by a newer version no longer reset everything in an older one.
+- The app now has one list of the calls it can make: method, host and path for each provider. Anything else is refused before it is sent, so a key that can also send mail is never used for that by the app.
 - Dependency updates, including fixes for published advisories in cookie, ctutils, rustix, rustls-webpki, url, serde_json and Vite, and a move off a withdrawn serde release.
 
 ## [1.0.0] - 2026-10-17

@@ -97,7 +97,9 @@ impl Provider for Fal {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Needs a key on the READONLY or BILLING preset (permission billing:usage:read).")
+        Some(
+            "Make a key on the BILLING or READONLY preset (permission billing:usage:read). A key on the FULL preset can also deploy apps and start machines.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

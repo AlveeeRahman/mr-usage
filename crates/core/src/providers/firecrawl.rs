@@ -88,7 +88,9 @@ impl Provider for Firecrawl {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Free to call: Firecrawl's open-source API server bills nothing for it, and a live account confirmed it.")
+        Some(
+            "Make a Limited key with only Usage turned on. A Full access key can spend your credits and set up monitors that send email. Free to call: Firecrawl's open-source API server bills nothing for it, and a live account confirmed it.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

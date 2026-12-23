@@ -1,0 +1,9 @@
+{
+  "remain": 200,
+  "total": 200,
+  "overage": 0,
+  "used": 0,
+  "last_reset": "2013-01-01",
+  "next_reset": "2013-02-01",
+  "reset_frequency": "monthly"
+}
