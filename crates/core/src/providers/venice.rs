@@ -23,7 +23,7 @@
 //! Fixture: the page gives an example per field and no whole body, so
 //! `venice_200.json` is those field examples assembled to the schema.
 //! `rateLimits` lists every model and is never deserialized. A body over the
-//! 64 KiB cap would be refused; the real size is not documented.
+//! size cap would be refused. The real size is not documented.
 
 use std::time::Duration;
 

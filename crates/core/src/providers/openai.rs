@@ -43,7 +43,7 @@ use secrecy::SecretString;
 use serde::Deserialize;
 
 use super::digitalocean::start_of_next_utc_month;
-use super::{cents, error_message, http_status_message, malformed};
+use super::{cents, decimal, error_message, http_status_message, malformed};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -73,8 +73,26 @@ struct Cost {
 
 #[derive(Deserialize)]
 struct Amount {
-    value: Option<f64>,
+    value: Option<Money>,
     currency: Option<String>,
+}
+
+/// The reference types the value as a number. A decimal string is read too, so
+/// that a change of type does not turn into a wrong or missing figure.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Money {
+    Number(f64),
+    Text(String),
+}
+
+impl Money {
+    fn value(&self) -> Option<f64> {
+        match self {
+            Money::Number(n) => Some(*n),
+            Money::Text(t) => decimal(Some(t)),
+        }
+    }
 }
 
 /// The costs URL from the start of the UTC month `now` falls in.
@@ -165,20 +183,18 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         // One page holds a whole month. Part of a sum would read as the sum.
         return Err(malformed());
     }
-    let costs = parsed
-        .data
-        .ok_or_else(malformed)?
-        .into_iter()
-        .flat_map(|b| b.results.unwrap_or_default())
-        .filter_map(|c| c.amount);
     let mut spent = 0.0;
     let mut other_currency = 0_usize;
-    for amount in costs {
-        if amount.currency.as_deref().is_some_and(|c| !c.eq_ignore_ascii_case("usd")) {
-            other_currency += 1;
-            continue;
+    for bucket in parsed.data.ok_or_else(malformed)? {
+        // A day or an amount that is missing would read as nothing spent.
+        for cost in bucket.results.ok_or_else(malformed)? {
+            let amount = cost.amount.ok_or_else(malformed)?;
+            if amount.currency.as_deref().is_some_and(|c| !c.eq_ignore_ascii_case("usd")) {
+                other_currency += 1;
+                continue;
+            }
+            spent += amount.value.and_then(|v| v.value()).ok_or_else(malformed)?;
         }
-        spent += amount.value.ok_or_else(malformed)?;
     }
     let mut snapshot = Snapshot::at(now);
     // A month of refunds can add up to less than nothing.
@@ -281,11 +297,20 @@ mod tests {
     }
 
     #[test]
+    fn a_decimal_string_is_read_like_a_number() {
+        let body = r#"{"data":[{"results":[{"amount":{"value":"1.250","currency":"usd"}},{"amount":{"value":2,"currency":"usd"}}]},{"results":[]}]}"#;
+        assert_eq!(run(StatusCode::OK, body).unwrap().spent, Some(325));
+    }
+
+    #[test]
     fn unparseable_or_partial_200_is_malformed() {
         for body in [
             "not json",
             "{}",
             r#"{"data":[{"results":[{"amount":{"currency":"usd"}}]}]}"#,
+            r#"{"data":[{"results":[{"amount":{"value":"lots","currency":"usd"}}]}]}"#,
+            r#"{"data":[{"results":[{}]}]}"#,
+            r#"{"data":[{}]}"#,
             r#"{"data":[],"has_more":true}"#,
         ] {
             assert_eq!(run(StatusCode::OK, body), Err(malformed()), "{body}");

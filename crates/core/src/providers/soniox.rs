@@ -14,7 +14,7 @@
 //!
 //! 200 body `{total: {model: null, days, total_cost_usd, total_num_requests,
 //! ...}, models: [...]}` with costs as decimal strings. Only `total` is read. A
-//! body over the 64 KiB cap would be refused; the page gives no size.
+//! body over the size cap would be refused. The page gives no size.
 //!
 //! Cost: the page states no price for this call.
 //!

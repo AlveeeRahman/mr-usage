@@ -187,11 +187,11 @@ fn read_page(status: StatusCode, retry_after: Option<Duration>, body: &[u8]) -> 
         _ => {}
     }
     let parsed: Body = serde_json::from_slice(body).map_err(|_| malformed())?;
-    let rows = parsed
-        .time_series
-        .ok_or_else(malformed)?
-        .into_iter()
-        .flat_map(|b| b.results.unwrap_or_default());
+    let mut rows = Vec::new();
+    for bucket in parsed.time_series.ok_or_else(malformed)? {
+        // A bucket without its rows would read as nothing spent.
+        rows.extend(bucket.results.ok_or_else(malformed)?);
+    }
     let mut page = Page {
         total: parsed.total.unwrap_or(0),
         ..Page::default()
@@ -261,7 +261,7 @@ mod tests {
         let body = r#"{"time_series":[
             {"bucket":"b","results":[{"quantity":"2","cost":"0.105","currency":"USD"},{"quantity":"1","cost":"0.105","currency":"USD"}]},
             {"bucket":"c","results":[{"quantity":"9","cost":"3","currency":"EUR"}]},
-            {"bucket":"d"}
+            {"bucket":"d","results":[]}
         ]}"#;
         let s = run(StatusCode::OK, body).unwrap();
         assert_eq!(s.spent, Some(21));
@@ -347,6 +347,7 @@ mod tests {
             "not json",
             "{}",
             r#"{"time_series":[{"results":[{"cost":"lots","currency":"USD"}]}]}"#,
+            r#"{"time_series":[{}]}"#,
         ] {
             assert_eq!(run(StatusCode::OK, body), Err(malformed()), "{body}");
         }
