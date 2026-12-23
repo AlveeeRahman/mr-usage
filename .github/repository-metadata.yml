@@ -24,7 +24,7 @@ description: "A desktop API credit monitor: see what you have left at 59 paid AP
 # GitHub's About box takes at most 350 characters; this is the same text, shortened.
 about: "Desktop API credit monitor: see what you have left at 59 paid APIs (Firecrawl, SerpApi, OpenRouter, DeepSeek, ElevenLabs, RunPod, Ahrefs and more). Keys stay in your OS keychain. Rust, Tauri 2."
 
-version: "0.1.0"
+version: "1.2.0"
 license_spdx: MIT OR Apache-2.0
 programming_language: Rust          # backend and core; the window is TypeScript on Tauri 2
 runtime_platform: macOS, Windows and Linux desktops (Tauri 2 webview)

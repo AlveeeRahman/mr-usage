@@ -77,7 +77,7 @@ impl Watch {
         // morning. After a top-up it starts over, and also at half of what was
         // left then: one busy hour must not be the last word for weeks.
         let is_balance = remaining.is_some() && reading.limit.is_none_or(|l| l == 0);
-        let topped_up = remaining > before.remaining;
+        let topped_up = remaining > before.risen_at;
         let halved = remaining.zip(before.risen_at).is_some_and(|(now, then)| now <= then / 2);
         let level = match level {
             Some(level) if !is_balance || topped_up || halved => level,
@@ -174,6 +174,18 @@ mod tests {
         // And nothing left is always told, once.
         assert_eq!(see(0, Level::Critical), Some(Level::Critical));
         assert_eq!(see(0, Level::Critical), None);
+    }
+
+    #[test]
+    fn a_small_refund_is_not_a_top_up() {
+        let mut w = Watch::new(Alerts::Critical);
+        let mut see = |remaining, level| w.see("a", &reading(remaining, None), Some(level));
+        assert_eq!(see(10_000, Level::Ok), None);
+        assert_eq!(see(9_900, Level::Critical), Some(Level::Critical));
+        assert_eq!(see(9_700, Level::Critical), None);
+        // Ten back for a job that failed, in a quiet hour.
+        assert_eq!(see(9_710, Level::Ok), None);
+        assert_eq!(see(9_500, Level::Critical), None);
     }
 
     #[test]

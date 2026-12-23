@@ -26,6 +26,8 @@ param(
   [switch] $Uninstall
 )
 $ErrorActionPreference = 'Stop'
+# Releases are named v1.2. Only the first one has three parts.
+if ($Version -eq 'v1.0') { $Version = 'v1.0.0' }
 # Windows PowerShell 5.1 can still start at TLS 1.0 on an older system.
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $Repo = 'AlveeeRahman/mr-usage'

@@ -115,7 +115,7 @@ impl Provider for Majestic {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "Headline is retrieval units; analysis and index-item units are listed below. The renewal date is the earliest subscription expiry.",
+            "Headline is retrieval units. Analysis and index-item units are listed below. The renewal date is the earliest subscription expiry.",
         )
     }
 

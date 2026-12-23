@@ -96,7 +96,7 @@ impl Provider for DigitalOcean {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "Make a token with only the billing:read scope. A Full Access token can create and delete servers. Shows credit left and this month's usage; a balance owed appears as a line.",
+            "Make a token with only the billing:read scope. A Full Access token can create and delete servers. Shows credit left and this month's usage. A balance owed appears as a line.",
         )
     }
 

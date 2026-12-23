@@ -139,6 +139,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# Releases are named v1.2. Only the first one has three parts.
+[ "$VERSION" != v1.0 ] || VERSION=v1.0.0
 
 OS="$(uname -s)"
 ARCH="$(uname -m)"

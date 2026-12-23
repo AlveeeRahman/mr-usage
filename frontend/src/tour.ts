@@ -158,11 +158,14 @@ export function openTour(by: HTMLElement, pages: readonly Page[] = ALL): void {
     if (finished) return;
     finished = true;
     const add = isNew();
+    const settings = $<HTMLDialogElement>("settings");
+    const under = settings.open;
     await closeSheet(sheet);
     if (!add) return;
-    // Opened from Settings, which would stay under the add screen.
-    await closeSheet($<HTMLDialogElement>("settings"));
-    openAdd($("open-add"));
+    // Settings would stay under the add screen.
+    if (under) await closeSheet(settings);
+    // A shortcut may have opened something in the meantime.
+    if (!document.querySelector("dialog[open]")) openAdd($("open-add"));
   };
 
   const show = (from: string) => {

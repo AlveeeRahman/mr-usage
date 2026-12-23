@@ -158,8 +158,8 @@ PROVIDERS = [
     dict(
         id='crawlbase', name='Crawlbase',
         head='Check what you have left at Crawlbase',
-        lead="Mr. Usage reads Crawlbase's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: on a subscription, Crawling API credits left this month; on pay as you go, this month's bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month.",
-        card="Main number: on a subscription, Crawling API credits left this month; on pay as you go, this month's bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month.",
+        lead="Mr. Usage reads Crawlbase's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: on a subscription, Crawling API credits left this month. On pay as you go, this month's bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month.",
+        card="Main number: on a subscription, Crawling API credits left this month. On pay as you go, this month's bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month.",
         endpoint='`GET https://api.crawlbase.com/account?product=crawling-api`', auth='query parameter `token`.',
         docs='https://crawlbase.com/docs/account-api',
         cost='the docs do not say; it is a usage read and treated as free. Crawlbase allows one call every five minutes, so the card polls no faster (300 s floor).',
@@ -734,7 +734,7 @@ def page(p: dict) -> str:
   </p>
 
   <h2>What the {esc(p['name'])} card shows</h2>
-  <p>{esc(p['card'])} A yellow "Low" badge means it is running out and a red "Nearly out" badge that it almost has. A line of today's readings sits underneath.</p>
+  <p>{esc(p['card'])} A yellow "Low" badge means it is running out and a red "Nearly out" badge that it almost has. Open the card for a line of today's readings.</p>
   {note}
 
   <h2>What Mr. Usage reads</h2>

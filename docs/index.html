@@ -35,7 +35,7 @@
   "keywords": "API usage monitor, API credits, API balance, Firecrawl, SerpApi, OpenRouter, DeepSeek, ElevenLabs, RunPod, Ahrefs, Brave Search, Azure Quantum, desktop app, Tauri",
   "license": "https://github.com/AlveeeRahman/mr-usage/blob/HEAD/LICENSE-MIT",
   "version": "1.2.0",
-  "dateModified": "2026-10-17",
+  "dateModified": "2026-12-23",
   "downloadUrl": "https://github.com/AlveeeRahman/mr-usage/releases/latest",
   "author": {
     "@type": "Person",
@@ -93,7 +93,7 @@
       "name": "Does checking usage cost credits?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. OpenRouter, Apify and Runway do not say, and the card for each says so."
+        "text": "SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. OpenRouter, Apify and Runway do not say, and the page for each says so."
       }
     },
     {
@@ -109,7 +109,7 @@
       "name": "Is Mr. Usage free?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. It is open source under MIT or Apache-2.0, has no account and no paid tier, and talks to nothing but the usage endpoint of each vendor you gave it a key for."
+        "text": "Yes. It is open source under MIT or Apache-2.0, has no account and no paid tier, and talks to nothing but the usage endpoint of each vendor you gave it a key for, and to GitHub when you press Check for updates."
       }
     },
     {
@@ -205,7 +205,7 @@
   <section id="providers">
     <h2>Providers</h2>
     <p class="narrow">Each provider has its own page with the exact endpoint the app reads and whether the vendor says the call is free.</p>
-    <p class="narrow">Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. The arrow on a card opens its details: the renewal date, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.</p>
+    <p class="narrow">Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. The arrow on a card opens its details: a chart of today's readings, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.</p>
     <h3>Search and scraping</h3>
     <table>
     <tr><th>Provider</th><th>What the card shows</th></tr>
@@ -218,7 +218,7 @@
     <tr><td><a href="providers/scrapingbee.html">ScrapingBee</a></td><td>Main number: API credits left, out of the plan&#x27;s credits. Details: the renewal date, and how many requests are running right now against the concurrency limit.</td></tr>
     <tr><td><a href="providers/brightdata.html">Bright Data</a></td><td>Main number: available funds in dollars. Details: usage costs pending for the next invoice (shown as spend), plus any credit and any prepayment on the account.</td></tr>
     <tr><td><a href="providers/linkup.html">Linkup</a></td><td>Main number: prepaid credit balance in dollars. Linkup reports no limit and no renewal date, so there are no details.</td></tr>
-    <tr><td><a href="providers/crawlbase.html">Crawlbase</a></td><td>Main number: on a subscription, Crawling API credits left this month; on pay as you go, this month&#x27;s bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month.</td></tr>
+    <tr><td><a href="providers/crawlbase.html">Crawlbase</a></td><td>Main number: on a subscription, Crawling API credits left this month. On pay as you go, this month&#x27;s bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month.</td></tr>
     <tr><td><a href="providers/youcom.html">You.com</a></td><td>Main number: API credit balance in dollars, shared by the whole organization when the key belongs to one. You.com reports no limit and no renewal date, so there are no details.</td></tr>
     </table>
     <h3>Research and data</h3>
@@ -305,7 +305,7 @@
     <pre><code>curl -fsSL https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.sh | sh</code></pre>
     <p>Windows, in PowerShell:</p>
     <pre><code>irm https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.ps1 | iex</code></pre>
-    <p>The command picks the right package for your machine, checks it against the release's checksum list, installs it and clears the "downloaded from the internet" flag, so the app opens without a detour through security settings. To install by hand instead, download from <a href="https://github.com/AlveeeRahman/mr-usage/releases/latest">GitHub Releases</a>; the <a href="https://github.com/AlveeeRahman/mr-usage#install">README</a> lists which file is which and what macOS and Windows will say about an unsigned app.</p>
+    <p>The command picks the right package for your machine, checks it against the release's checksum list, installs it and clears the "downloaded from the internet" flag, so the app opens without a detour through security settings. To install by hand instead, download from <a href="https://github.com/AlveeeRahman/mr-usage/releases/latest">GitHub Releases</a>. The <a href="https://github.com/AlveeeRahman/mr-usage#install">README</a> lists which file is which and what macOS and Windows will say about an unsigned app.</p>
     <p>To uninstall, run the same command with <code>--uninstall</code> (macOS, Linux) or <code>-Uninstall</code> (Windows). It removes the keys from your credential store, then the app, then its settings.</p>
   </section>
 
@@ -322,11 +322,11 @@
   <h3>How do I check my OpenRouter balance?</h3>
   <p>Add your OpenRouter key to Mr. Usage. It reads the key's own record and shows the dollars left on its credit limit, the workspace budget where the key has no limit, and this month's spend.</p>
   <h3>Does checking usage cost credits?</h3>
-  <p>SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. OpenRouter, Apify and Runway do not say, and the card for each says so.</p>
+  <p>SerpApi, Context7 and Hunter document their usage calls as free. Firecrawl's open-source server shows its call bills nothing, and a live account confirmed it. Tavily lists only search, extract, map, crawl and research as billable. OpenRouter, Apify and Runway do not say, and the page for each says so.</p>
   <h3>Where are my API keys stored?</h3>
   <p>In your operating system's credential store under the service name mr-usage: Keychain on macOS, Credential Manager on Windows, the Secret Service on Linux. The app reads a key at the moment it calls the vendor and drops it afterwards. It never writes a key to a file of its own and never sends one back to the window.</p>
   <h3>Is Mr. Usage free?</h3>
-  <p>Yes. It is open source under MIT or Apache-2.0, has no account and no paid tier, and talks to nothing but the usage endpoint of each vendor you gave it a key for.</p>
+  <p>Yes. It is open source under MIT or Apache-2.0, has no account and no paid tier, and talks to nothing but the usage endpoint of each vendor you gave it a key for, and to GitHub when you press Check for updates.</p>
   <h3>Which operating systems does it run on?</h3>
   <p>macOS (Apple silicon and Intel), Windows, and Linux as a .deb, .rpm or AppImage. One install command per platform is on this page.</p>
 

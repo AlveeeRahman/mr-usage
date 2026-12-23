@@ -83,7 +83,7 @@ impl Provider for ScrapingBee {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("ScrapingBee allows six usage reads a minute; the card polls at most once a minute.")
+        Some("ScrapingBee allows six usage reads a minute. The card polls at most once a minute.")
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

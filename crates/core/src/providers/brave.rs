@@ -94,7 +94,7 @@ impl Provider for Brave {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "Brave has no usage endpoint. The card sends a search request the API rejects on validation and reads the quota headers on the rejection; Brave bills only successful requests.",
+            "Brave has no usage endpoint. The card sends a search request the API rejects on validation and reads the quota headers on the rejection. Brave bills only successful requests.",
         )
     }
 

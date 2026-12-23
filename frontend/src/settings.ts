@@ -84,7 +84,7 @@ function build(): void {
         box(
           "Notify me",
           segment("Notify me", ALERTS, ui.alerts, (value) => alerts.save(() => (ui.alerts = value))),
-          text("You get one notification when a provider crosses the line, and no repeats until it recovers."),
+          text("You get one when a provider crosses the line. A balance can tell you again when half of the rest is gone, and once it is empty."),
           alerts.problem,
         ),
         box("History", text("Today's readings stay in memory. They are wiped at midnight and when you quit."), wipeHistory()),

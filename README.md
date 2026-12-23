@@ -25,8 +25,8 @@ No provider here asks for a separate admin or management key. If you limit what 
 do, leave it able to read your balance or usage. Paste a key once.
 It goes into the credential store your operating system already has (Keychain on macOS,
 Credential Manager on Windows, GNOME Keyring or KWallet on Linux) and never comes back to
-the window. The app has no account, no server and no analytics. The only thing it talks to
-is the usage page of each vendor you gave it a key for.
+the window. The app has no account, no server and no analytics. It talks to the usage page
+of each vendor you gave it a key for, and to GitHub when you press Check for updates.
 
 ![Mr. Usage on macOS: the Firecrawl card shows 1,196 of 1,500 credits left and the SerpApi card 200 of 250 searches, each polled with a key from the Keychain](docs/assets/readme-macos.png)
 
@@ -94,7 +94,7 @@ The search bar finds any provider by its name, another name people use for it, o
 
 A card gets a "Low" badge under 20% left and "Nearly out" under 5%. A balance without a limit goes by how long it lasts at the pace of the day: under three days, and under one. Mr. Usage can send a system notification when a provider crosses one of those lines. That is off until you turn it on in Settings.
 
-Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. The arrow on a card opens its details: the renewal date, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.
+Every card has the same layout. The big figure is the main number: what you have left, counting down from the plan limit when the vendor reports one. A few vendors report spend instead of a balance, and the main number is then what you have spent this period, against the cap if there is one. The arrow on a card opens its details: a chart of today's readings, spend this period, and any extra figures the vendor reports. The tables below give both for each provider.
 
 **Search and scraping**
 
@@ -109,7 +109,7 @@ Every card has the same layout. The big figure is the main number: what you have
 | ScrapingBee | Main number: API credits left, out of the plan's credits. Details: the renewal date, and how many requests are running right now against the concurrency limit. |
 | Bright Data | Main number: available funds in dollars. Details: usage costs pending for the next invoice (shown as spend), plus any credit and any prepayment on the account. |
 | Linkup | Main number: prepaid credit balance in dollars. Linkup reports no limit and no renewal date, so there are no details. |
-| Crawlbase | Main number: on a subscription, Crawling API credits left this month; on pay as you go, this month's bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month. |
+| Crawlbase | Main number: on a subscription, Crawling API credits left this month. On pay as you go, this month's bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month. |
 | You.com | Main number: API credit balance in dollars, shared by the whole organization when the key belongs to one. You.com reports no limit and no renewal date, so there are no details. |
 
 **Research and data**
@@ -195,7 +195,7 @@ Every card has the same layout. The big figure is the main number: what you have
 | OpenSEO | Main number: credits left, plan and purchased together. Details: what they are worth in dollars. |
 | Similarweb | Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details. |
 
-Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to an hour, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI, Meshy and Similarweb document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
+Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to an hour, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb and Venice AI document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
 
 ## What it keeps, and where
 
@@ -228,7 +228,7 @@ You can also run a downloaded installer over your copy: `setup.exe` or the `.msi
 
 macOS may ask once for each saved key whether the new version can use it, because the builds are not signed with an Apple certificate. Enter your Mac password and choose Always Allow. If you choose Deny, that card says it cannot read its key, and your key stays saved.
 
-An older installer does not replace a newer version. To go back on purpose, add the version to the install command: `| sh -s -- --version v1.0` instead of `| sh`, or `-Version v1.0` on Windows. Your keys stay. 1.0 cannot read the settings of a newer version and starts with fresh ones.
+The install command does not replace a newer version with an older one. To go back on purpose, add the version to the install command: `| sh -s -- --version v1.0` instead of `| sh`, or `-Version v1.0` on Windows. Your keys stay. 1.0 cannot read the settings of a newer version and starts with fresh ones.
 
 ## Uninstall
 

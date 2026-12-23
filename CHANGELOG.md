@@ -22,6 +22,9 @@ What changed in each release. The release notes on GitHub are copied from here.
 - "Low" for a balance without a limit goes by how many days it lasts at the pace of the day.
 - A new key is checked at once, and a slow provider no longer holds up the others.
 - New logo and icons.
+- From 1.2 on, settings written by a newer version no longer reset everything in an older one. Going back to 1.0 still starts with fresh settings. Your keys stay.
+- The app now has one list of the calls it can make: method, host and path for each provider. Anything else is refused before it is sent, so a key that can also send mail is never used for that by the app.
+- Dependency updates, including fixes for published advisories in cookie, ctutils, rustix, rustls-webpki, url, serde_json and Vite, and a move off a withdrawn serde release.
 
 ### Added
 
@@ -36,7 +39,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 - The add screen shows what to know about a provider before you paste a key. For providers whose keys can also send mail, start servers or spend money, it says so and names the limited key to make where there is one.
 - Check for updates, a button that asks GitHub for the newest version number. It runs only when you press it, sends no key and downloads nothing.
 - Remove all keys, one step that empties the credential store of every key the app saved. Use it before uninstalling through the system.
-- Installing updates. Run the installer over an older Mr. Usage and it replaces it, closes it first if it is open, and keeps your settings and keys. On Windows it no longer suggests uninstalling first. An older installer no longer replaces a newer version.
+- Installing updates. Run the installer over an older Mr. Usage and it replaces it, closes it first if it is open, and keeps your settings and keys. On Windows it no longer suggests uninstalling first. The install command no longer replaces a newer version with an older one.
 - One copy at a time. Starting the app again on Windows or Linux brings the open window forward.
 
 ### Removed
@@ -62,12 +65,6 @@ What changed in each release. The release notes on GitHub are copied from here.
 - The one-line Windows install could stop at a security question that current Windows PowerShell asks.
 - Novita AI counted down from the credit line instead of showing the balance. DeepSeek showed only the first of two currencies. Semrush and Majestic could take an outage for a rejected key. A balance below zero at Bright Data, DeepSeek, Linkup, SiliconFlow and Vercel AI Gateway now shows as zero left and the amount owed.
 - The README now says that a key you limit has to be able to read your balance or usage.
-
-### Changed
-
-- Settings written by a newer version no longer reset everything in an older one.
-- The app now has one list of the calls it can make: method, host and path for each provider. Anything else is refused before it is sent, so a key that can also send mail is never used for that by the app.
-- Dependency updates, including fixes for published advisories in cookie, ctutils, rustix, rustls-webpki, url, serde_json and Vite, and a move off a withdrawn serde release.
 
 ## [1.0.0] - 2026-10-17
 

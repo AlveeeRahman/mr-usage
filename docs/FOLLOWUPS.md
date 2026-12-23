@@ -12,11 +12,11 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 3. Code signing. The macOS build is not signed or notarized and the Windows build is not signed, so Gatekeeper and SmartScreen warn and the install scripts clear the quarantine flag and the mark-of-the-web after verifying the checksum. An Apple Developer ID and a Windows code-signing certificate would let the operating systems do that check themselves.
 4. Self-updater. Tauri's updater plugin needs a signing key pair, the private key kept offline or in a CI secret and the public key in `tauri.conf.json`. Until then users rerun the install command, which updates the copy they have.
 5. System uninstallers and keys. "Remove program" on Windows, dragging the app to the Trash on macOS and `apt remove` leave the keystore entries alone. `install.sh --uninstall` and `install.ps1 -Uninstall` run `mr-usage --forget-keys` first. Tauri's NSIS `NSIS_HOOK_PREUNINSTALL` could run the same command from the system uninstaller. A deb `preRemoveScript` runs as root and cannot reach a user's Secret Service.
-6. Repository settings. Description, homepage and topics are set from `.github/repository-metadata.yml`. The social preview image (`docs/assets/social-preview.png`) and private vulnerability reporting are still set by hand: GitHub has no API for the preview image, and the other needs administration rights that a workflow token does not have. GitHub Pages needs one click (Settings, Pages, Source: GitHub Actions); after that `.github/workflows/pages.yml` publishes it on every change to `docs/`.
+6. Repository settings. Description, homepage and topics are set from `.github/repository-metadata.yml`. The social preview image (`docs/assets/social-preview.png`) and private vulnerability reporting are still set by hand: GitHub has no API for the preview image, and the other needs administration rights that a workflow token does not have. GitHub Pages needs one click (Settings, Pages, Source: GitHub Actions). After that `.github/workflows/pages.yml` publishes it on every change to `docs/`.
 
 ## Security hardening
 
-7. Tauri isolation pattern. IPC can be routed through a sandboxed isolation iframe that validates every message. With twelve commands and a strict CSP the gain is small. Looked at again for 1.1 and left out.
+7. Tauri isolation pattern. IPC can be routed through a sandboxed isolation iframe that validates every message. With twelve commands and a strict CSP the gain is small. Looked at again for 1.2 and left out.
 8. The copy of a key that Tauri makes while it decodes `save_key` (`docs/THREAT_MODEL.md`, "Known residual risks"). A raw-bytes command body does not help here: the page has no network access at all (`connect-src 'none'`), so Tauri uses its `postMessage` path, which carries JSON whatever the command takes. The fix has to come from Tauri.
 9. The copy of a key that reqwest keeps inside the request address, for the vendors that accept a key no other way. Fixable only upstream or by moving to a lower-level client.
 12. Webview data on Windows and macOS. The system webview keeps a working folder of its own there. It holds no app data. Point it at a per-launch folder on Windows, as on Linux, and measure what macOS leaves.
@@ -33,7 +33,7 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 
 20. History cap. `HISTORY_CAP` is 288 samples, one day at 5-minute polling. At the 1-minute interval the sparkline covers under five hours. Size the buffer from the interval or change the wording.
 21. Money formatting. OpenRouter and Apify show dollars (`Unit::Usd`, whole cents inside the app). Check the card layout with a six-figure cent value.
-22. Context7 on pay-as-you-go. `includedInPlan` is 0, so the card shows "No remaining count on this plan" with the month's request count and extra cost in the facts list.
+22. Context7 on pay-as-you-go. `includedInPlan` is 0, so the card shows "This plan reports no count" with the month's request count and extra cost in the facts list.
 23. Low-balance notification. Done in 1.2 (`src-tauri/src/notify.rs`, `crates/core/src/alerts.rs`), off by default. It uses notify-rust directly and no plugin, so the window got no new permission.
 24. Per-provider poll interval. There is one global interval with a per-provider floor.
 25. History beyond today. Out of scope by design: history is wiped at midnight.
@@ -44,7 +44,7 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 
 ## Repository practices
 
-28. Scorecard findings that need a second person or time, not code. Code-Review scores the last thirty commits for an approval by someone other than the author, and Branch-Protection's second tier wants at least one required reviewer; with one maintainer, both stay open until a second maintainer joins (requiring an approval today would block every merge). Maintained scores zero for any repository under ninety days old, whatever its activity. CII-Best-Practices needs the project registered at bestpractices.dev; the passing criteria are met by what is already here (licence, SECURITY.md, CI, tests, lints, HTTPS delivery, signed checksums), so registering and answering the questionnaire is the whole task. The Dependabot alert for `RUSTSEC-2024-0429` is the glib unsoundness in item 16 and can be dismissed as tolerable risk with that reason, since Dependabot's own bump cannot resolve.
+28. Scorecard findings that need a second person or time, not code. Code-Review scores the last thirty commits for an approval by someone other than the author, and Branch-Protection's second tier wants at least one required reviewer. With one maintainer, both stay open until a second maintainer joins (requiring an approval today would block every merge). Maintained scores zero for any repository under ninety days old, whatever its activity. CII-Best-Practices needs the project registered at bestpractices.dev. The passing criteria are met by what is already here (licence, SECURITY.md, CI, tests, lints, HTTPS delivery, signed checksums), so registering and answering the questionnaire is the whole task. The Dependabot alert for `RUSTSEC-2024-0429` is the glib unsoundness in item 16 and can be dismissed as tolerable risk with that reason, since Dependabot's own bump cannot resolve.
 
 ## Providers considered and not added
 

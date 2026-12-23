@@ -76,7 +76,7 @@ impl Provider for Stability {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Credits are fractional; the card rounds down and lists the exact balance.")
+        Some("Credits are fractional. The card rounds down and lists the exact balance.")
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {
