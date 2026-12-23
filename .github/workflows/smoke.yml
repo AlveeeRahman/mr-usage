@@ -60,7 +60,7 @@ jobs:
           test -x /usr/bin/mr-usage
           dpkg -s mr-usage | grep -q '^Recommends: .*gnome-keyring'
           sh installers/install.sh --uninstall
-          ! test -e /usr/bin/mr-usage
+          test ! -e /usr/bin/mr-usage
           (cd target/release/bundle/appimage && sha256sum -- *.AppImage > SHA256SUMS.txt)
           sh installers/install.sh --appimage --from target/release/bundle/appimage
           test -x "$HOME/.local/bin/mr-usage"
