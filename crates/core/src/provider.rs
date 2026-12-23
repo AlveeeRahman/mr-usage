@@ -27,8 +27,6 @@ pub enum Unit {
     Cny,
     /// Money in euro cents.
     Eur,
-    /// Resend counts emails.
-    Emails,
     /// ElevenLabs and DeepL count characters.
     Characters,
     /// Quantum services meter job time in seconds.

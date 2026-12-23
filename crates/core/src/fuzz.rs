@@ -67,7 +67,6 @@ const PARSERS: &[Parser] = &[
     openuncensored::parse,
     poe::parse,
     recraft::parse,
-    resend::parse,
     runpod::parse,
     runway::parse,
     scrapingbee::parse,

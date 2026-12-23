@@ -606,16 +606,6 @@ PROVIDERS = [
         note='Make a separate key just for Mr. Usage with only the usage:read permission. DeepL offers that on its Pro, Developer, Growth and Enterprise API plans. A key without that limit can also translate, which uses up your characters. Accounts in DeepL\'s US and Japan regions use other addresses and are not supported.',
     ),
     dict(
-        id='resend', name='Resend',
-        head='Check how many Resend emails you have left',
-        lead="Mr. Usage reads Resend's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets. A paid plan that has gone past its monthly quota also shows by how much.",
-        card="Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets. A paid plan that has gone past its monthly quota also shows by how much.",
-        endpoint='GET https://api.resend.com/usage', auth='Authorization: Bearer <key> header.',
-        docs='https://resend.com/docs/api-reference/usage/retrieve-usage',
-        cost="Resend's page states no price for this call.",
-        note='Resend shows usage only to a Full access key. That key can also send mail and change or delete anything in your Resend account. Make a separate one just for Mr. Usage, so you can delete it without touching the key your website sends with. The app itself can make only the one call below with it.',
-    ),
-    dict(
         id='sendgrid', name='SendGrid',
         head='Check how many SendGrid credits you have left',
         lead="Mr. Usage reads SendGrid's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: email credits left, out of the credits on the account. Details: when they reset, and how far over the limit the account is.",

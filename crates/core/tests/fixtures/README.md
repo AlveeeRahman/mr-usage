@@ -1,6 +1,6 @@
 # Test fixtures
 
-Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers, 2026-10-17 for the next thirty-four and 2026-12-23 for the nineteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
+Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers, 2026-10-17 for the next thirty-four and 2026-12-23 for the eighteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
 
 | File | Source |
 | --- | --- |
@@ -80,7 +80,6 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `soniox_200.json`, `soniox_401.json` | https://docs.soniox.com/api-reference/other/get_usage_summary (200 example) and https://docs.soniox.com/api-reference/errors (401 example). |
 | `gradium_200.json` | https://docs.gradium.ai/api-reference/endpoint/get-credits shows the schema and no example, so this is the smallest body matching it. |
 | `deepl_200_free.json`, `deepl_200_pro.json` | https://developers.deepl.com/api-reference/usage-and-quota/check-usage-and-limits (values of the two examples). `deepl_403_scope.json` is the message form from https://developers.deepl.com/docs/admin/api-key-permissions with this scope in it. |
-| `resend_200.json` | https://resend.com/docs/api-reference/usage/retrieve-usage (values of the example). `resend_401_restricted.json` is built from https://resend.com/docs/api-reference/errors. |
 | `sendgrid_200.json` | https://www.twilio.com/docs/sendgrid/api-reference/users-api/retrieve-your-credit-balance (values of the example). `sendgrid_403.json` is the documented error shape with the message from https://support.sendgrid.com/hc/en-us/articles/18322114821403. |
 | `brevo_200.json` | https://developers.brevo.com/reference/get-account (the `plan` example). The name, email, address, ids, relay login and key are made up in the documented shape. A test asserts none survive. |
 | `similarweb_200.json` | https://developers.similarweb.com/reference/get-credits (200 example). |

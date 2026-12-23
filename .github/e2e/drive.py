@@ -89,9 +89,9 @@ try:
     check("the start removes the old xAI key from the OS keystore", not stored("xai"))
     check("the start leaves other entries alone", stored("e2e-bystander"))
 
-    js("const s=document.getElementById('add-provider'); s.value='resend'; s.dispatchEvent(new Event('change'));")
+    js("const s=document.getElementById('add-provider'); s.value='sendgrid'; s.dispatchEvent(new Event('change'));")
     note = js("const n=document.getElementById('add-note'); return n.hidden ? '' : n.textContent")
-    check("Resend asks for a separate key before one is pasted", "separate one just for Mr. Usage" in note, note)
+    check("SendGrid asks for a limited key before one is pasted", "separate key just for Mr. Usage" in note and "cannot send mail" in note, note)
     # A provider with an extra setting: updates from the poller must not wipe
     # what the user is typing. Changing the interval sends one per provider.
     js("const s=document.getElementById('add-provider'); s.value='azurequantum'; s.dispatchEvent(new Event('change'));")

@@ -4,7 +4,7 @@ Last reviewed 2026-12-23. Update this file in the same commit as any change that
 
 ## What the app protects
 
-1. API keys for the 62 providers in the registry. A leaked key lets someone spend the user's credits. Some keys can do more. "Keys that can do more than read" below covers the five where that matters most. An OpenSEO key can do more: whatever the user can do in OpenSEO through its MCP server. The app sends it to one fixed call. That call reads the balance and, on a new hosted account's first call, also sets up its billing record. It uses no credits.
+1. API keys for the 61 providers in the registry. A leaked key lets someone spend the user's credits. Some keys can do more. "Keys that can do more than read" below covers the four where that matters most. An OpenSEO key can do more: whatever the user can do in OpenSEO through its MCP server. The app sends it to one fixed call. That call reads the balance and, on a new hosted account's first call, also sets up its billing record. It uses no credits.
 2. Account details the vendors echo back. SerpApi's account call returns the key and the account email in its response body. Hunter's returns the owner's name and email. OpenRouter's returns the first and last characters of the key as a label, plus user and workspace identifiers. OpenSEO's returns the account email, NanoGPT's a wallet address and Fish Audio's an account id. Brevo's returns the owner's name, email, street address and mail relay login. The parsers leave these fields out of their structs, and `crates/core/tests/source_audit.rs` fails the build if a struct names one of them.
 3. Usage numbers. They are low value, but no record of them should outlive the day.
 
@@ -38,15 +38,14 @@ Last reviewed 2026-12-23. Update this file in the same commit as any change that
 | A false answer to the update check | Only the version number is read from GitHub's answer, and anything that is not a plain version is refused. The app downloads and opens nothing, and shows a fixed address. | Someone who controls the release page can announce a version. The installer checks still apply to what is downloaded. |
 | Malicious dependency | Exact version pins, committed lockfiles, `cargo-deny` (licenses, duplicate crypto crates, advisories), `cargo-audit`, `npm audit`, npm install scripts disabled through `.npmrc`, GitHub Actions pinned to commit SHAs. The release builders, which compile all of it, hold no write token and restore no cache, and the release starts only if no new advisory applies. | A compromised release of a pinned crate published before an advisory exists. |
 | Tampered release binary | SHA-256 sums are published next to each release artifact, with a Sigstore signature of the list and a build-provenance attestation for each installer. The install scripts use HTTPS only and refuse a file that is not on the list under its own kind. A release is built only from a commit on `main` whose checks all passed. | The macOS build is unsigned, so Gatekeeper cannot vouch for it. Build from source if you need assurance. |
-| A bug, or a vendor reply that tries to steer the app, turns a usage check into another call, such as sending mail | `net::Http` refuses a method, host or path that `requests.rs` does not list for that provider. A client that was not given a provider can send nothing. Tests pin the rows of the five providers added last and fail if their mail, translation or report calls get through, and `source_audit.rs` fails the build if any code outside `net.rs` opens a connection. | The list does not cover query strings or POST bodies. For RunPod, Moz, Serpstat, OpenSEO and Majestic, those say which operation is meant. They are constants in the provider modules, apart from dates and the key. |
+| A bug, or a vendor reply that tries to steer the app, turns a usage check into another call, such as sending mail | `net::Http` refuses a method, host or path that `requests.rs` does not list for that provider. A client that was not given a provider can send nothing. Tests pin the rows of the four providers added last and fail if their mail, translation or report calls get through, and `source_audit.rs` fails the build if any code outside `net.rs` opens a connection. | The list does not cover query strings or POST bodies. For RunPod, Moz, Serpstat, OpenSEO and Majestic, those say which operation is meant. They are constants in the provider modules, apart from dates and the key. |
 
 ## Keys that can do more than read
 
-A stolen key can do whatever its vendor allows, whatever this app uses it for. These five are named because three of them can send mail in the user's name. The limits come from each vendor's own pages, listed in `docs/SOURCES.md`.
+A stolen key can do whatever its vendor allows, whatever this app uses it for. These four are named because two of them can send mail in the user's name. The limits come from each vendor's own pages, listed in `docs/SOURCES.md`.
 
 | Provider | The key the card asks for | The worst a thief could do with it | With a full key instead |
 | --- | --- | --- | --- |
-| Resend | A separate Full access key. Nothing narrower can read usage | Send mail from the user's domains, use up the email quota, read the mail in the account, and change or delete domains and other keys | The same |
 | SendGrid | Custom Access, `user.credits.read` only | Read the credit numbers | Send mail, change settings |
 | Brevo | Restricted, Account set to Read and nothing else | Read the owner's name, email and address, and the credit numbers | Send campaigns, export contacts |
 | DeepL | `usage:read` only, where the plan offers it | Read the usage numbers | Translate, which uses up the plan's characters |
@@ -54,9 +53,9 @@ A stolen key can do whatever its vendor allows, whatever this app uses it for. T
 
 What the app does about it:
 
-- For these five it asks for the narrowest key the vendor offers, before the key is pasted, and says plainly when there is none.
+- For these four it asks for the narrowest key the vendor offers, before the key is pasted, and says plainly when there is none.
 - It can use each of these keys for one read-only call and nothing else, as the last row of "Attacks considered" says.
-- It asks for a key of its own. A leaked or doubted key can then be deleted at the vendor without stopping the user's website, which uses another one. For Resend that holds only until the thief uses the key, because a Full access key can also delete the website's key.
+- It asks for a key of its own. A leaked or doubted key can then be deleted at the vendor without stopping the user's website, which uses another one.
 - Forget key and `--forget-keys` remove the key from this computer. They do not cancel it at the vendor.
 
 It cannot stop someone who runs code as the user from reading a key out of the credential store.

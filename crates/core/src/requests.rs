@@ -4,7 +4,7 @@
 //! `net::Http` refuses anything that is not a row here, so a mistake in a
 //! provider module, or a vendor reply that tries to steer it, cannot turn a
 //! usage check into a call that sends mail or changes an account. Some vendors
-//! offer no key that can only read usage (Resend is one), which makes this
+//! offer no key that can only read usage (Similarweb is one), which makes this
 //! table the limit on what the app does with such a key.
 //!
 //! A provider with no row can make no request. IBM Quantum has none, because
@@ -84,7 +84,6 @@ pub const REQUESTS: &[(&str, &str, &str, &str)] = &[
     ("keywordseverywhere", "GET", "api.keywordseverywhere.com", "/v1/account/credits"),
     ("openseo", "POST", "app.openseo.so", "/mcp"),
     ("similarweb", "GET", "api.similarweb.com", "/v3/batch/credits"),
-    ("resend", "GET", "api.resend.com", "/usage"),
     ("sendgrid", "GET", "api.sendgrid.com", "/v3/user/credits"),
     ("brevo", "GET", "api.brevo.com", "/v3/account"),
     (UPDATE_CHECK, "GET", "api.github.com", "/repos/AlveeeRahman/mr-usage/releases/latest"),
@@ -138,7 +137,6 @@ mod tests {
     #[test]
     fn keys_that_can_send_mail_reach_one_read_only_call() {
         let rows = |id: &str| REQUESTS.iter().filter(|r| r.0 == id).map(|r| (r.1, r.2, r.3)).collect::<Vec<_>>();
-        assert_eq!(rows("resend"), [("GET", "api.resend.com", "/usage")]);
         assert_eq!(rows("sendgrid"), [("GET", "api.sendgrid.com", "/v3/user/credits")]);
         assert_eq!(rows("brevo"), [("GET", "api.brevo.com", "/v3/account")]);
         assert_eq!(rows("similarweb"), [("GET", "api.similarweb.com", "/v3/batch/credits")]);
@@ -151,18 +149,17 @@ mod tests {
     #[test]
     fn sending_and_changing_calls_are_not_listed() {
         for (id, url) in [
-            ("resend", "https://api.resend.com/emails"),
-            ("resend", "https://api.resend.com/usage/"),
-            ("resend", "https://api.resend.com/usage/../emails"),
-            ("resend", "https://api.resend.com/api-keys"),
             ("sendgrid", "https://api.sendgrid.com/v3/mail/send"),
+            ("sendgrid", "https://api.sendgrid.com/v3/user/credits/"),
+            ("sendgrid", "https://api.sendgrid.com/v3/user/credits/../../mail/send"),
+            ("sendgrid", "https://api.sendgrid.com/v3/api_keys"),
             ("sendgrid", "https://api.sendgrid.com/v3/user/credits%2f..%2fmail"),
             ("brevo", "https://api.brevo.com/v3/smtp/email"),
             ("deepl", "https://api.deepl.com/v2/translate"),
             ("similarweb", "https://api.similarweb.com/v3/batch/request-report"),
             // Another provider's call, even though it is a listed one.
-            ("resend", "https://api.brevo.com/v3/account"),
-            ("", "https://api.resend.com/usage"),
+            ("sendgrid", "https://api.brevo.com/v3/account"),
+            ("", "https://api.sendgrid.com/v3/user/credits"),
         ] {
             assert!(!listed(id, &Method::GET, url), "{id} GET {url}");
         }

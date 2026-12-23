@@ -16,14 +16,13 @@
 
 **Documentation**: [alveeerahman.github.io/mr-usage](https://alveeerahman.github.io/mr-usage/)
 
-**mr-usage** is one window that shows how much of each paid API you have left: 62 providers
+**mr-usage** is one window that shows how much of each paid API you have left: 61 providers
 across search and scraping, research and data, LLM inference, speech and media, email,
 compute, quantum and SEO, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod,
 Azure Quantum and Ahrefs. Every card reads the vendor's own documented usage endpoint with
 an API key you create there: no cookies, no private endpoints, and no call that costs money.
 No provider here asks for a separate admin or management key. If you limit what a key may
-do, leave it able to read your balance or usage. Resend shows usage only to a Full access key,
-which can also send mail, so its card asks for a separate one. Paste a key once.
+do, leave it able to read your balance or usage. Paste a key once.
 It goes into the credential store your operating system already has (Keychain on macOS,
 Credential Manager on Windows, GNOME Keyring or KWallet on Linux) and never comes back to
 the window. The app has no account, no server and no analytics. The only thing it talks to
@@ -160,7 +159,6 @@ Every card has the same layout. The big figure is the main number: what you have
 
 | Provider | What the card shows |
 | --- | --- |
-| Resend | Main number: emails left on whichever limit runs out first, today's or this month's, out of that limit. Details: both limits, and when the one shown resets. A paid plan that has gone past its monthly quota also shows by how much. |
 | SendGrid | Main number: email credits left, out of the credits on the account. Details: when they reset, and how far over the limit the account is. |
 | Brevo | Main number: email credits left. Brevo reports no total, so there is no meter. Details: SMS credits, and each email plan when there is more than one. |
 
@@ -259,7 +257,7 @@ This removes the keys from your credential store, then the app, then its setting
 | Gate | What runs |
 | --- | --- |
 | Lints | `cargo fmt --check` and `cargo clippy -D warnings`, with `unwrap`, `expect`, `panic!` and print macros denied outside tests |
-| Tests on three operating systems | More than 450 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
+| Tests on three operating systems | More than 440 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
 | Minimum Rust version | The core crate on Rust 1.90 with the locked dependency graph |
 | Real keystore | Round trip and a core-dump leak scan against GNOME Keyring |
 | End to end | The real Linux build driven through WebDriver: save a key, see it land in the Secret Service, watch the first poll |

@@ -50,7 +50,6 @@ pub mod openseo;
 pub mod openuncensored;
 pub mod poe;
 pub mod recraft;
-pub mod resend;
 pub mod runpod;
 pub mod runway;
 pub mod scrapingbee;
@@ -117,7 +116,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(soniox::Soniox),
         Arc::new(gradium::Gradium),
         Arc::new(deepl::DeepL),
-        Arc::new(resend::Resend),
         Arc::new(sendgrid::SendGrid),
         Arc::new(brevo::Brevo),
         Arc::new(runpod::RunPod),
@@ -345,7 +343,6 @@ mod tests {
                 "soniox",
                 "gradium",
                 "deepl",
-                "resend",
                 "sendgrid",
                 "brevo",
                 "runpod",

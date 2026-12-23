@@ -346,10 +346,9 @@ mod tests {
     #[tokio::test]
     async fn a_mail_key_cannot_be_used_to_send_mail() {
         let http = Http::new().unwrap();
-        let key = SecretString::from("re_not_a_real_key_000000".to_owned());
+        let key = SecretString::from("SG.not-a-real-key-000000".to_owned());
         let refused = |r: Result<RawResponse, ProviderError>| matches!(r, Err(ProviderError::Transport(m)) if m.contains("allowlist"));
         for (id, host, usage, send) in [
-            ("resend", "api.resend.com", "/usage", "/emails"),
             ("sendgrid", "api.sendgrid.com", "/v3/user/credits", "/v3/mail/send"),
             ("brevo", "api.brevo.com", "/v3/account", "/v3/smtp/email"),
         ] {
@@ -377,16 +376,16 @@ mod tests {
     #[tokio::test]
     async fn the_update_check_reaches_one_page_and_takes_no_key() {
         let http = Http::new().unwrap();
-        let key = SecretString::from("re_not_a_real_key_000000".to_owned());
+        let key = SecretString::from("SG.not-a-real-key-000000".to_owned());
         let refused = |r: Result<RawResponse, ProviderError>| matches!(r, Err(ProviderError::Transport(m)) if m.contains("allowlist"));
         let page = "https://api.github.com/repos/AlveeeRahman/mr-usage/releases/latest";
         let host = "api.github.com";
         assert!(is_listed(UPDATE_CHECK, &reqwest::Method::GET, &Url::parse(page).unwrap()));
         assert!(refused(http.only(UPDATE_CHECK).get(page, host, Auth::Bearer(&key)).await));
-        assert!(refused(http.only("resend").get(page, host, Auth::Bearer(&key)).await));
+        assert!(refused(http.only("sendgrid").get(page, host, Auth::Bearer(&key)).await));
         assert!(refused(http.get_public("https://api.github.com/user", host, &[]).await));
-        let usage = "https://api.resend.com/usage";
-        assert!(refused(http.only("resend").get_public(usage, "api.resend.com", &[]).await));
+        let usage = "https://api.sendgrid.com/v3/user/credits";
+        assert!(refused(http.only("sendgrid").get_public(usage, "api.sendgrid.com", &[]).await));
     }
 
     #[test]

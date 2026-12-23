@@ -91,8 +91,6 @@ function unitWord(view: ProviderView): string {
       return "searches";
     case "requests":
       return "requests";
-    case "emails":
-      return "emails";
     case "characters":
       return "characters";
     case "seconds":

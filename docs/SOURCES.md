@@ -725,21 +725,6 @@ Not yet verified: Error statuses and bodies. Whether the call is free.
 
 Not yet verified: Whether a Free account can limit a key. Whether the call is free.
 
-## Resend
-
-| Fact | State | Source |
-| --- | --- | --- |
-| Endpoint `GET https://api.resend.com/usage`, `Authorization: Bearer <key>` | Verified 2026-12-23 | https://resend.com/docs/api-reference/usage/retrieve-usage |
-| Keys start with `re_` | Verified 2026-12-23 | same page (the example request) |
-| It needs a Full access key | Verified 2026-12-23 | https://resend.com/changelog/account-usage-api ("Call GET /usage with a full access API key.") |
-| There are two kinds of key. Full access can create, read, update and delete anything in the account and send mail. Sending access can only send, and gets 401 `restricted_api_key` elsewhere. Nothing narrower can read usage, OAuth scopes included | Verified 2026-12-23 | https://resend.com/docs/dashboard/api-keys/permissions |
-| `emails.daily` and `emails.monthly` are `{used, limit, sent, received, resets_at}`. The daily limit is null on a paid sending plan, the monthly limit is always a number. Paid plans go on sending past it and bill the extra | Verified 2026-12-23 | the endpoint's page, https://resend.com/docs/knowledge-base/account-quotas-and-limits |
-| Errors `{statusCode, name, message}`: 400 or 401 "API key is invalid", 403 suspended, not active or missing a scope, 429 | Verified 2026-12-23 | https://resend.com/docs/api-reference/errors |
-| Cost of the call | Not stated | the endpoint's page |
-| Fixtures `resend_200.json`, `resend_401_restricted.json` | Values of the page's example; the 401 is built from the errors page | the endpoint's page and the errors page |
-
-Not yet verified: Whether the call is free, and whether it has its own rate limit.
-
 ## SendGrid
 
 | Fact | State | Source |

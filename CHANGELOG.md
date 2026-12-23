@@ -17,10 +17,10 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Added
 
-- Nineteen more providers, sixty-two in all.
+- Eighteen more providers, sixty-one in all.
   - LLM inference: Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
   - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox, Gradium and DeepL.
-  - Email, a new group: Resend, SendGrid and Brevo.
+  - Email, a new group: SendGrid and Brevo.
   - Search and scraping: You.com.
   - SEO and marketing: OpenSEO and Similarweb.
 - The add form shows what to know about a provider before you paste a key, such as which kind of key to make.
