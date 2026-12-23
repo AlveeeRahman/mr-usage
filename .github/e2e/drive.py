@@ -55,12 +55,12 @@ def new_session(attempts=3):
 
 # What an update from 1.0 finds: the keys of the providers that have left since,
 # and their ids in every list of the settings file.
-LEFT = ["elicit", "mangools", "xai"]
+LEFT = {"elicit": "Elicit", "ibmquantum": "IBM Quantum", "mangools": "Mangools", "xai": "xAI"}
 SETTINGS = os.path.join(os.environ["XDG_CONFIG_HOME"], "io.github.alveeerahman.mr-usage", "settings.json")
 os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
 with open(SETTINGS, "w") as f:
-    json.dump({"pollIntervalSecs": 900, "enabled": LEFT + ["deepseek"], "theme": "system", "pinned": LEFT + ["deepseek"],
-               "collapsed": LEFT, "view": "all", "providerConfig": {"xai": "old-team", "deepgram": "project-1"}}, f)
+    json.dump({"pollIntervalSecs": 900, "enabled": [*LEFT, "deepseek"], "theme": "system", "pinned": [*LEFT, "deepseek"],
+               "collapsed": [*LEFT], "view": "all", "providerConfig": {"xai": "old-team", "ibmquantum": "crn:v1:old", "deepgram": "project-1"}}, f)
 for left in LEFT: store(left, "retired-e2e-0123456789")
 store("e2e-bystander", "bystander-e2e-0123456789")
 check("the old keys are in the OS keystore before the start", all(map(stored, LEFT)))
@@ -119,8 +119,8 @@ try:
     n = wait_for("return document.querySelectorAll('#view .row').length", 10)
     check("IPC works under connect-src 'none' (providers listed)", (n or 0) >= 9, f"{n} providers")
     check("the search bar counts the same providers", str(n) in js("return document.querySelector('#search').placeholder"))
-    for left in LEFT:
-        check(f"{left} is not offered", not js("return [...document.querySelectorAll('#view .row-name')].some(r=>r.textContent.toLowerCase().startsWith(arguments[0]))", left))
+    for left in LEFT.values():
+        check(f"{left} is not offered", not js("return [...document.querySelectorAll('#view .row-name')].some(r=>r.textContent.startsWith(arguments[0]))", left))
     type_in("#search", "serpapy")
     found = wait_for("return document.querySelector('#matches [role=option] .match-name span')?.textContent", 10)
     check("the search bar forgives a typo", found == "SerpApi", str(found))
@@ -195,12 +195,15 @@ try:
         return wait_for("return window.__answer", 30) or {}
     for provider in ("serpapi", "tavily"):
         call("save_key", {"providerId": provider, "key": KEY})
+    # A key from 1.0 that turned up again after the start.
+    for left in LEFT: store(left, "retired-e2e-0123456789")
     before_removal = secret_search()
     refused = call("forget_all_keys", {"confirmed": False})
     check("removing every key needs a yes", "Confirm first" in refused.get("error", "") and "serpapi" in before_removal and secret_search() == before_removal, str(refused))
     removed = call("forget_all_keys", {"confirmed": True})
     left = secret_search()
     check("every key is removed at once", "error" not in removed and "serpapi" not in left and "tavily" not in left, str(removed))
+    check("with the keys of the providers that have left, and nothing of anybody else", not any(map(stored, LEFT)) and stored("e2e-bystander"))
     check("and every card with it", wait_for("return document.querySelectorAll('.card.keyed').length===0 ? 'gone' : null", 10))
 
     # The network may be missing or GitHub may refuse. Both have to be readable.

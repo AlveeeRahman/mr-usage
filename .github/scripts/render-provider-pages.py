@@ -346,16 +346,6 @@ PROVIDERS = [
         note='Azure offers no read-only key. A workspace key can also send jobs, which can cost money. Shows the largest job-hours quota as hours and minutes. The key is a workspace API key, sent in the x-ms-quantum-api-key header.',
     ),
     dict(
-        id='ibmquantum', name='IBM Quantum',
-        head='Check what you have left at IBM Quantum',
-        lead="Mr. Usage reads IBM Quantum's documented usage endpoint with your own key and keeps a card refreshed on its own. No reading yet. The card explains that IBM Quantum needs a token exchange with a second host, which the app does not do.",
-        card='No reading yet. The card explains that IBM Quantum needs a token exchange with a second host, which the app does not do.',
-        endpoint='`https://quantum.cloud.ibm.com/api/v1/instances/usage` (template with `<instance CRN>`; not called)', auth='',
-        docs='https://quantum.cloud.ibm.com/docs/en/api/qiskit-runtime-rest',
-        cost='not applicable (no call is made).',
-        note='Not available: IBM requires an IAM token exchange on a second host, which this app does not do.',
-    ),
-    dict(
         id='ahrefs', name='Ahrefs',
         head='Check what you have left at Ahrefs',
         lead="Mr. Usage reads Ahrefs's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: API units left, out of this key's monthly limit. A key with no limit of its own counts against the workspace pool instead. Details: the reset date, workspace usage, units used by this key, and the key's expiry date.",

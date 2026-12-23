@@ -378,7 +378,7 @@ mod tests {
         // The settings file cannot be written here. The keys are gone all the same.
         assert!(app.forget_everything().await.unwrap_err().contains("settings file"));
         assert!(app.poller.keyed_ids().is_empty() && app.settings().enabled.is_empty());
-        for id in ["firecrawl", "tavily", "elicit", "mangools", "xai"] {
+        for id in ["firecrawl", "tavily", "elicit", "ibmquantum", "mangools", "xai"] {
             assert!(app.keystore.get(id).unwrap().is_none(), "{id}");
         }
     }

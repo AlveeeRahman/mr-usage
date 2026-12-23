@@ -288,17 +288,22 @@ mod tests {
     #[test]
     fn retired_keys_go_and_the_others_stay() {
         let store = memory::MemoryKeyStore::default();
-        store.set("deepseek", &s("key-0123456789")).unwrap();
+        let current: Vec<&str> = crate::providers::registry().iter().map(|p| p.id()).collect();
+        for account in &current {
+            store.set(account, &s("key-0123456789")).unwrap();
+        }
         for (account, _) in crate::providers::RETIRED {
             store.set(account, &s("key-0123456789")).unwrap();
         }
         // Twice, as on a second start with nothing left to delete.
         for _ in 0..2 {
             forget_retired(&store);
-            for account in ["elicit", "mangools", "xai"] {
+            for account in ["elicit", "ibmquantum", "mangools", "xai"] {
                 assert!(store.get(account).unwrap().is_none());
             }
-            assert!(store.get("deepseek").unwrap().is_some());
+            for account in &current {
+                assert!(store.get(account).unwrap().is_some(), "{account}");
+            }
         }
     }
 

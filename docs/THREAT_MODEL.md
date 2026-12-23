@@ -4,7 +4,7 @@ Last reviewed 2026-12-23. Update this file in the same commit as any change that
 
 ## What the app protects
 
-1. API keys for the 59 providers in the registry. A leaked key lets someone spend the user's credits, and some keys can do more. "The narrowest key to make" below lists the limited keys the app asks for. The OpenSEO call reads the balance and, on a new hosted account's first call, also sets up its billing record. It uses no credits.
+1. API keys for the 58 providers in the registry. A leaked key lets someone spend the user's credits, and some keys can do more. "The narrowest key to make" below lists the limited keys the app asks for. The OpenSEO call reads the balance and, on a new hosted account's first call, also sets up its billing record. It uses no credits.
 2. Account details the vendors echo back. SerpApi's account call returns the key and the account email in its response body. Hunter's returns the owner's name and email. OpenRouter's returns the first and last characters of the key as a label, plus user and workspace identifiers. OpenSEO's returns the account email, NanoGPT's a wallet address and Fish Audio's an account id. Brevo's returns the owner's name, email, street address and mail relay login. The parsers leave these fields out of their structs, and `crates/core/tests/source_audit.rs` fails the build if a struct names one of them.
 3. Usage numbers. They are low value, but no record of them should outlive the day.
 

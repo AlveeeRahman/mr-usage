@@ -24,8 +24,7 @@ use crate::providers::*;
 type Parser = fn(StatusCode, Option<Duration>, &[u8], Timestamp) -> Result<Snapshot, ProviderError>;
 
 /// Every provider parser with the common signature. Brave reads rate-limit
-/// headers as well and is handled by [`parse`] separately; IBM Quantum has
-/// no parser because the app cannot call its API.
+/// headers as well and is handled by [`parse`] separately.
 const PARSERS: &[Parser] = &[
     ahrefs::parse,
     apify::parse,

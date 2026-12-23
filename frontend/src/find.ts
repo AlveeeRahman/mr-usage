@@ -27,7 +27,6 @@ const ALSO: Readonly<Record<string, string>> = {
   heygen: "avatar video",
   higgsfield: "video",
   hunter: "hunter.io email finder",
-  ibmquantum: "qiskit",
   keywordseverywhere: "ke keywords",
   kling: "kuaishou video",
   linkup: "web search",

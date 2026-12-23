@@ -32,7 +32,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 - A tour of four short steps for new users, on how to make a safe key and what to do if one leaks. It opens once, and Settings can open it again. If you had keys before, a small card offers the part about safe keys.
 - Notifications when a provider is low or nearly out. Off until you turn them on.
-- Eighteen more providers. With the three that left, that makes fifty-nine.
+- Eighteen more providers. With the four that left, that makes fifty-eight.
   - LLM inference: Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
   - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox, Gradium and DeepL.
   - Email, a new group: SendGrid and Brevo.
@@ -47,6 +47,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 ### Removed
 
 - xAI is no longer supported, because it shows a balance only to a Management key, which can also manage a team's keys. The first start after the update deletes a saved xAI key from the credential store and drops the xAI card. Every other card, pin and setting stays.
+- IBM Quantum is no longer supported, because it needs a sign-in step the app does not do, so its card could never show a reading. The first start after the update deletes a saved key for it.
 - Mangools and Elicit are no longer supported, because we found hardly anyone using their APIs. The first start after the update deletes a saved key for either one.
 
 ### Fixed

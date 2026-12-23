@@ -343,15 +343,6 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | Card: the `*hours` row with the largest limit, in seconds; remaining = limit − utilization − holds; `Monthly` ends at the start of the next UTC month ("Based on calendar year") | Verified fields 2026-10-17; mapping is ours | same page |
 | Fixture `azurequantum_200.json` copied verbatim (sample response); `azurequantum_401.json` built from the ErrorResponse schema, not copied | 2026-10-17 | same page |
 
-## IBM Quantum
-
-| Fact | State | Source |
-| --- | --- | --- |
-| Auth: "You must provide an IBM Cloud Identity and Access Management (IAM) bearer token with every call as an http header. You can generate this using your API key"; token minted by `POST https://iam.cloud.ibm.com/identity/token` (`grant_type=urn:ibm:params:oauth:grant-type:apikey&apikey=…`), expires within an hour; requests then carry `Authorization: Bearer`, `Service-CRN: <instance CRN>`, `IBM-API-Version: <YYYY-MM-DD>` | Verified 2026-10-17 | https://quantum.cloud.ibm.com/docs/en/api/qiskit-runtime-rest (Authentication) |
-| No documented way to send the API key directly to quantum.cloud.ibm.com | Verified 2026-10-17 (absence) | same page |
-| Decision: dropped. The app contacts one host per provider and cannot call iam.cloud.ibm.com; `fetch` returns `Unsupported` with that explanation | 2026-10-17 | — |
-| Endpoint `/api/v1/instances/usage` (consumed and limit seconds) | Not verified (research only; not fetched because auth blocks it) | https://quantum.cloud.ibm.com/docs/en/api/qiskit-runtime-rest |
-
 ## Ahrefs
 
 | Fact | State | Source |

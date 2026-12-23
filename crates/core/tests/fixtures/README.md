@@ -1,6 +1,6 @@
 # Test fixtures
 
-Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first eight providers, 2026-10-17 for the next thirty-three and 2026-12-23 for the eighteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
+Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first eight providers, 2026-10-17 for the next thirty-two and 2026-12-23 for the eighteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
 
 | File | Source |
 | --- | --- |

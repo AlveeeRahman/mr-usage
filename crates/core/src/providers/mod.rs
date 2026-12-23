@@ -31,7 +31,6 @@ pub mod gradium;
 pub mod heygen;
 pub mod higgsfield;
 pub mod hunter;
-pub mod ibmquantum;
 pub mod keywordseverywhere;
 pub mod kling;
 pub mod linkup;
@@ -119,7 +118,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(vast::Vast),
         Arc::new(digitalocean::DigitalOcean),
         Arc::new(azurequantum::AzureQuantum),
-        Arc::new(ibmquantum::IbmQuantum),
         Arc::new(ahrefs::Ahrefs),
         Arc::new(moz::Moz),
         Arc::new(semrush::Semrush),
@@ -136,7 +134,12 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
 /// Providers an earlier release had and this one does not, as (id, name). The
 /// id is the account a user's key may still sit under in the credential store,
 /// so the app deletes it at start and `--forget-keys` covers it too.
-pub const RETIRED: &[(&str, &str)] = &[("elicit", "Elicit"), ("mangools", "Mangools"), ("xai", "xAI")];
+pub const RETIRED: &[(&str, &str)] = &[
+    ("elicit", "Elicit"),
+    ("ibmquantum", "IBM Quantum"),
+    ("mangools", "Mangools"),
+    ("xai", "xAI"),
+];
 
 /// Longest vendor error string shown to the user.
 pub(crate) const MAX_VENDOR_TEXT: usize = 200;
@@ -329,7 +332,6 @@ mod tests {
                 "vast",
                 "digitalocean",
                 "azurequantum",
-                "ibmquantum",
                 "ahrefs",
                 "moz",
                 "semrush",
@@ -360,12 +362,12 @@ mod tests {
             &path,
             br#"{
               "pollIntervalSecs": 900,
-              "enabled": ["serpapi", "xai", "deepseek", "elicit", "mangools", "deepgram"],
+              "enabled": ["serpapi", "xai", "deepseek", "elicit", "ibmquantum", "mangools", "deepgram"],
               "theme": "dark",
-              "pinned": ["mangools", "deepseek", "xai", "elicit", "serpapi"],
-              "collapsed": ["elicit", "xai", "mangools", "deepgram"],
+              "pinned": ["mangools", "deepseek", "ibmquantum", "xai", "elicit", "serpapi"],
+              "collapsed": ["elicit", "xai", "ibmquantum", "mangools", "deepgram"],
               "view": "pinned",
-              "providerConfig": {"deepgram": "project-1", "xai": "65c1e471-205f-4566-9c5a-07198bcdf4ce"},
+              "providerConfig": {"deepgram": "project-1", "xai": "65c1e471-205f-4566-9c5a-07198bcdf4ce", "ibmquantum": "crn:v1:old"},
               "window": {"x": 10, "y": 20, "width": 800, "height": 600, "maximized": false}
             }"#,
         )

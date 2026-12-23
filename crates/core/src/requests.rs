@@ -7,8 +7,7 @@
 //! offer no key that can only read usage (Similarweb is one), which makes this
 //! table the limit on what the app does with such a key.
 //!
-//! A provider with no row can make no request. IBM Quantum has none, because
-//! the app cannot call it.
+//! A provider with no row can make no request.
 //!
 //! The query string and the body are not compared. Some calls carry dates or the
 //! key in the query. For RunPod, Moz, Serpstat and OpenSEO the operation is in
@@ -181,7 +180,7 @@ mod tests {
             assert!(["GET", "POST"].contains(method), "{id} {method}");
             assert!(!host.is_empty(), "{id}");
         }
-        for p in providers.iter().filter(|p| p.id() != "ibmquantum") {
+        for p in &providers {
             // DeepL adds its second host in words after the address.
             let shown = Url::parse(p.endpoint().split(' ').next().unwrap_or_default());
             let row = REQUESTS
