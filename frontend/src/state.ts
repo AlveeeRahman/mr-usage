@@ -17,7 +17,7 @@ export const ui = {
   category: "all" as Category | "all",
   interval: 300,
   theme: "system" as Theme,
-  alerts: "critical" as Alerts,
+  alerts: "off" as Alerts,
   /** The credential store's name, as the core gives it. */
   store: "",
   /** True until the credential store has said which keys exist. */

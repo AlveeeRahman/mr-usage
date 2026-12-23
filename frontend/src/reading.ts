@@ -1,5 +1,5 @@
 // Turns one provider's state into the words and numbers a card shows.
-import type { Category, ProviderView, Unit } from "./ipc";
+import type { Category, Level, ProviderView, Unit } from "./ipc";
 
 export const CATEGORIES: readonly { id: Category; label: string; short: string }[] = [
   { id: "search", label: "Search and scraping", short: "Search" },
@@ -74,8 +74,6 @@ export function amount(view: ProviderView, value: number): string {
 
 export const interval = (secs: number): string => (secs % 3600 === 0 ? `${secs / 3600} h` : `${Math.round(secs / 60)} min`);
 
-export type Level = "ok" | "low" | "critical";
-
 export interface Reading {
   /** `quota` counts down from a limit, `balance` has none, `spend` counts up, `plain` has no count at all. */
   kind: "quota" | "balance" | "spend" | "plain" | "waiting" | "none";
@@ -96,14 +94,12 @@ export interface Reading {
 
 const EMPTY: Reading = { kind: "none", level: "ok", fraction: null, value: null, of: "", left: "", right: "", short: "", why: "" };
 
-const lowBelow = (fraction: number): Level => (fraction < 0.05 ? "critical" : fraction < 0.2 ? "low" : "ok");
-/** Spend against a cap reads the other way round: full is bad. */
-const lowAbove = (fraction: number): Level => (fraction >= 0.95 ? "critical" : fraction >= 0.8 ? "low" : "ok");
-const lowDays = (days: number): Level => (days < 1 ? "critical" : days < 3 ? "low" : "ok");
+/** Whole percent, never rounded up. Multiplied first: 0.29 * 100 is 28.999... */
+const percentOf = (part: number, whole: number): number => Math.floor((part * 100) / whole);
 
 function timeLeft(days: number): string {
   if (days < 1 / 24) return "under 1 h left";
-  return days < 2 ? `${Math.round(days * 24)} h left` : `${numberFmt.format(Math.round(days))} days left`;
+  return days < 2 ? `${Math.floor(days * 24)} h left` : `${numberFmt.format(Math.floor(days))} days left`;
 }
 
 function changeToday(view: ProviderView): { text: string; perDay: number | null } {
@@ -120,7 +116,7 @@ function changeToday(view: ProviderView): { text: string; perDay: number | null 
 }
 
 export function read(view: ProviderView): Reading {
-  const latest = view.latest;
+  const { latest, level } = view;
   if (!latest) return { ...EMPTY, kind: view.error ? "none" : "waiting" };
 
   const today = changeToday(view);
@@ -130,8 +126,7 @@ export function read(view: ProviderView): Reading {
 
   if (latest.remaining !== null && limit !== null) {
     const fraction = latest.remaining / limit;
-    const level = lowBelow(fraction);
-    const percent = Math.floor(fraction * 100);
+    const percent = percentOf(latest.remaining, limit);
     return {
       kind: "quota",
       level,
@@ -150,7 +145,6 @@ export function read(view: ProviderView): Reading {
     const perDay = rate !== null ? rate * 24 : today.perDay;
     const days = perDay !== null ? latest.remaining / perDay : null;
     const empty = latest.remaining === 0;
-    const level = empty ? "critical" : days === null ? "ok" : lowDays(days);
     const short = empty ? "none left" : days === null ? "" : timeLeft(days);
     return {
       kind: "balance",
@@ -170,7 +164,6 @@ export function read(view: ProviderView): Reading {
       return { ...EMPTY, kind: "spend", value: latest.spent, of: "spent this period", left: "Spend only, no balance to show", right: periodEnd };
     }
     const fraction = latest.spent / limit;
-    const level = lowAbove(fraction);
     return {
       kind: "spend",
       level,
@@ -179,8 +172,8 @@ export function read(view: ProviderView): Reading {
       of: `spent of ${amount(view, limit)} cap`,
       left: latest.spent >= limit ? "The cap is reached" : `${amount(view, limit - latest.spent)} before the cap`,
       right: periodEnd,
-      short: `${Math.floor(fraction * 100)}% of cap spent`,
-      why: level === "critical" ? "Over 95 percent of the cap is spent" : "Over 80 percent of the cap is spent",
+      short: `${percentOf(latest.spent, limit)}% of cap spent`,
+      why: level === "critical" ? "95 percent or more of the cap is spent" : "80 percent or more of the cap is spent",
     };
   }
 

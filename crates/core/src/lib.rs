@@ -3,10 +3,13 @@
 //! Everything security-relevant lives here so it can be tested with plain
 //! `cargo test` and audited without a webview in the picture.
 
+pub mod alerts;
 #[cfg(any(test, feature = "fuzzing"))]
 pub mod fuzz;
 pub mod keystore;
+pub mod level;
 pub mod net;
+pub mod placement;
 pub mod poller;
 pub mod provider;
 pub mod providers;

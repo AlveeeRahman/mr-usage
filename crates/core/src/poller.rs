@@ -12,6 +12,7 @@ use secrecy::SecretString;
 use serde::Serialize;
 
 use crate::keystore::{KeyStore, KeystoreError};
+use crate::level::Level;
 use crate::net::Http;
 use crate::provider::{Category, ConfigField, Provider, ProviderError, Snapshot, Unit};
 use crate::redact;
@@ -78,6 +79,7 @@ pub struct ProviderView {
     pub poll_interval_secs: u64,
     pub min_poll_interval_secs: u64,
     pub latest: Option<SnapshotView>,
+    pub level: Level,
     pub history: Vec<Point>,
     pub last_success_ms: Option<i64>,
     pub next_poll_ms: Option<i64>,
@@ -299,6 +301,24 @@ impl Poller {
 
     fn view(p: &dyn Provider, state: &State) -> Option<ProviderView> {
         let rt = state.runtime.get(p.id())?;
+        let latest = rt.history.back().map(|s| SnapshotView {
+            taken_at_ms: millis(s.taken_at),
+            unit: s.unit.unwrap_or_else(|| p.unit()),
+            remaining: s.remaining,
+            limit: s.limit,
+            period_end_ms: s.period_end.map(millis),
+            spent: s.spent,
+            spend_per_hour: s.spend_per_hour,
+            extra: s.extra.clone(),
+        });
+        let history: Vec<Point> = rt
+            .history
+            .iter()
+            .map(|s| Point {
+                t: millis(s.taken_at),
+                remaining: s.remaining,
+            })
+            .collect();
         Some(ProviderView {
             id: p.id(),
             display_name: p.display_name(),
@@ -313,24 +333,9 @@ impl Poller {
             has_key: rt.has_key,
             poll_interval_secs: Self::interval_for(p, state.interval).as_secs(),
             min_poll_interval_secs: p.min_poll_interval().as_secs(),
-            latest: rt.history.back().map(|s| SnapshotView {
-                taken_at_ms: millis(s.taken_at),
-                unit: s.unit.unwrap_or_else(|| p.unit()),
-                remaining: s.remaining,
-                limit: s.limit,
-                period_end_ms: s.period_end.map(millis),
-                spent: s.spent,
-                spend_per_hour: s.spend_per_hour,
-                extra: s.extra.clone(),
-            }),
-            history: rt
-                .history
-                .iter()
-                .map(|s| Point {
-                    t: millis(s.taken_at),
-                    remaining: s.remaining,
-                })
-                .collect(),
+            level: latest.as_ref().map(|l| Level::of(l, &history)).unwrap_or_default(),
+            latest,
+            history,
             last_success_ms: rt.last_success.map(millis),
             next_poll_ms: rt.next_due.map(millis),
             error: rt.last_error.as_ref().map(|e| match e {
@@ -352,8 +357,11 @@ impl Poller {
         }
     }
 
+    /// Tells the window only about the providers this changes. Pinning a card
+    /// or choosing a theme changes none of them.
     pub fn apply_settings(&self, settings: &Settings) {
         let now = self.clock.now().timestamp();
+        let before = self.views();
         {
             let mut state = self.lock();
             state.interval = settings.poll_interval();
@@ -387,8 +395,10 @@ impl Poller {
                 }
             }
         }
-        for id in self.provider_ids() {
-            self.emit(id);
+        for (view, old) in self.views().iter().zip(&before) {
+            if view != old {
+                (self.sink)(view);
+            }
         }
     }
 

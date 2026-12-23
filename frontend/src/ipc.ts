@@ -8,6 +8,8 @@ export type Category = "search" | "data" | "llm" | "media" | "compute" | "quantu
 export type Theme = "system" | "light" | "dark";
 export type View = "pinned" | "all";
 /** When to send a system notification. */
+/** How close a provider is to running out. The core decides, so a card and a notification agree. */
+export type Level = "ok" | "low" | "critical";
 export type Alerts = "off" | "low" | "critical";
 
 export interface ConfigField {
@@ -52,6 +54,7 @@ export interface ProviderView {
   pollIntervalSecs: number;
   minPollIntervalSecs: number;
   latest: SnapshotView | null;
+  level: Level;
   history: Point[];
   lastSuccessMs: number | null;
   nextPollMs: number | null;

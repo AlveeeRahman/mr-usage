@@ -3,8 +3,10 @@
 //! already-scrubbed strings.
 
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use mr_usage_core::alerts::{Alerts, Watch};
 use mr_usage_core::keystore::{self, KeyStore};
 use mr_usage_core::net::Http;
 use mr_usage_core::poller::{Poller, ProviderView};
@@ -21,9 +23,12 @@ pub struct AppState {
     pub keystore: Arc<dyn KeyStore>,
     pub settings: Mutex<Settings>,
     pub settings_path: PathBuf,
+    pub watch: Arc<Mutex<Watch>>,
     /// The last size and position the window reported while it was neither
     /// minimized nor full screen. Written to the settings file on exit.
     pub window_geometry: Mutex<Option<WindowGeometry>>,
+    /// Set when the window was moved or resized and not yet looked at.
+    pub window_changed: AtomicBool,
 }
 
 impl AppState {
@@ -58,6 +63,7 @@ impl AppState {
         change(&mut next);
         let next = next.sanitized(&ids);
         *guard = next.clone();
+        crate::notify::lock(&self.watch).alerts = next.alerts;
         self.poller.apply_settings(&next);
         next.save(&self.settings_path).map_err(|e| {
             tracing::warn!(error = %e, "could not save settings");
@@ -205,10 +211,11 @@ pub fn get_settings(state: State<'_, AppState>) -> SettingsView {
 }
 
 #[tauri::command]
-pub fn update_settings(state: State<'_, AppState>, poll_interval_secs: u64, theme: Theme) -> Result<SettingsView, String> {
+pub fn update_settings(state: State<'_, AppState>, poll_interval_secs: u64, theme: Theme, alerts: Alerts) -> Result<SettingsView, String> {
     state.update(|s| {
         s.poll_interval_secs = poll_interval_secs;
         s.theme = theme;
+        s.alerts = alerts;
     })?;
     Ok(get_settings(state))
 }
@@ -291,7 +298,9 @@ mod tests {
             keystore: store,
             settings: Mutex::new(settings),
             settings_path: path,
+            watch: Arc::default(),
             window_geometry: Mutex::new(None),
+            window_changed: AtomicBool::new(false),
         }
     }
 

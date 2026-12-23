@@ -4,11 +4,14 @@ mod cli;
 mod commands;
 mod hardening;
 mod logging;
+mod notify;
 mod window;
 
 use std::process::ExitCode;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
+use mr_usage_core::alerts::Watch;
 use mr_usage_core::keystore::OsKeyStore;
 use mr_usage_core::net::Http;
 use mr_usage_core::poller::{Poller, ProviderView, Sink};
@@ -160,10 +163,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             window::create_main(app, settings.window)?;
 
             let handle = app.handle().clone();
+            let watch = Arc::new(Mutex::new(Watch {
+                alerts: settings.alerts,
+                ..Watch::default()
+            }));
+            let seen = Arc::clone(&watch);
             let sink: Sink = Arc::new(move |view: &ProviderView| {
                 if let Err(e) = handle.emit(UPDATE_EVENT, view) {
                     tracing::warn!(error = %e, "could not emit update");
                 }
+                notify::update(&handle, &seen, view);
             });
             let keystore = Arc::new(OsKeyStore);
             let state_handle = app.handle().clone();
@@ -173,7 +182,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 updates_http: Http::new()?,
                 poller: Arc::clone(&poller),
                 keystore,
+                watch,
                 window_geometry: Mutex::new(settings.window),
+                window_changed: AtomicBool::new(true),
                 settings: Mutex::new(settings),
                 settings_path,
             });
@@ -197,7 +208,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         })
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::Resized(_) | WindowEvent::Moved(_)) {
-                window::remember_geometry(window);
+                window::note_change(window);
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -216,14 +227,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ])
         .build(tauri::generate_context!())?;
 
-    app.run(|handle, event| {
-        if let RunEvent::Exit = event {
+    app.run(|handle, event| match event {
+        RunEvent::MainEventsCleared => window::remember_geometry(handle),
+        RunEvent::Exit => {
             if let Some(state) = handle.try_state::<AppState>() {
                 state.poller.wipe();
                 window::save_geometry(&state);
             }
             window::cleanup(handle);
         }
+        _ => {}
     });
     Ok(())
 }

@@ -7,6 +7,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::alerts::Alerts;
+
 pub const DEFAULT_POLL_SECS: u64 = 5 * 60;
 pub const MIN_POLL_SECS: u64 = 60;
 pub const MAX_POLL_SECS: u64 = 24 * 60 * 60;
@@ -15,7 +17,10 @@ const MAX_FILE_BYTES: u64 = 64 * 1024;
 /// is an Azure workspace address, which can pass 300 characters.
 const MAX_CONFIG_CHARS: usize = 512;
 pub const MIN_WINDOW_WIDTH: u32 = 360;
-pub const MIN_WINDOW_HEIGHT: u32 = 480;
+/// Low enough for a quarter of a 1920 by 1080 screen at 200%, title bar and
+/// taskbar taken off. A taller minimum makes the window overlap its neighbours
+/// when it is snapped.
+pub const MIN_WINDOW_HEIGHT: u32 = 200;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,7 +40,8 @@ pub enum View {
     All,
 }
 
-/// Where the window was when the app last quit, in logical pixels.
+/// Where the window was when the app last quit. The size is in logical pixels.
+/// The position is in the system's own coordinates (see `placement`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowGeometry {
@@ -56,6 +62,8 @@ pub struct Settings {
     /// Provider ids with polling enabled.
     pub enabled: Vec<String>,
     pub theme: Theme,
+    #[serde(default)]
+    pub alerts: Alerts,
     /// Provider ids shown on the Pinned view, in pin order.
     #[serde(default)]
     pub pinned: Vec<String>,
@@ -78,6 +86,7 @@ impl Default for Settings {
             poll_interval_secs: DEFAULT_POLL_SECS,
             enabled: Vec::new(),
             theme: Theme::System,
+            alerts: Alerts::Off,
             pinned: Vec::new(),
             collapsed: Vec::new(),
             view: View::All,
@@ -207,6 +216,7 @@ mod tests {
             poll_interval_secs: 900,
             enabled: IDS.iter().map(|s| (*s).to_owned()).collect(),
             theme: Theme::Dark,
+            alerts: Alerts::Critical,
             pinned: vec!["serpapi".into()],
             collapsed: vec!["elicit".into()],
             view: View::Pinned,
@@ -293,6 +303,7 @@ mod tests {
         let s: Settings = serde_json::from_slice(old).unwrap();
         assert_eq!(s.view, View::All);
         assert!(s.pinned.is_empty() && s.window.is_none());
+        assert_eq!(s.alerts, Alerts::Off);
     }
 
     /// A fresh directory per test, removed when the guard drops.
