@@ -73,6 +73,8 @@ bash .github/scripts/update-macos.sh target/release/bundle/dmg/*.dmg
 pwsh .github/scripts/update-windows.ps1
 ```
 
+To try the macOS build by hand before a release, open the newest `install-smoke` run on `main` on GitHub and download `mr-usage-mac-apple-silicon` from the bottom of its page (you have to be signed in, and it is kept for two weeks). Then `sh installers/install.sh --from <the unpacked folder>`.
+
 What an update relies on, so none of it may change: the product name `Mr. Usage`, the identifier `io.github.alveeerahman.mr-usage`, the program name `mr-usage`, and a version that goes up. Tauri derives the Windows installers' ids from the product name.
 
 The same jobs run the user-facing installer against the fresh packages (`installers/install.sh --from <dir>`, `installers/install.ps1 -From <dir>`) and then uninstall with it, so the path a user takes is the path that is tested.
@@ -91,6 +93,8 @@ The binary answers `--help`, `--version` and `--forget-keys` before it initialis
 4. Add it to `registry()` in `providers/mod.rs` and to the id list in that file's test. The window picks it up on its own, in the category's group of the All APIs view.
 5. Add the host to the lists in `SECURITY.md`, `docs/THREAT_MODEL.md` and `.github/repository-metadata.yml`, a row to the README table, and an entry in `.github/scripts/render-provider-pages.py` for its page on the site.
 6. If the key has a documented prefix, add it to `KEY_PREFIXES` in `crates/core/src/redact.rs` with its source.
+
+To remove a provider that a release already had, also add its id and name to `RETIRED` in `providers/mod.rs`. The app then deletes a saved key at the next start, and unknown ids drop out of the settings file on their own.
 
 ## Release
 

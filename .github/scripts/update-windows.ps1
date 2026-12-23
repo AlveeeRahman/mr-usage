@@ -2,9 +2,9 @@
 #
 #   pwsh .github/scripts/update-windows.ps1      (after `tauri build --bundles nsis,msi`)
 #
-# 1. setup.exe over setup.exe, started as a double-click starts it: no options.
-# 2. The .msi over that setup.exe copy.
-# 3. The .msi over the 1.0 .msi, through install.ps1, which keeps the kind.
+# 1. The .msi over the 1.0 .msi, through install.ps1, which keeps the kind.
+# 2. setup.exe over setup.exe, started as a double-click starts it: no options.
+# 3. The .msi over that setup.exe copy.
 #
 # Each time the settings and the saved key survive, the new version can read
 # the key, and one copy is left. Not covered: clicking through setup.exe over
@@ -58,9 +58,11 @@ function Stop-App {
 
 # A copy in use: a saved key, every setting changed, the window open.
 function Use-Old($version) {
+  # 1.0 had xAI, and later versions do not.
+  & cmdkey.exe /generic:xai.mr-usage /user:xai /pass:left-over | Out-Null
   Is '1.0 is installed' ((Entries).DisplayVersion -join ',') $version
   New-Item -ItemType Directory -Force (Split-Path (Settings)) | Out-Null
-  '{"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],"view":"pinned","providerConfig":{"azurequantum":"kept/as/typed"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}' |
+  '{"pollIntervalSecs":900,"enabled":["serpapi","xai"],"theme":"dark","pinned":["tavily","xai","serpapi"],"collapsed":["tavily","xai"],"view":"pinned","providerConfig":{"azurequantum":"kept/as/typed","xai":"team"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}' |
     Set-Content (Settings) -NoNewline
   Start-App
 }
@@ -74,6 +76,7 @@ function Check-New($where) {
   Is 'and it is the new version' ($x[0].VersionInfo.ProductVersion) $Want
   $s = Get-Content (Settings) -Raw | ConvertFrom-Json
   Is 'settings are unchanged' "$($s.pollIntervalSecs) $($s.theme) $($s.view) $($s.pinned -join ',') $($s.collapsed -join ',') $($s.providerConfig.azurequantum) $($s.enabled -join ',')" '900 dark pinned tavily,serpapi tavily kept/as/typed serpapi'
+  Is 'the key of a provider that left is gone' (Until 20 { -not ((& cmdkey.exe /list) -match 'xai\.mr-usage') }) $true
   # With nothing enabled, a start turns on the providers whose key it can read.
   if ((Running).Count) { Stop-App }
   $s = Get-Content (Settings) -Raw | ConvertFrom-Json
@@ -86,6 +89,20 @@ function Check-New($where) {
 
 # Credential Manager, under the name the app uses.
 & cmdkey.exe /generic:serpapi.mr-usage /user:serpapi "/pass:update-$([guid]::NewGuid().ToString('N'))" | Out-Null
+
+# An earlier setup.exe leaves its folder in the registry, and an .msi goes there.
+Remove-Item 'HKCU:\Software\github\Mr. Usage' -Recurse -ErrorAction SilentlyContinue
+
+$script:Case = 'msi over msi'
+Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$Work\old\Mr.Usage_1.0.0_x64_en-US.msi`"", '/qn', '/norestart' -Wait
+Use-Old '1.0.0'
+./installers/install.ps1 -From "$Work/new"
+Is 'and opens the new version' (Until 30 { $p = Running; $p.Count -eq 1 -and $p[0].MainWindowHandle -ne 0 }) $true
+Check-New "$env:ProgramFiles\Mr. Usage"
+
+Stop-App
+Start-Process -FilePath msiexec.exe -ArgumentList '/x', "`"$NewMsi`"", '/qn', '/norestart' -Wait
+Is 'nothing is left after removing it' "$((Entries).Count) $((Exes).Count)" '0 0'
 
 $script:Case = 'setup over setup'
 Start-Process -FilePath "$Work/old/Mr.Usage_1.0.0_x64-setup.exe" -ArgumentList '/S' -Wait
@@ -107,17 +124,6 @@ $p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$NewMsi`"", '/qn
 Is 'the installer finished' $p.ExitCode 0
 [void] (Until 30 { (Entries).Count -eq 1 })
 Check-New "$env:ProgramFiles\Mr. Usage"
-Stop-App
-Start-Process -FilePath msiexec.exe -ArgumentList '/x', "`"$NewMsi`"", '/qn', '/norestart' -Wait
-Is 'nothing is left after removing it' "$((Entries).Count) $((Exes).Count)" '0 0'
-
-$script:Case = 'msi over msi'
-Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$Work\old\Mr.Usage_1.0.0_x64_en-US.msi`"", '/qn', '/norestart' -Wait
-Use-Old '1.0.0'
-./installers/install.ps1 -From "$Work/new"
-Is 'and opens the new version' (Until 30 { $p = Running; $p.Count -eq 1 -and $p[0].MainWindowHandle -ne 0 }) $true
-Check-New "$env:ProgramFiles\Mr. Usage"
-
 Stop-App
 ./installers/install.ps1 -Uninstall
 Is 'uninstalling removes everything' "$((Entries).Count) $((Exes).Count) $([bool] ((& cmdkey.exe /list) -match 'mr-usage'))" '0 0 False'

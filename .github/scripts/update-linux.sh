@@ -69,7 +69,7 @@ stop() {
   fail "the app did not stop"
 }
 place() { xdotool getwindowgeometry --shell "$(window)" | grep -E '^(X|Y|WIDTH|HEIGHT)=' | paste -sd' '; }
-key() { secret-tool lookup service mr-usage username serpapi; }
+key() { secret-tool lookup service mr-usage username "${1:-serpapi}"; }
 
 # --- a 1.0 in use: a saved key, every setting changed, the window moved ---
 # shellcheck disable=SC2086
@@ -77,10 +77,12 @@ sh "$INSTALL" $FLAGS --from "$SANDBOX/old" >"$SANDBOX/install-old.log" 2>&1 || {
 is "1.0 is installed" "$("$BIN" --version)" "mr-usage 1.0.0"
 KEY="update-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 printf %s "$KEY" | secret-tool store --label "mr-usage" service mr-usage username serpapi target default
+# 1.0 had xAI, and later versions do not.
+printf %s "left-over" | secret-tool store --label "mr-usage" service mr-usage username xai target default
 mkdir -p "$(dirname "$SETTINGS")"
 cat >"$SETTINGS" <<'JSON'
-{"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],
- "view":"pinned","providerConfig":{"azurequantum":"kept/as/typed"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}
+{"pollIntervalSecs":900,"enabled":["serpapi","xai"],"theme":"dark","pinned":["tavily","xai","serpapi"],"collapsed":["tavily","xai"],
+ "view":"pinned","providerConfig":{"azurequantum":"kept/as/typed","xai":"team"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}
 JSON
 start
 xdotool windowmove "$(window)" 210 130
@@ -99,6 +101,7 @@ exe="$(program "$(app | head -n1)")"
 [ -n "$exe" ] && [[ "$exe" != *"(deleted)"* ]] && pass "and it is the new program" || fail "the old program is still running: $exe"
 is "the window is where it was" "$(place)" "$before_place"
 is "the key is unchanged" "$(key)" "$KEY"
+is "the key of a provider that left is gone" "$(key xai || true)" ""
 stop
 grep -i -E 'bus error|panic' "$SANDBOX/app.log" && fail "the app crashed"
 is "every setting is unchanged" "$(jq -Sc 'del(.window)' "$SETTINGS")" \

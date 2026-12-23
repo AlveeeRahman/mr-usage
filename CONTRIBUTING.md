@@ -45,7 +45,7 @@ npm run typecheck && npm audit --audit-level=low
 
 ## Adding a provider
 
-Follow "Adding a provider" in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). The short version: the vendor must document a usage endpoint that works with an ordinary API key (xAI and OpenAI are the two exceptions), the app contacts exactly that host and nothing else, and the card shows only numbers and dates. If the vendor has no such endpoint, the answer is a line in the "Providers considered and not added" list in `docs/FOLLOWUPS.md`, not a scraper.
+Follow "Adding a provider" in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). The short version: the vendor must document a usage endpoint that works with an ordinary API key, the app contacts exactly that host and nothing else, and the card shows only numbers and dates. If the vendor has no such endpoint, the answer is a line in the "Providers considered and not added" list in `docs/FOLLOWUPS.md`, not a scraper.
 
 ## Licence
 

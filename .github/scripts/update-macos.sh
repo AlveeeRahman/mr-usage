@@ -3,9 +3,10 @@
 #
 #   .github/scripts/update-macos.sh <new .dmg>
 #
-# macOS asks a person before a program it does not know reads a key, so whether
-# the new version can read the old key is not covered here. What decides that
-# question, each build's code identity, is printed for both versions.
+# macOS asks a person before a program it does not know reads a key. Nobody is
+# there to answer, so whether the new version can read the old key is tried by
+# hand (docs/DEVELOPMENT.md). What decides that question, each build's code
+# identity, is printed for both versions.
 set -euo pipefail
 
 NEW="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
@@ -24,7 +25,7 @@ wait_open() {
 }
 
 WORK="$(mktemp -d)"
-trap 'pkill -TERM -x mr-usage || true; security delete-generic-password -s mr-usage -a serpapi >/dev/null 2>&1 || true; rm -rf "$WORK"' EXIT
+trap 'pkill -TERM -x mr-usage || true; security delete-generic-password -s mr-usage -a serpapi >/dev/null 2>&1 || true; security delete-generic-password -s mr-usage -a xai >/dev/null 2>&1 || true; rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/old" "$WORK/new"
 RELEASE=https://github.com/AlveeeRahman/mr-usage/releases/download/v1.0.0
 case "$(uname -m)" in arm64) ARCH=aarch64 ;; *) ARCH=x64 ;; esac
@@ -37,11 +38,13 @@ sh installers/install.sh --from "$WORK/old"
 is "1.0 is installed" "$("$BIN" --version)" "mr-usage 1.0.0"
 echo "INFO identity of 1.0: $(identity)"
 KEY="update-$(openssl rand -hex 16)"
-security add-generic-password -s mr-usage -a serpapi -w "$KEY" -U
+security add-generic-password -s mr-usage -a serpapi -w "$KEY" -A -U
+# 1.0 had xAI, and later versions do not.
+security add-generic-password -s mr-usage -a xai -w left-over -A -U
 mkdir -p "$(dirname "$SETTINGS")"
 cat >"$SETTINGS" <<'JSON'
-{"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],
- "view":"pinned","providerConfig":{"azurequantum":"kept/as/typed"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}
+{"pollIntervalSecs":900,"enabled":["serpapi","xai"],"theme":"dark","pinned":["tavily","xai","serpapi"],"collapsed":["tavily","xai"],
+ "view":"pinned","providerConfig":{"azurequantum":"kept/as/typed","xai":"team"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}
 JSON
 open "$APP"
 wait_open
@@ -54,6 +57,7 @@ echo "INFO identity of $want: $(identity)"
 wait_open
 is "one copy runs" "$(pgrep -x mr-usage | wc -l | tr -d ' ')" 1
 is "the key is unchanged" "$(security find-generic-password -s mr-usage -a serpapi -w)" "$KEY"
+if security find-generic-password -s mr-usage -a xai >/dev/null 2>&1; then fail "the key of a provider that left is still there"; else pass "the key of a provider that left is gone"; fi
 pkill -TERM -x mr-usage || true
 for _ in $(seq 1 100); do pgrep -x mr-usage >/dev/null || break; sleep 0.1; done
 is "every setting is unchanged" "$(jq -Sc . "$SETTINGS")" \

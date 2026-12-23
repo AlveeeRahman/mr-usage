@@ -12,10 +12,10 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use mr_usage_core::alerts::Watch;
-use mr_usage_core::keystore::OsKeyStore;
+use mr_usage_core::keystore::{OsKeyStore, forget_retired};
 use mr_usage_core::net::Http;
 use mr_usage_core::poller::{Poller, ProviderView, Sink};
-use mr_usage_core::providers::registry;
+use mr_usage_core::providers::{RETIRED, registry};
 use mr_usage_core::settings::Settings;
 use mr_usage_core::wipe::SystemClock;
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
@@ -71,12 +71,13 @@ fn forget_keys() -> ExitCode {
     use mr_usage_core::keystore::delete_all;
     use std::io::Write;
 
-    let providers = registry();
-    let ids: Vec<&str> = providers.iter().map(|p| p.id()).collect();
+    let current = registry().into_iter().map(|p| (p.id(), p.display_name()));
+    let accounts: Vec<(&str, &str)> = current.chain(RETIRED.iter().copied()).collect();
+    let ids: Vec<&str> = accounts.iter().map(|(id, _)| *id).collect();
     match delete_all(&OsKeyStore, &ids) {
         Ok(left) => {
             for (id, e) in &left {
-                let name = providers.iter().find(|p| p.id() == id).map_or(id.as_str(), |p| p.display_name());
+                let name = accounts.iter().find(|(i, _)| i == id).map_or(id.as_str(), |(_, name)| name);
                 let _ = writeln!(std::io::stderr(), "mr-usage: could not remove the {name} key: {e}");
             }
             if left.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
@@ -178,7 +179,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             app.manage(AppState {
                 updates_http: Http::new()?,
                 poller: Arc::clone(&poller),
-                keystore,
+                keystore: keystore.clone(),
                 watch,
                 window_geometry: Mutex::new(settings.window),
                 window_changed: AtomicBool::new(true),
@@ -193,6 +194,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 // Same path as closing the window: RunEvent::Exit wipes history.
                 exit_handle.exit(0);
             });
+
+            tauri::async_runtime::spawn_blocking(move || forget_retired(keystore.as_ref()));
 
             tauri::async_runtime::spawn(async move {
                 poller.load_key_presence().await;

@@ -260,19 +260,6 @@ Not yet verified: Whether 403 is only ever a scope problem (the docs show one 40
 
 Not yet verified: The "figures differ from the console" caveat comes from the research brief; I could not verify the issue report. The note is worded as a user report. USD is inferred from the .com host, not stated on the page. The .cn host (siliconflow.cn, CNY) is not supported. "Free" is inferred, not confirmed live.
 
-## xAI
-
-| Fact | State | Source |
-| --- | --- | --- |
-| Endpoint `GET https://management-api.x.ai/v1/billing/teams/{team_id}/prepaid/balance` | verified 2026-10-17 | https://docs.x.ai/developers/rest-api-reference/management/billing ("List prepaid credit balance and balance changes") |
-| 200 body `{changes: [...], total: {val: "<USD cents string>"}}`; the ledger is inverted (a $10 purchase is `amount.val: "-1000"`, `total.val: "-1000"`) | verified 2026-10-17 | same page (field description "Representation of USD Cents" and example) |
-| Auth: a Management key (separate from the inference API key, from Console -> Settings -> Management Keys) as `Authorization: Bearer <key>`; base URL `https://management-api.x.ai` | verified 2026-10-17 | https://docs.x.ai/developers/management-api-guide |
-| Error bodies and statuses: none documented on the billing page | verified absent 2026-10-17 | same page |
-| Call is free: management lookup, not inference, no price listed | inferred; not confirmed on a live key | same page |
-| Fixture `xai_200.json` | copied verbatim 2026-10-17 | same page (200 example) |
-
-Not yet verified: Whether a management key needs a specific ACL to read billing: the guide does not say; a 401/403 is shown as "key rejected". The team id format is not documented beyond the UUID example; the placeholder in the config field still says `team_…` (unchanged from the stub). Error shapes undocumented; generic mapping.
-
 ## ElevenLabs
 
 | Fact | State | Source |
@@ -685,23 +672,6 @@ Not yet verified: The error body.
 
 Not yet verified: Whether the hosted service runs the commit that was read. OpenSEO's documentation site does not list `whoami`, so the vendor could change it without notice.
 
-## OpenAI
-
-| Fact | State | Source |
-| --- | --- | --- |
-| Endpoint `GET https://api.openai.com/v1/organization/costs`, `Authorization: Bearer <Admin key>` | Verified 2026-12-23 | https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/ |
-| Query `start_time` (Unix seconds, required), `bucket_width` only `1d`, `limit` 1 to 180 with a default of 7. With no `group_by` the project, user and key ids are null | Verified 2026-12-23 | same page |
-| 200 body `{object, data: [{start_time, end_time, results: [{amount: {value, currency}, list_amount, ...}]}], has_more, next_page}`; `list_amount` is before discounts | Verified 2026-12-23 | same page |
-| The key is made on the organization's Admin keys page on platform.openai.com. The reference for creating one lists no scopes | Verified 2026-12-23 | https://developers.openai.com/api/docs/guides/admin-apis.md, https://developers.openai.com/api/reference/resources/organization/subresources/admin_api_keys/methods/create/index.md |
-| An organization owner reviews and edits an Admin key's scopes on the Admin keys page | Verified 2026-12-23 | OpenAI staff in https://community.openai.com/t/using-admin-key-but-getting-401-errors/1150303/22 |
-| A key without the permission is refused with "Missing scopes: api.usage.read" | A developer's quote of the error, not OpenAI's own page | https://community.openai.com/t/introducing-the-usage-api-track-api-usage-and-costs-programmatically/1043058 |
-| The key form offers Restricted permissions with a Usage API scope set to Read | Two vendors' setup guides, not OpenAI's own page | https://docs.cloudzero.com/docs/connecting-to-openai, https://help.doit.com/docs/integrations/connect-openai |
-| No endpoint for a balance | Verified absent 2026-12-23 | https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/ and its neighbours |
-| Cost of the call | Not stated | the reference page |
-| Fixture `openai_200.json` | Keys and values of the page's default example | the reference page |
-
-Not yet verified: whether the form lets every owner limit a key to reading usage, and OpenAI's help article 20001407 on Admin Console keys, which could not be opened here. Error bodies for this call. How late costs appear.
-
 ## Fish Audio
 
 | Fact | State | Source |
@@ -747,6 +717,9 @@ Not yet verified: Error statuses and bodies. Whether the call is free.
 | `xattr -dr com.apple.quarantine <app>` removes the quarantine flag that triggers that warning | Verified | `.github/scripts/smoke-macos.sh` and the macOS install-smoke job assert the attribute is absent after `install.sh` |
 | `Unblock-File` removes the `Zone.Identifier` alternate data stream that marks a download as from the internet | Verified | https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/unblock-file |
 | Tauri's NSIS installer installs for the current user by default, without administrator rights, into `%LOCALAPPDATA%`. `NSIS_HOOK_PREUNINSTALL` runs before files are removed | Verified | https://v2.tauri.app/distribute/windows-installer/ |
+| Tauri's NSIS installer has an update mode: `/UPDATE` replaces the program without uninstalling first and leaves shortcuts alone, `/P` shows only a progress bar, `/R` opens the app at the end. Without them, an older copy brings up a page that recommends uninstalling first. A file named in `installerHooks` is read before the pages are built | Verified in the source of the pinned CLI's bundler, tauri-bundler 2.10.3 (`src/bundle/windows/nsis/installer.nsi`), and by CI (`.github/scripts/update-windows.ps1`) | crate source (read 2026-12-23) |
+| Tauri's MSI template replaces an older MSI itself (`MajorUpgrade`), with an upgrade id made from the product name. It does not know about a copy that setup.exe installed | Verified in the same source (`src/bundle/windows/msi/main.wxs`) and by CI | crate source (read 2026-12-23) |
+| "Ad hoc signed code ... has a DR but it's tied to that specific version of the code", so macOS cannot tell that an update is the same app and asks again | Verified. Our builds are ad hoc signed, and `update-macos.sh` prints a different identity for 1.0 and the new build. The question itself needs a person and is not covered by a check | https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements (read 2026-12-23) |
 | The NSIS installer and uninstaller accept `/S` for a silent run. `msiexec /i <file> /qn` and `/x <code> /qn` install and remove an MSI without UI | Verified by CI | `.github/scripts/smoke-windows.ps1` and `install.ps1`, exercised by the Windows install-smoke job. TODO(verify): add the NSIS and msiexec documentation URLs. |
 | Release file names end in `_aarch64.dmg`, `_x64.dmg`, `_x64-setup.exe`, `_x64_en-US.msi`, `_amd64.deb`, `.x86_64.rpm` and `_amd64.AppImage`. The install scripts select by these suffixes | Linux verified locally (`target/release/bundle/{deb,rpm,appimage}`). MacOS and Windows TODO(verify) | The macOS and Windows install-smoke jobs fail if the suffix is wrong, because `install.sh --from` and `install.ps1 -From` find no file. |
 | `irm <url> \| iex` runs a script that starts with a `param(...)` block | Verified by example | Scoop's installer uses the same shape: https://github.com/ScoopInstaller/Install |

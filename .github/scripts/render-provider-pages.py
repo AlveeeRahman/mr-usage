@@ -236,16 +236,6 @@ PROVIDERS = [
         note='For keys from siliconflow.com (billed in dollars). Users have reported the figures differing from the console.',
     ),
     dict(
-        id='xai', name='xAI',
-        head='Check your xAI balance',
-        lead="Mr. Usage reads xAI's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: the team's prepaid credit balance in dollars. Details: any amount owed. Postpaid usage and spending limits are not shown. The card needs your team id as a setting.",
-        card="Main number: the team's prepaid credit balance in dollars. Details: any amount owed. Postpaid usage and spending limits are not shown. The card needs your team id as a setting.",
-        endpoint='`GET https://management-api.x.ai/v1/billing/teams/<team id>/prepaid/balance`', auth="a Management API key (not an inference key) as `Authorization: Bearer <key>`, plus the team id entered in the provider's settings (letters, digits, `-` and `_` only).",
-        docs='https://docs.x.ai/developers/rest-api-reference/management/billing',
-        cost='the management call is a billing lookup, not inference; the docs list no price and it consumes no credits.',
-        note='Needs a Management API key, not an inference key, plus the team id. Shows prepaid credit only.',
-    ),
-    dict(
         id='elevenlabs', name='ElevenLabs',
         head='Check how much of your ElevenLabs plan is left',
         lead="Mr. Usage reads ElevenLabs's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: characters left, out of the plan's character limit for this billing period. Details: when the count resets, the plan tier, the subscription status, and any usage-based overage spend.",
@@ -574,16 +564,6 @@ PROVIDERS = [
         docs='https://openseo.so/docs/mcp',
         cost="OpenSEO's own source describes this call as using no credits.",
         note='For OpenSEO Cloud. The first call on a new account also sets up its billing record, at no cost. A self-hosted OpenSEO has no credits of its own: it spends your DataForSEO account, so use the DataForSEO card for that.',
-    ),
-    dict(
-        id='openai', name='OpenAI',
-        head='See what you have spent on the OpenAI API this month',
-        lead="Mr. Usage reads OpenAI's documented cost report with your own key and keeps a card refreshed on its own. Main number: what your whole OpenAI organization has spent this month, in dollars. It is spend and not a balance, because OpenAI documents no way to read what is left.",
-        card='Main number: what your whole OpenAI organization has spent this month, in dollars. It is spend and not a balance, because OpenAI documents no way to read what is left.',
-        endpoint='GET https://api.openai.com/v1/organization/costs?start_time=<first of the month>&bucket_width=1d&limit=31', auth='Authorization: Bearer <Admin key>',
-        docs='https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/',
-        cost="OpenAI's page states no price for this call. It is a cost report and runs no model.",
-        note='Needs an API Platform organization Admin key, made under Admin keys in the organization settings on platform.openai.com. An ordinary key is refused, and an Admin Console key of a ChatGPT workspace is a different kind that does not work here. If OpenAI offers the choice, limit the key to reading usage, because a full Admin key can manage your whole organization. Months follow UTC.',
     ),
     dict(
         id='fishaudio', name='Fish Audio',

@@ -133,6 +133,17 @@ impl KeyStore for OsKeyStore {
     }
 }
 
+/// Delete the keys of providers this release no longer has. Runs at every
+/// start: deleting a key that is not there succeeds, and a store that was
+/// locked gets another chance the next time.
+pub fn forget_retired(store: &dyn KeyStore) {
+    for (id, name) in crate::providers::RETIRED {
+        if let Err(e) = store.delete(id) {
+            tracing::warn!(provider = name, error = %e, "could not remove the key of a provider that is no longer supported");
+        }
+    }
+}
+
 const NO_STORE: &str = if cfg!(any(target_os = "macos", target_os = "windows")) {
     "The system credential store is not available."
 } else {
@@ -271,6 +282,20 @@ mod tests {
                 KeystoreError::Unavailable(_) => assert_eq!(result, Err(answer)),
                 _ => assert_eq!(result, Ok(vec![("b".to_owned(), answer)])),
             }
+        }
+    }
+
+    #[test]
+    fn retired_keys_go_and_the_others_stay() {
+        let store = memory::MemoryKeyStore::default();
+        for account in ["xai", "deepseek"] {
+            store.set(account, &s("key-0123456789")).unwrap();
+        }
+        // Twice, as on a second start with nothing left to delete.
+        for _ in 0..2 {
+            forget_retired(&store);
+            assert!(store.get("xai").unwrap().is_none());
+            assert!(store.get("deepseek").unwrap().is_some());
         }
     }
 

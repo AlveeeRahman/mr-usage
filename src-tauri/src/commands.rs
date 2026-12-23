@@ -10,6 +10,7 @@ use mr_usage_core::alerts::{Alerts, Watch};
 use mr_usage_core::keystore::{self, KeyStore};
 use mr_usage_core::net::Http;
 use mr_usage_core::poller::{Poller, ProviderView};
+use mr_usage_core::providers::RETIRED;
 use mr_usage_core::settings::{self, MAX_POLL_SECS, MIN_POLL_SECS, Settings, Theme, View, WindowGeometry};
 use mr_usage_core::updates::{self, UpdateCheck};
 use secrecy::SecretString;
@@ -102,7 +103,8 @@ impl AppState {
     async fn forget_everything(&self) -> Result<(), String> {
         let ids = self.poller.provider_ids();
         let store = Arc::clone(&self.keystore);
-        let accounts = ids.clone();
+        let retired = RETIRED.iter().map(|(id, _)| *id);
+        let accounts: Vec<&str> = ids.iter().copied().chain(retired).collect();
         let left = tokio::task::spawn_blocking(move || keystore::delete_all(store.as_ref(), &accounts))
             .await
             .map_err(|_| "The credential store task failed.".to_owned())?
@@ -113,10 +115,15 @@ impl AppState {
         }
         let saved = self.update(|s| s.enabled.retain(|id| kept(id)));
         if let Some((_, e)) = left.first() {
-            let names: Vec<&str> = left.iter().map(|(id, _)| self.poller.name_of(id).unwrap_or(id)).collect();
+            let names: Vec<&str> = left.iter().map(|(id, _)| self.name_of(id)).collect();
             return Err(format!("These keys could not be removed: {}. {e}", names.join(", ")));
         }
         saved.map(|_| ())
+    }
+
+    fn name_of<'a>(&self, id: &'a str) -> &'a str {
+        let retired = || RETIRED.iter().find(|(i, _)| *i == id).map(|(_, name)| *name);
+        self.poller.name_of(id).or_else(retired).unwrap_or(id)
     }
 
     fn change_config(&self, id: &str, value: Option<&str>) -> Result<(), String> {
@@ -325,11 +332,11 @@ mod tests {
         assert!(!v.has_key && !v.enabled, "{v:?}");
     }
 
-    /// Keeps the keys it is given, and refuses to delete the xAI one.
+    /// Keeps the keys it is given, and refuses to delete the Tavily one.
     #[derive(Default)]
-    struct KeepsXai(MemoryKeyStore);
+    struct KeepsTavily(MemoryKeyStore);
 
-    impl KeyStore for KeepsXai {
+    impl KeyStore for KeepsTavily {
         fn set(&self, account: &str, key: &SecretString) -> Result<(), KeystoreError> {
             self.0.set(account, key)
         }
@@ -338,7 +345,7 @@ mod tests {
         }
         fn delete(&self, account: &str) -> Result<(), KeystoreError> {
             match account {
-                "xai" => Err(KeystoreError::Failure("in use".into())),
+                "tavily" => Err(KeystoreError::Failure("in use".into())),
                 _ => self.0.delete(account),
             }
         }
@@ -351,24 +358,26 @@ mod tests {
             .set("tavily", &SecretString::from("tvly-0123456789".to_owned()))
             .unwrap();
         app.poller.key_saved("tavily");
+        // Left by an earlier release, and not deleted at the start.
+        app.keystore.set("xai", &SecretString::from("xai-0123456789".to_owned())).unwrap();
         // The settings file cannot be written here. The keys are gone all the same.
         assert!(app.forget_everything().await.unwrap_err().contains("settings file"));
         assert!(app.poller.keyed_ids().is_empty() && app.settings().enabled.is_empty());
-        for id in ["firecrawl", "tavily"] {
+        for id in ["firecrawl", "tavily", "xai"] {
             assert!(app.keystore.get(id).unwrap().is_none(), "{id}");
         }
     }
 
     #[tokio::test]
     async fn a_key_that_could_not_be_removed_keeps_its_card_and_is_named() {
-        let store = Arc::new(KeepsXai::default());
-        store.set("xai", &SecretString::from("xai-0123456789".to_owned())).unwrap();
+        let store = Arc::new(KeepsTavily::default());
+        store.set("tavily", &SecretString::from("tvly-0123456789".to_owned())).unwrap();
         let app = app_with(store, polling("firecrawl"), unwritable()).await;
         app.poll_every_stored_key();
         let e = app.forget_everything().await.unwrap_err();
-        assert!(e.contains("xAI") && e.contains("in use") && !e.contains("Firecrawl"), "{e}");
-        assert_eq!(app.poller.keyed_ids(), vec!["xai"]);
-        assert_eq!(app.settings().enabled, vec!["xai".to_owned()]);
+        assert!(e.contains("Tavily") && e.contains("in use") && !e.contains("Firecrawl"), "{e}");
+        assert_eq!(app.poller.keyed_ids(), vec!["tavily"]);
+        assert_eq!(app.settings().enabled, vec!["tavily".to_owned()]);
     }
 
     #[tokio::test]

@@ -1,72 +1,47 @@
 <!doctype html>
 <!--
   Source for docs/assets/social-preview.png (1280x640, the size GitHub asks for).
-  Re-render after changing the screenshot or the wording:
-    node .github/scripts/render-social-preview.mjs
-  Then upload the PNG in GitHub: Settings > General > Social preview.
+  To change the number of providers, edit data-count on the next line. "and N more" follows by itself.
 -->
-<html lang="en">
+<html lang="en" data-count="57">
 <head>
 <meta charset="utf-8">
+<title>Mr. Usage social preview</title>
 <style>
-  html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
-  body {
-    position: relative;
-    background: #1a1a19;
-    color: #f0efec;
-    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
-    display: grid;
-    grid-template-columns: 1fr 420px;
-    gap: 48px;
-    padding: 56px 72px 0;
-    box-sizing: border-box;
-  }
-  /* A soft accent glow behind the window so the screenshot reads as the subject. */
-  body::before {
-    content: ""; position: absolute; right: -40px; top: 40px; width: 620px; height: 620px;
-    background: radial-gradient(closest-side, rgba(57, 135, 229, 0.22), rgba(57, 135, 229, 0));
-  }
-  .title { display: flex; align-items: center; gap: 22px; margin: 0 0 14px; }
-  .title img { width: 84px; height: 84px; border-radius: 19px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
-  h1 { margin: 0; font-size: 76px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
-  .tag { margin: 0 0 16px; font-size: 28px; line-height: 1.3; color: #c3c2b7; max-width: 640px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 7px 7px; margin: 0 0 18px; max-width: 690px; }
-  .chips .more { color: #a3a29a; border-style: dashed; background: none; }
-  .chips span {
-    font-size: 18px; font-weight: 600; color: #f0efec;
-    padding: 4px 12px; border-radius: 999px; border: 1px solid #383835; background: #232321;
-  }
-  ul { margin: 0; padding: 0; list-style: none; font-size: 22px; color: #f0efec; }
-  li { margin: 0 0 7px; padding-left: 28px; position: relative; }
-  li::before { content: ""; position: absolute; left: 0; top: 13px; width: 14px; height: 6px; border-radius: 3px; background: #3987e5; }
-  .shot {
-    position: relative; align-self: end; border: 1px solid #383835; border-bottom: 0;
-    border-radius: 14px 14px 0 0; overflow: hidden; height: 568px; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
-  }
-  .shot img { width: 420px; display: block; }
-  .foot { position: absolute; left: 72px; bottom: 30px; font-size: 20px; color: #a3a29a; }
+  @font-face { font-family: Figtree; font-weight: 500; src: url(figtree-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: Figtree; font-weight: 600; src: url(figtree-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: Figtree; font-weight: 700; src: url(figtree-latin-700-normal.woff2) format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body { position: relative; background: #000; color: #f7f6f3; font: 500 24px/1.35 Figtree, sans-serif; }
+  .glow { position: absolute; right: -120px; top: -330px; width: 900px; height: 900px; background: radial-gradient(closest-side, rgb(241 184 45 / .24), rgb(241 184 45 / .07) 55%, transparent); }
+  .left { position: absolute; left: 68px; top: 58px; width: 660px; }
+  .name { display: flex; align-items: center; gap: 18px; font-size: 34px; font-weight: 700; letter-spacing: -.015em; }
+  .name svg { width: 62px; height: 62px; }
+  h1 { font-size: 80px; line-height: .98; letter-spacing: -.04em; font-weight: 700; margin: 34px 0 20px; }
+  .tag { color: #b3aea4; font-size: 26px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 28px; width: 640px; }
+  .chips span { font-size: 19px; font-weight: 600; padding: 7px 15px; border-radius: 99px; background: rgb(255 255 255 / .1); }
+  .chips .more { background: #f1b82d; color: #17140d; }
+  .foot { position: absolute; left: 68px; bottom: 42px; font-size: 21px; color: #b3aea4; }
+  .shot { position: absolute; right: 64px; top: 52px; width: 440px; height: 620px; border-radius: 22px 22px 0 0; overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / .22), 0 0 90px rgb(0 0 0 / .8); }
+  .shot img { display: block; width: 440px; }
 </style>
 </head>
 <body>
-  <div>
-    <div class="title">
-      <img src="../../src-tauri/icons/icon.svg" alt="">
-      <h1>Mr. Usage</h1>
-    </div>
-    <p class="tag">See how much of each paid API you have left. 59 providers, one desktop window.</p>
-    <div class="chips">
-      <span>Firecrawl</span><span>SerpApi</span><span>OpenRouter</span><span>DeepSeek</span><span>xAI</span>
-      <span>ElevenLabs</span><span>Deepgram</span><span>Brave Search</span><span>Tavily</span><span>Apify</span>
-      <span>Bright Data</span><span>Stability AI</span><span>RunPod</span><span>Semrush</span><span>Ahrefs</span>
-      <span>Azure Quantum</span><span class="more">and 43 more</span>
-    </div>
-    <ul>
-      <li>Keys stay in your OS keychain</li>
-      <li>No server, no account, no telemetry</li>
-      <li>macOS, Windows and Linux</li>
-    </ul>
+  <div class="glow"></div>
+  <div class="left">
+    <div class="name"><svg viewBox="0 0 1024 1024"><rect x="0" y="0" width="1024" height="1024" rx="224" fill="#17140d"/><rect x="8" y="8" width="1008" height="1008" rx="216" fill="none" stroke="#7a6f59" stroke-width="16"/><rect x="192" y="192" width="640" height="128" rx="64" fill="#6f6552"/><rect x="192" y="192" width="576" height="128" rx="64" fill="#fffdfa"/><rect x="192" y="448" width="640" height="128" rx="64" fill="#6f6552"/><rect x="192" y="448" width="384" height="128" rx="64" fill="#fffdfa"/><path fill="#f1b82d" d="M256 704H352V832H256A64 64 0 0 1 192 768V768A64 64 0 0 1 256 704Z"/><path fill="#6f6552" d="M480 704H768A64 64 0 0 1 832 768V768A64 64 0 0 1 768 832H480Z"/><rect x="384" y="640" width="64" height="256" rx="32" fill="#fffdfa"/></svg>Mr. Usage</div>
+    <h1>See what<br>you have left</h1>
+    <p class="tag"><b id="n"></b> paid APIs in one small window. Your keys stay in your system's own key store.</p>
+    <div class="chips"><span>Firecrawl</span><span>OpenRouter</span><span>ElevenLabs</span><span>DeepSeek</span><span>Venice AI</span><span>SerpApi</span><span>RunPod</span><span>Semrush</span><span class="more"></span></div>
   </div>
+  <p class="foot">Free and open source for macOS, Windows and Linux</p>
   <div class="shot"><img src="screenshot-dark.png" alt=""></div>
-  <div class="foot">github.com/AlveeeRahman/mr-usage &middot; open source (MIT or Apache-2.0)</div>
+  <script>
+    const n = Number(document.documentElement.dataset.count), named = document.querySelectorAll(".chips span:not(.more)").length;
+    document.getElementById("n").textContent = n;
+    document.querySelector(".more").textContent = `and ${n - named} more`;
+  </script>
 </body>
 </html>
