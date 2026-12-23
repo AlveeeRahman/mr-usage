@@ -151,9 +151,9 @@ SUDO=""
 if [ "$(id -u)" != "0" ] && command -v sudo >/dev/null 2>&1; then SUDO="sudo"; fi
 
 # ---------------------------------------------------------------- choose ---
-# An update keeps
-# the kind that is installed. KIND is one of dmg, deb, rpm, appimage. SUFFIX is the tail of the asset name
-# that identifies it among the release files.
+# An update keeps the kind that is installed. KIND is one of dmg, deb, rpm,
+# appimage. SUFFIX is the tail of the asset name that identifies it among the
+# release files.
 installed_binary
 [ "$KIND_NOW" != appimage ] || [ "$UNINSTALL" = 1 ] || WANT_APPIMAGE=1
 case "$OS" in
