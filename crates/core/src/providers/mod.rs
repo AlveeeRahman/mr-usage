@@ -13,16 +13,17 @@ pub mod apify;
 pub mod azurequantum;
 pub mod bfl;
 pub mod brave;
+pub mod brevo;
 pub mod brightdata;
 pub mod context7;
 pub mod crawlbase;
 pub mod dataforseo;
 pub mod deepgram;
+pub mod deepl;
 pub mod deepseek;
 pub mod did;
 pub mod digitalocean;
 pub mod elevenlabs;
-pub mod elicit;
 pub mod fal;
 pub mod firecrawl;
 pub mod fishaudio;
@@ -30,13 +31,11 @@ pub mod gradium;
 pub mod heygen;
 pub mod higgsfield;
 pub mod hunter;
-pub mod ibmquantum;
 pub mod keywordseverywhere;
 pub mod kling;
 pub mod linkup;
 pub mod luma;
 pub mod majestic;
-pub mod mangools;
 pub mod meshy;
 pub mod moonshot;
 pub mod moz;
@@ -53,10 +52,12 @@ pub mod runway;
 pub mod scrapingbee;
 pub mod searchapi;
 pub mod semrush;
+pub mod sendgrid;
 pub mod seranking;
 pub mod serpapi;
 pub mod serpstat;
 pub mod siliconflow;
+pub mod similarweb;
 pub mod soniox;
 pub mod stability;
 pub mod tavily;
@@ -71,7 +72,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
     vec![
         Arc::new(firecrawl::Firecrawl),
         Arc::new(serpapi::SerpApi),
-        Arc::new(elicit::Elicit),
         Arc::new(context7::Context7),
         Arc::new(tavily::Tavily),
         Arc::new(openrouter::OpenRouter),
@@ -111,28 +111,35 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(fishaudio::FishAudio),
         Arc::new(soniox::Soniox),
         Arc::new(gradium::Gradium),
+        Arc::new(deepl::DeepL),
+        Arc::new(sendgrid::SendGrid),
+        Arc::new(brevo::Brevo),
         Arc::new(runpod::RunPod),
         Arc::new(vast::Vast),
         Arc::new(digitalocean::DigitalOcean),
         Arc::new(azurequantum::AzureQuantum),
-        Arc::new(ibmquantum::IbmQuantum),
         Arc::new(ahrefs::Ahrefs),
         Arc::new(moz::Moz),
         Arc::new(semrush::Semrush),
         Arc::new(seranking::SeRanking),
         Arc::new(serpstat::Serpstat),
-        Arc::new(mangools::Mangools),
         Arc::new(dataforseo::DataForSeo),
         Arc::new(majestic::Majestic),
         Arc::new(keywordseverywhere::KeywordsEverywhere),
         Arc::new(openseo::OpenSeo),
+        Arc::new(similarweb::Similarweb),
     ]
 }
 
 /// Providers an earlier release had and this one does not, as (id, name). The
 /// id is the account a user's key may still sit under in the credential store,
 /// so the app deletes it at start and `--forget-keys` covers it too.
-pub const RETIRED: &[(&str, &str)] = &[("xai", "xAI")];
+pub const RETIRED: &[(&str, &str)] = &[
+    ("elicit", "Elicit"),
+    ("ibmquantum", "IBM Quantum"),
+    ("mangools", "Mangools"),
+    ("xai", "xAI"),
+];
 
 /// Longest vendor error string shown to the user.
 pub(crate) const MAX_VENDOR_TEXT: usize = 200;
@@ -203,21 +210,6 @@ pub(crate) fn detail_message(body: &[u8]) -> Option<String> {
     };
     let clean = redact::vendor_text(&text, MAX_VENDOR_TEXT);
     (!clean.is_empty()).then_some(clean)
-}
-
-/// The `error.code` field of an `{"error": {"code": ...}}` body, if present.
-pub(crate) fn error_code(body: &[u8]) -> Option<String> {
-    #[derive(Deserialize)]
-    struct Inner {
-        code: Option<String>,
-    }
-    #[derive(Deserialize)]
-    struct Envelope {
-        error: Option<serde_json::Value>,
-    }
-    let envelope: Envelope = serde_json::from_slice(body).ok()?;
-    let inner: Inner = serde_json::from_value(envelope.error?).ok()?;
-    inner.code
 }
 
 /// Fallback when an error body has no message we can read.
@@ -294,7 +286,6 @@ mod tests {
             [
                 "firecrawl",
                 "serpapi",
-                "elicit",
                 "context7",
                 "tavily",
                 "openrouter",
@@ -334,21 +325,23 @@ mod tests {
                 "fishaudio",
                 "soniox",
                 "gradium",
+                "deepl",
+                "sendgrid",
+                "brevo",
                 "runpod",
                 "vast",
                 "digitalocean",
                 "azurequantum",
-                "ibmquantum",
                 "ahrefs",
                 "moz",
                 "semrush",
                 "seranking",
                 "serpstat",
-                "mangools",
                 "dataforseo",
                 "majestic",
                 "keywordseverywhere",
                 "openseo",
+                "similarweb",
             ]
         );
     }
@@ -360,7 +353,8 @@ mod tests {
         }
     }
 
-    /// The settings file of someone who used xAI in 1.0, with it in every list.
+    /// The settings file of someone who used every provider that has left since
+    /// 1.0, with them in every list.
     #[test]
     fn settings_with_a_retired_provider_keep_everything_else() {
         let path = std::env::temp_dir().join(format!("mr-usage-retired-{}.json", std::process::id()));
@@ -368,12 +362,12 @@ mod tests {
             &path,
             br#"{
               "pollIntervalSecs": 900,
-              "enabled": ["serpapi", "xai", "deepseek", "deepgram"],
+              "enabled": ["serpapi", "xai", "deepseek", "elicit", "ibmquantum", "mangools", "deepgram"],
               "theme": "dark",
-              "pinned": ["deepseek", "xai", "serpapi"],
-              "collapsed": ["xai", "deepgram"],
+              "pinned": ["mangools", "deepseek", "ibmquantum", "xai", "elicit", "serpapi"],
+              "collapsed": ["elicit", "xai", "ibmquantum", "mangools", "deepgram"],
               "view": "pinned",
-              "providerConfig": {"deepgram": "project-1", "xai": "65c1e471-205f-4566-9c5a-07198bcdf4ce"},
+              "providerConfig": {"deepgram": "project-1", "xai": "65c1e471-205f-4566-9c5a-07198bcdf4ce", "ibmquantum": "crn:v1:old"},
               "window": {"x": 10, "y": 20, "width": 800, "height": 600, "maximized": false}
             }"#,
         )
@@ -389,9 +383,11 @@ mod tests {
                 poll_interval_secs: 900,
                 enabled: list(&["serpapi", "deepseek", "deepgram"]),
                 theme: Theme::Dark,
+                alerts: Default::default(),
                 pinned: list(&["deepseek", "serpapi"]),
                 collapsed: list(&["deepgram"]),
                 view: View::Pinned,
+                tour_seen: false,
                 provider_config: [("deepgram".to_owned(), "project-1".to_owned())].into_iter().collect(),
                 window: Some(WindowGeometry {
                     x: 10,
@@ -414,7 +410,7 @@ mod tests {
                 assert!(p.endpoint().contains('<'), "{} should show a template", p.id());
                 continue;
             }
-            let url = reqwest::Url::parse(p.endpoint()).unwrap();
+            let url = reqwest::Url::parse(p.endpoint().split(' ').next().unwrap()).unwrap();
             assert!(crate::net::check_allowed(&url, p.allowed_host()).is_ok(), "{}", p.id());
         }
     }
@@ -467,10 +463,6 @@ mod tests {
         );
         assert_eq!(detail_message(br#"{"detail":""}"#), None);
         assert_eq!(detail_message(br#"{"message":"m"}"#), None);
-        assert_eq!(
-            error_code(br#"{"error":{"code":"usage_unavailable","message":"m"}}"#).as_deref(),
-            Some("usage_unavailable")
-        );
     }
 
     #[test]

@@ -105,7 +105,9 @@ impl Provider for Apify {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows what is left of this month's spending limit, as on the console's Limits page.")
+        Some(
+            "Make a separate token just for Mr. Usage with an expiry date. An ordinary token can run code in your account and read everything stored there. Apify has limited tokens but does not say whether they open this call. Shows what is left of this month's spending limit, as on the console's Limits page.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

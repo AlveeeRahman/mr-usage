@@ -124,7 +124,9 @@ impl Provider for HeyGen {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows the wallet balance, the subscription's premium credits or the metered spend, whichever the account uses.")
+        Some(
+            "Make a key with only the account:read permission. A full access key can spend your credits and delete your videos, avatars and voices. Shows the wallet balance, the subscription's premium credits or the metered spend, whichever the account uses.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

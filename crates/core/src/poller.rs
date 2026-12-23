@@ -10,8 +10,11 @@ use std::time::Duration;
 use jiff::{SignedDuration, Timestamp};
 use secrecy::SecretString;
 use serde::Serialize;
+use tokio::sync::Notify;
+use tokio::task::JoinSet;
 
 use crate::keystore::{KeyStore, KeystoreError};
+use crate::level::Level;
 use crate::net::Http;
 use crate::provider::{Category, ConfigField, Provider, ProviderError, Snapshot, Unit};
 use crate::redact;
@@ -57,6 +60,8 @@ struct State {
     interval: Duration,
     enabled: Vec<String>,
     config: BTreeMap<String, String>,
+    /// The credential store has been asked about every provider.
+    keys_known: bool,
 }
 
 /// What the frontend renders for one provider.
@@ -78,6 +83,8 @@ pub struct ProviderView {
     pub poll_interval_secs: u64,
     pub min_poll_interval_secs: u64,
     pub latest: Option<SnapshotView>,
+    /// `None` while there is nothing to judge by.
+    pub level: Option<Level>,
     pub history: Vec<Point>,
     pub last_success_ms: Option<i64>,
     pub next_poll_ms: Option<i64>,
@@ -133,6 +140,9 @@ pub struct Poller {
     clock: Arc<dyn Clock>,
     sink: Sink,
     state: Mutex<State>,
+    /// Rung when something may be due before the next tick: a new key should
+    /// show its first reading at once.
+    wake: Notify,
 }
 
 fn after(ts: Timestamp, d: Duration) -> Timestamp {
@@ -203,7 +213,9 @@ impl Poller {
                 interval: settings.poll_interval(),
                 enabled: settings.enabled.clone(),
                 config: settings.provider_config.clone(),
+                keys_known: false,
             }),
+            wake: Notify::new(),
         })
     }
 
@@ -264,6 +276,13 @@ impl Poller {
                 }
             }
         }
+        self.lock().keys_known = true;
+    }
+
+    /// Whether a provider without a key really has none. Until then the store
+    /// may still be waiting for the user's password.
+    pub fn keys_known(&self) -> bool {
+        self.lock().keys_known
     }
 
     fn presence_unknown(&self, id: &str, error: KeystoreError) {
@@ -299,6 +318,24 @@ impl Poller {
 
     fn view(p: &dyn Provider, state: &State) -> Option<ProviderView> {
         let rt = state.runtime.get(p.id())?;
+        let latest = rt.history.back().map(|s| SnapshotView {
+            taken_at_ms: millis(s.taken_at),
+            unit: s.unit.unwrap_or_else(|| p.unit()),
+            remaining: s.remaining,
+            limit: s.limit,
+            period_end_ms: s.period_end.map(millis),
+            spent: s.spent,
+            spend_per_hour: s.spend_per_hour,
+            extra: s.extra.clone(),
+        });
+        let history: Vec<Point> = rt
+            .history
+            .iter()
+            .map(|s| Point {
+                t: millis(s.taken_at),
+                remaining: s.remaining,
+            })
+            .collect();
         Some(ProviderView {
             id: p.id(),
             display_name: p.display_name(),
@@ -313,24 +350,9 @@ impl Poller {
             has_key: rt.has_key,
             poll_interval_secs: Self::interval_for(p, state.interval).as_secs(),
             min_poll_interval_secs: p.min_poll_interval().as_secs(),
-            latest: rt.history.back().map(|s| SnapshotView {
-                taken_at_ms: millis(s.taken_at),
-                unit: s.unit.unwrap_or_else(|| p.unit()),
-                remaining: s.remaining,
-                limit: s.limit,
-                period_end_ms: s.period_end.map(millis),
-                spent: s.spent,
-                spend_per_hour: s.spend_per_hour,
-                extra: s.extra.clone(),
-            }),
-            history: rt
-                .history
-                .iter()
-                .map(|s| Point {
-                    t: millis(s.taken_at),
-                    remaining: s.remaining,
-                })
-                .collect(),
+            level: latest.as_ref().and_then(|l| Level::of(l, &history)),
+            latest,
+            history,
             last_success_ms: rt.last_success.map(millis),
             next_poll_ms: rt.next_due.map(millis),
             error: rt.last_error.as_ref().map(|e| match e {
@@ -352,8 +374,11 @@ impl Poller {
         }
     }
 
+    /// Tells the window only about the providers this changes. Pinning a card
+    /// or choosing a theme changes none of them.
     pub fn apply_settings(&self, settings: &Settings) {
         let now = self.clock.now().timestamp();
+        let before = self.views();
         {
             let mut state = self.lock();
             state.interval = settings.poll_interval();
@@ -387,9 +412,13 @@ impl Poller {
                 }
             }
         }
-        for id in self.provider_ids() {
-            self.emit(id);
+        for (view, old) in self.views().iter().zip(&before) {
+            if view != old {
+                // As it is now: a check may have finished since.
+                self.emit(view.id);
+            }
         }
+        self.wake.notify_one();
     }
 
     /// A new key was stored: forget the old account's history and poll soon.
@@ -429,6 +458,7 @@ impl Poller {
             }
         }
         self.emit(id);
+        self.wake.notify_one();
     }
 
     pub fn key_forgotten(&self, id: &str) {
@@ -481,19 +511,18 @@ impl Poller {
             self.providers
                 .iter()
                 .map(|p| p.id())
-                .filter(|id| {
-                    state.enabled.iter().any(|e| e == id)
-                        && state
-                            .runtime
-                            .get(id)
-                            .is_some_and(|rt| rt.has_key && !rt.in_flight && rt.next_due.is_some_and(|d| d <= now))
-                })
+                .filter(|id| Self::is_due(&state, id, now))
                 .collect()
         };
-        let mut polls = tokio::task::JoinSet::new();
+        let mut polls = JoinSet::new();
         for id in due {
             let poller = Arc::clone(self);
-            polls.spawn(async move { poller.poll_one(id).await });
+            polls.spawn(async move {
+                // Another step may have polled it since.
+                if Self::is_due(&poller.lock(), id, now) {
+                    let _ = poller.poll_one(id).await;
+                }
+            });
         }
         while let Some(joined) = polls.join_next().await {
             // Each poll records its own outcome in the provider's runtime. A
@@ -503,6 +532,14 @@ impl Poller {
                 tracing::warn!(error = %e, "poll task failed");
             }
         }
+    }
+
+    fn is_due(state: &State, id: &str, now: Timestamp) -> bool {
+        state.enabled.iter().any(|e| e == id)
+            && state
+                .runtime
+                .get(id)
+                .is_some_and(|rt| rt.has_key && !rt.in_flight && rt.next_due.is_some_and(|d| d <= now))
     }
 
     /// A last attempt in the future means the clock was set back. Times
@@ -520,11 +557,15 @@ impl Poller {
         }
     }
 
-    /// Run `tick` forever. Abort the task to stop.
+    /// Run `tick` forever. Abort the task to stop. A step still waiting for a
+    /// slow vendor does not hold up the next one.
     pub async fn run(self: Arc<Self>) {
+        let mut steps = JoinSet::new();
         loop {
-            self.tick().await;
-            tokio::time::sleep(TICK).await;
+            let poller = Arc::clone(&self);
+            steps.spawn(async move { poller.tick().await });
+            while steps.try_join_next().is_some() {}
+            let _ = tokio::time::timeout(TICK, self.wake.notified()).await;
         }
     }
 
@@ -570,7 +611,7 @@ impl Poller {
 
         let outcome: Result<Snapshot, LastError> = match key {
             Ok(Some(key)) => {
-                let fetched = provider.fetch(&key, config.as_deref(), &self.http).await;
+                let fetched = provider.fetch(&key, config.as_deref(), &self.http.only(id)).await;
                 without_key_material(fetched, &key).map_err(LastError::Provider)
             }
             Ok(None) => Err(LastError::Keystore(KeystoreError::Failure("no key is stored".into()))),
@@ -767,6 +808,68 @@ mod tests {
         advance(&h.clock, 300);
         h.poller.tick().await;
         assert_eq!(h.mock.calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_new_key_is_checked_at_once_and_once() {
+        let h = harness(Ok(1000), false, true).await;
+        let running = tokio::spawn(Arc::clone(&h.poller).run());
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(h.mock.calls.load(Ordering::SeqCst), 0);
+        // The order in which the window saves a key.
+        h.poller.key_saved("mock");
+        h.poller.apply_settings(&Settings {
+            enabled: vec!["mock".into()],
+            ..Settings::default()
+        });
+        let read = async {
+            while h.poller.view_of("mock").unwrap().latest.is_none() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        tokio::time::timeout(TICK / 3, read).await.expect("waited for the next tick");
+        // Later settings changes ring the bell too and must not poll again.
+        h.poller.apply_settings(&Settings {
+            enabled: vec!["mock".into()],
+            poll_interval_secs: 900,
+            ..Settings::default()
+        });
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        running.abort();
+        assert_eq!(h.mock.calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_setting_that_changes_no_card_sends_nothing() {
+        let h = harness(Ok(10), true, true).await;
+        h.emitted.lock().unwrap().clear();
+        let settings = |theme, poll_interval_secs| Settings {
+            poll_interval_secs,
+            enabled: vec!["mock".into()],
+            pinned: vec!["mock".into()],
+            theme,
+            ..Settings::default()
+        };
+        h.poller.apply_settings(&settings(crate::settings::Theme::Dark, 300));
+        assert!(h.emitted.lock().unwrap().is_empty());
+        h.poller.apply_settings(&settings(crate::settings::Theme::Dark, 900));
+        assert_eq!(h.emitted.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_slow_vendor_does_not_hold_up_the_next_step() {
+        let (poller, provider, _, settings) = scripted("mock-key-123", true, |_, _| Ok(Snapshot::at(Timestamp::UNIX_EPOCH)));
+        poller.load_key_presence().await;
+        poller.apply_settings(&settings);
+        let running = tokio::spawn(Arc::clone(&poller).run());
+        provider.entered.notified().await;
+        // The first answer is still out. A new key is asked about all the same.
+        poller.key_saved("mock");
+        poller.apply_settings(&settings);
+        tokio::time::timeout(TICK / 3, provider.entered.notified())
+            .await
+            .expect("waited for the slow answer");
+        running.abort();
     }
 
     #[tokio::test]
@@ -1101,6 +1204,32 @@ mod tests {
         assert!(!json.contains("mock-key-123"));
     }
 
+    /// Save and forget a key for every real provider, the way the two commands
+    /// do it. No request goes out.
+    #[tokio::test]
+    async fn every_provider_lets_go_of_its_key() {
+        let providers = crate::providers::registry();
+        let ids: Vec<&'static str> = providers.iter().map(|p| p.id()).collect();
+        let store = Arc::new(MemoryKeyStore::default());
+        let poller = Poller::new(
+            providers,
+            store.clone(),
+            Http::new().unwrap(),
+            Arc::new(FakeClock::new("2026-10-16T12:00:00+00:00[UTC]".parse::<Zoned>().unwrap())),
+            Arc::new(|_: &ProviderView| {}),
+            &Settings::default(),
+        );
+        for id in ids {
+            store.set(id, &SecretString::from("key-0123456789".to_owned())).unwrap();
+            poller.key_saved(id);
+            assert!(poller.view_of(id).unwrap().has_key, "{id}");
+            store.delete(id).unwrap();
+            poller.key_forgotten(id);
+            assert!(!poller.view_of(id).unwrap().has_key, "{id}");
+            assert!(store.get(id).unwrap().is_none(), "{id}");
+        }
+    }
+
     /// Answers with whatever `reply` makes of the key and the config, after
     /// waiting on `gate` when there is one.
     struct Scripted {
@@ -1291,7 +1420,9 @@ mod tests {
             Arc::new(|_: &ProviderView| {}),
             &settings,
         );
+        assert!(!poller.keys_known(), "no key was reported before the store was asked");
         poller.load_key_presence().await;
+        assert!(poller.keys_known());
         poller.apply_settings(&settings);
         let v = poller.view_of("mock").unwrap();
         assert!(v.has_key, "a locked store was shown as \"no key saved\"");

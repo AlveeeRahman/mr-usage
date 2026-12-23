@@ -82,6 +82,10 @@ impl Provider for YouCom {
         Duration::from_secs(60)
     }
 
+    fn note(&self) -> Option<&'static str> {
+        Some("Make a separate key just for Mr. Usage and set a spending cap on it at You.com.")
+    }
+
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {
         let auth = Auth::Header {
             name: "x-api-key",

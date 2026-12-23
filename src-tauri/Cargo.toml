@@ -1,6 +1,6 @@
 [package]
 name = "mr-usage"
-description = "A desktop API credit monitor: see what you have left at 57 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain."
+description = "A desktop API credit monitor: see what you have left at 58 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain."
 homepage = "https://alveeerahman.github.io/mr-usage/"
 keywords = ["api-usage", "credits", "tauri", "keychain", "desktop"]
 categories = ["gui"]
@@ -16,6 +16,7 @@ tauri-build.workspace = true
 
 [dependencies]
 mr-usage-core = { path = "../crates/core" }
+notify-rust.workspace = true
 secrecy.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -26,6 +27,10 @@ tracing-subscriber.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
+
+# The version Tauri itself is built on, to ask for the window's size on Wayland.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk.workspace = true
 
 # macOS already brings the open app forward when it is started again.
 [target.'cfg(not(target_os = "macos"))'.dependencies]

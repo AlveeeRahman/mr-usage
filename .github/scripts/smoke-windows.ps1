@@ -67,7 +67,9 @@ foreach ($how in 'close', 'taskkill', 'close') {
     Start-Sleep -Milliseconds 500
     $proc.Refresh()
     if ($proc.HasExited) { break }
-    if ($proc.MainWindowHandle -ne 0) { $ok = $true; break }
+    # By its title: the app also has a helper window without one, which
+    # Windows calls visible before the real one is there.
+    if ($proc.MainWindowTitle -eq 'Mr. Usage') { $ok = $true; break }
   }
   if (-not $ok) { Fail "[$how] window did not appear (exited: $($proc.HasExited))"; if (-not $proc.HasExited) { $proc.Kill() }; continue }
   # The first start after an install creates the WebView2 user-data folder,

@@ -48,10 +48,11 @@ function Settings { Join-Path $env:APPDATA "$Identifier\settings.json" }
 function Enabled { ((Get-Content (Settings) -Raw | ConvertFrom-Json).enabled -join ',') }
 function Start-App {
   Start-Process -FilePath (Exes)[0].FullName
-  [void] (Until 30 { $p = Running; $p.Count -ge 1 -and $p[0].MainWindowHandle -ne 0 })
+  [void] (Until 30 { $p = Running; $p.Count -ge 1 -and $p[0].MainWindowTitle -eq 'Mr. Usage' })
   Start-Sleep 4
 }
 function Stop-App {
+  [void] (Until 30 { (Running).MainWindowTitle -eq 'Mr. Usage' })
   Running | ForEach-Object { [void] $_.CloseMainWindow() }
   if (-not (Until 15 { (Running).Count -eq 0 })) { Is 'the app closed' $false $true; Running | Stop-Process -Force }
 }
@@ -97,7 +98,7 @@ $script:Case = 'msi over msi'
 Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$Work\old\Mr.Usage_1.0.0_x64_en-US.msi`"", '/qn', '/norestart' -Wait
 Use-Old '1.0.0'
 ./installers/install.ps1 -From "$Work/new"
-Is 'and opens the new version' (Until 30 { $p = Running; $p.Count -eq 1 -and $p[0].MainWindowHandle -ne 0 }) $true
+Is 'and opens the new version' (Until 30 { $p = Running; $p.Count -eq 1 -and $p[0].MainWindowTitle -eq 'Mr. Usage' }) $true
 Check-New "$env:ProgramFiles\Mr. Usage"
 
 Stop-App
@@ -112,7 +113,7 @@ Remove-Item $shortcut -ErrorAction SilentlyContinue
 $old = (Running)[0].Id
 Start-Process -FilePath $NewSetup
 Is 'it updates without a question' (Until 120 { (Entries).DisplayVersion -eq $Want -and @(Get-Process | Where-Object Name -like 'Mr. Usage_*').Count -eq 0 }) $true
-Is 'and opens the new version' (Until 30 { $p = Running; $p.Count -eq 1 -and $p[0].Id -ne $old -and $p[0].MainWindowHandle -ne 0 }) $true
+Is 'and opens the new version' (Until 30 { $p = Running; $p.Count -eq 1 -and $p[0].Id -ne $old -and $p[0].MainWindowTitle -eq 'Mr. Usage' }) $true
 Is 'a removed desktop shortcut stays removed' (Test-Path $shortcut) $false
 Check-New "$env:LOCALAPPDATA\Mr. Usage"
 $refused = ''

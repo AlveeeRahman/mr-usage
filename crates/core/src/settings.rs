@@ -7,6 +7,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::alerts::Alerts;
+
 pub const DEFAULT_POLL_SECS: u64 = 5 * 60;
 pub const MIN_POLL_SECS: u64 = 60;
 pub const MAX_POLL_SECS: u64 = 24 * 60 * 60;
@@ -15,7 +17,10 @@ const MAX_FILE_BYTES: u64 = 64 * 1024;
 /// is an Azure workspace address, which can pass 300 characters.
 const MAX_CONFIG_CHARS: usize = 512;
 pub const MIN_WINDOW_WIDTH: u32 = 360;
-pub const MIN_WINDOW_HEIGHT: u32 = 480;
+/// Low enough for a quarter of a 1920 by 1080 screen at 200%, title bar and
+/// taskbar taken off. A taller minimum makes the window overlap its neighbours
+/// when it is snapped.
+pub const MIN_WINDOW_HEIGHT: u32 = 200;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,7 +40,8 @@ pub enum View {
     All,
 }
 
-/// Where the window was when the app last quit, in logical pixels.
+/// Where the window was when the app last quit. The size is in logical pixels.
+/// The position is in the system's own coordinates (see `placement`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowGeometry {
@@ -47,7 +53,8 @@ pub struct WindowGeometry {
 }
 
 /// Fields this version does not know are ignored on load and gone after the
-/// next save, so going back to an older version keeps every setting it has.
+/// next save. 1.0 refuses a file with a field it does not know, so going back
+/// to it starts with fresh settings.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -56,6 +63,8 @@ pub struct Settings {
     /// Provider ids with polling enabled.
     pub enabled: Vec<String>,
     pub theme: Theme,
+    #[serde(default)]
+    pub alerts: Alerts,
     /// Provider ids shown on the Pinned view, in pin order.
     #[serde(default)]
     pub pinned: Vec<String>,
@@ -64,6 +73,10 @@ pub struct Settings {
     pub collapsed: Vec<String>,
     #[serde(default)]
     pub view: View,
+    /// The tour opened once, or the card about it was answered. Missing in a
+    /// file from 1.0, whose keys then get the short part about safer keys.
+    #[serde(default)]
+    pub tour_seen: bool,
     /// One non-secret identifier per provider that needs one (a project id,
     /// a team id, a workspace name), keyed by provider id.
     #[serde(default)]
@@ -78,9 +91,11 @@ impl Default for Settings {
             poll_interval_secs: DEFAULT_POLL_SECS,
             enabled: Vec::new(),
             theme: Theme::System,
+            alerts: Alerts::Off,
             pinned: Vec::new(),
             collapsed: Vec::new(),
             view: View::All,
+            tour_seen: false,
             provider_config: BTreeMap::new(),
             window: None,
         }
@@ -199,7 +214,7 @@ impl Settings {
 mod tests {
     use super::*;
 
-    const IDS: &[&str] = &["firecrawl", "serpapi", "elicit"];
+    const IDS: &[&str] = &["firecrawl", "serpapi", "tavily"];
 
     #[test]
     fn serialized_settings_hold_no_secrets() {
@@ -207,9 +222,11 @@ mod tests {
             poll_interval_secs: 900,
             enabled: IDS.iter().map(|s| (*s).to_owned()).collect(),
             theme: Theme::Dark,
+            alerts: Alerts::Critical,
             pinned: vec!["serpapi".into()],
-            collapsed: vec!["elicit".into()],
+            collapsed: vec!["tavily".into()],
             view: View::Pinned,
+            tour_seen: true,
             provider_config: [("firecrawl".to_owned(), "wrkspc_01".to_owned())].into_iter().collect(),
             window: Some(WindowGeometry {
                 x: 10,
@@ -255,12 +272,12 @@ mod tests {
             poll_interval_secs: 1,
             enabled: vec!["serpapi".into(), "nope".into(), "serpapi".into()],
             theme: Theme::Light,
-            pinned: vec!["nope".into(), "elicit".into()],
-            collapsed: vec!["elicit".into(), "elicit".into()],
+            pinned: vec!["nope".into(), "tavily".into()],
+            collapsed: vec!["tavily".into(), "tavily".into()],
             provider_config: [
                 ("serpapi".to_owned(), "  team_1 ".to_owned()),
                 ("nope".to_owned(), "x".to_owned()),
-                ("elicit".to_owned(), "   ".to_owned()),
+                ("tavily".to_owned(), "   ".to_owned()),
                 ("firecrawl".to_owned(), "a\nb".to_owned()),
             ]
             .into_iter()
@@ -277,8 +294,8 @@ mod tests {
         .sanitized(IDS);
         assert_eq!(s.poll_interval_secs, MIN_POLL_SECS);
         assert_eq!(s.enabled, vec!["serpapi".to_owned()]);
-        assert_eq!(s.pinned, vec!["elicit".to_owned()]);
-        assert_eq!(s.collapsed, vec!["elicit".to_owned()]);
+        assert_eq!(s.pinned, vec!["tavily".to_owned()]);
+        assert_eq!(s.collapsed, vec!["tavily".to_owned()]);
         assert_eq!(s.provider_config.get("serpapi").map(String::as_str), Some("team_1"));
         assert_eq!(s.provider_config.len(), 1);
         assert_eq!(
@@ -293,6 +310,7 @@ mod tests {
         let s: Settings = serde_json::from_slice(old).unwrap();
         assert_eq!(s.view, View::All);
         assert!(s.pinned.is_empty() && s.window.is_none());
+        assert_eq!(s.alerts, Alerts::Off);
     }
 
     /// A fresh directory per test, removed when the guard drops.
@@ -328,7 +346,7 @@ mod tests {
         let path = dir.0.join("settings.json");
         let s = Settings {
             poll_interval_secs: 600,
-            enabled: vec!["elicit".into()],
+            enabled: vec!["tavily".into()],
             theme: Theme::Dark,
             ..Settings::default()
         };

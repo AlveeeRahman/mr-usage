@@ -24,23 +24,23 @@ use crate::providers::*;
 type Parser = fn(StatusCode, Option<Duration>, &[u8], Timestamp) -> Result<Snapshot, ProviderError>;
 
 /// Every provider parser with the common signature. Brave reads rate-limit
-/// headers as well and is handled by [`parse`] separately; IBM Quantum has
-/// no parser because the app cannot call its API.
+/// headers as well and is handled by [`parse`] separately.
 const PARSERS: &[Parser] = &[
     ahrefs::parse,
     apify::parse,
     azurequantum::parse,
     bfl::parse,
+    brevo::parse,
     brightdata::parse,
     context7::parse,
     crawlbase::parse,
     dataforseo::parse,
     deepgram::parse,
+    deepl::parse,
     deepseek::parse,
     did::parse,
     digitalocean::parse,
     elevenlabs::parse,
-    elicit::parse,
     fal::parse,
     firecrawl::parse,
     fishaudio::parse,
@@ -53,7 +53,6 @@ const PARSERS: &[Parser] = &[
     linkup::parse,
     luma::parse,
     majestic::parse,
-    mangools::parse,
     meshy::parse,
     moonshot::parse,
     moz::parse,
@@ -70,10 +69,12 @@ const PARSERS: &[Parser] = &[
     scrapingbee::parse,
     searchapi::parse,
     semrush::parse,
+    sendgrid::parse,
     seranking::parse,
     serpapi::parse,
     serpstat::parse,
     siliconflow::parse,
+    similarweb::parse,
     soniox::parse,
     stability::parse,
     tavily::parse,

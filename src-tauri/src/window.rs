@@ -3,8 +3,7 @@
 //!
 //! On macOS and Windows the webview runs in incognito mode, which gives it a
 //! non-persistent website data store. TODO(verify): the non-persistent store
-//! on macOS and Windows; WebView2 still creates its user data folder
-//! (docs/FOLLOWUPS.md).
+//! on macOS and Windows; WebView2 still creates its user data folder.
 //!
 //! On Linux, WebKitGTK writes `hsts-storage.sqlite`, cache and storage salts
 //! into its base data directory whether or not incognito is on (observed
@@ -17,33 +16,46 @@
 //! end-to-end test impossible.
 
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 
+use mr_usage_core::placement::{Area, first, place};
 use mr_usage_core::settings::{MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, WindowGeometry};
-use tauri::{App, AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, Window};
+use tauri::{App, AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, Window};
 
 use crate::commands::AppState;
 
 /// The per-launch webview data folder, if one was created.
 pub struct EphemeralDir(pub Option<PathBuf>);
 
-/// Create the window where it was last closed. A saved position is used only
-/// when it still falls on a connected monitor, so a window last seen on an
-/// unplugged display does not open off screen; otherwise the system places
-/// it. Full screen is never restored: the user leaves it with the same button
-/// they entered with, and reopening into it is a surprise. Maximized is.
+/// Windows places windows in physical pixels and scales each screen on its own.
+/// macOS and Linux place them in logical ones.
+const PHYSICAL_POSITIONS: bool = cfg!(windows);
+
+/// Create the window where it was last closed, on the screens connected now
+/// (`placement` has the rules). A window that was snapped comes back at that
+/// size and place. Full screen is never restored: the user leaves it with the
+/// same button they entered with, and reopening into it is a surprise.
+/// Maximized is.
 pub fn create_main(app: &mut App, saved: Option<WindowGeometry>) -> tauri::Result<()> {
+    let areas = work_areas(app);
+    let spot = saved.map_or_else(|| first(&areas), |g| place(g, &areas));
+    let maximized = saved.is_some_and(|g| g.maximized);
+    // The builder only takes logical positions, which can mean two places when
+    // Windows scales screens differently. There the window is moved after it
+    // is made, and shown then. Without a place to go back to it shows at once,
+    // because the very first start can take the webview several seconds.
+    let move_first = PHYSICAL_POSITIONS && (spot.at.is_some() || maximized);
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("Mr. Usage")
-        .inner_size(460.0, 760.0)
+        .inner_size(spot.width, spot.height)
         .min_inner_size(f64::from(MIN_WINDOW_WIDTH), f64::from(MIN_WINDOW_HEIGHT));
-    if let Some(g) = saved {
-        builder = builder.inner_size(f64::from(g.width), f64::from(g.height));
-        if on_a_monitor(app, g) {
-            builder = builder.position(f64::from(g.x), f64::from(g.y));
+    if PHYSICAL_POSITIONS {
+        builder = builder.visible(!move_first);
+    } else {
+        if let Some((x, y)) = spot.at {
+            builder = builder.position(x, y);
         }
-        if g.maximized {
-            builder = builder.maximized(true);
-        }
+        builder = builder.maximized(maximized);
     }
 
     #[cfg(target_os = "linux")]
@@ -58,8 +70,51 @@ pub fn create_main(app: &mut App, saved: Option<WindowGeometry>) -> tauri::Resul
         builder.incognito(true)
     };
 
-    builder.build()?;
+    let window = builder.build()?;
+    if move_first {
+        if let Some((x, y)) = spot.at {
+            #[allow(clippy::cast_possible_truncation)]
+            log_failure(
+                "place",
+                window.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32)),
+            );
+            // The size again, because the new screen may have its own scaling.
+            log_failure("size", window.set_size(LogicalSize::new(spot.width, spot.height)));
+        }
+        if maximized {
+            log_failure("maximize", window.maximize());
+        }
+        window.show()?;
+    }
     Ok(())
+}
+
+fn log_failure(step: &'static str, result: tauri::Result<()>) {
+    if let Err(e) = result {
+        tracing::warn!(error = %e, step, "could not restore the window");
+    }
+}
+
+/// The usable part of every connected screen, the main one first. Empty when
+/// the system does not say.
+fn work_areas(app: &App) -> Vec<Area> {
+    let main = app.primary_monitor().ok().flatten().map(|m| *m.position());
+    let mut monitors = app.available_monitors().unwrap_or_default();
+    monitors.sort_by_key(|m| Some(*m.position()) != main);
+    monitors
+        .iter()
+        .map(|m| {
+            let (area, scale) = (m.work_area(), m.scale_factor());
+            let unit = if PHYSICAL_POSITIONS { 1.0 } else { scale };
+            Area {
+                left: f64::from(area.position.x) / unit,
+                top: f64::from(area.position.y) / unit,
+                width: f64::from(area.size.width) / unit,
+                height: f64::from(area.size.height) / unit,
+                scale: scale / unit,
+            }
+        })
+        .collect()
 }
 
 /// Show the window that is already open, when the app is started a second time.
@@ -73,34 +128,33 @@ pub fn bring_forward(app: &AppHandle) {
     }
 }
 
-/// True when the top-left corner, in logical pixels, lies inside one of the
-/// monitors connected now. A failed monitor query counts as "no".
-fn on_a_monitor(app: &App, g: WindowGeometry) -> bool {
-    let Ok(monitors) = app.available_monitors() else { return false };
-    monitors.iter().any(|m| {
-        let scale = m.scale_factor();
-        let pos = m.position();
-        let size = m.size();
-        let (left, top) = (f64::from(pos.x) / scale, f64::from(pos.y) / scale);
-        let (right, bottom) = (left + f64::from(size.width) / scale, top + f64::from(size.height) / scale);
-        let (x, y) = (f64::from(g.x), f64::from(g.y));
-        x >= left && x < right - 40.0 && y >= top && y < bottom - 40.0
-    })
+/// Called for every resize and move, which can be hundreds a second while the
+/// window is dragged. The work is left for `remember_geometry`.
+pub fn note_change(window: &Window) {
+    if let Some(state) = window.try_state::<AppState>() {
+        state.window_changed.store(true, Ordering::Relaxed);
+    }
 }
 
-/// Record the window's size and position after a resize or move, unless it
-/// is minimized (some systems report a far off-screen position then) or
-/// full screen (the size would be the whole display). A maximized window
-/// keeps the last normal geometry and only sets the flag, so unmaximizing
-/// after a restart gives back the earlier size.
-pub fn remember_geometry(window: &Window) {
-    let Some(state) = window.try_state::<AppState>() else { return };
-    let (Ok(minimized), Ok(fullscreen), Ok(maximized)) = (window.is_minimized(), window.is_fullscreen(), window.is_maximized()) else {
-        return;
-    };
-    if minimized || fullscreen {
+/// Record the window's size and position, once for all the changes that came
+/// in together. It runs when the event queue is empty, not on the event:
+/// Windows reports the move of a window that is being maximized before it
+/// says that it is maximized, and the whole screen would be taken for the
+/// window's own size.
+///
+/// Nothing is recorded while the window is minimized (some systems report a
+/// far off-screen position then) or full screen. A maximized window keeps the
+/// last normal geometry and only sets the flag, so unmaximizing after a
+/// restart gives back the earlier size.
+pub fn remember_geometry(app: &AppHandle) {
+    let Some(state) = app.try_state::<AppState>() else { return };
+    if !state.window_changed.swap(false, Ordering::Relaxed) {
         return;
     }
+    let Some(window) = app.get_webview_window("main") else { return };
+    let (Ok(false), Ok(false), Ok(maximized)) = (window.is_minimized(), window.is_fullscreen(), window.is_maximized()) else {
+        return;
+    };
     let mut slot = match state.window_geometry.lock() {
         Ok(g) => g,
         Err(poisoned) => poisoned.into_inner(),
@@ -114,11 +168,27 @@ pub fn remember_geometry(window: &Window) {
     let (Ok(size), Ok(position), Ok(scale)) = (window.inner_size(), window.outer_position(), window.scale_factor()) else {
         return;
     };
+    // On Linux the new size can arrive before the word that it is full screen.
+    let screen = window.current_monitor().ok().flatten().map(|m| *m.size());
+    if screen.is_some_and(|s| size.width >= s.width && size.height >= s.height) {
+        return;
+    }
     let size = size.to_logical::<u32>(scale);
-    let position: tauri::LogicalPosition<i32> = PhysicalPosition::new(position.x, position.y).to_logical(scale);
+    // On Wayland the size above includes GTK's own title bar and shadow, and
+    // the window would grow by them at every start.
+    #[cfg(target_os = "linux")]
+    let size = match window.gtk_window().map(|w| gtk::prelude::GtkWindowExt::size(&w)) {
+        Ok((width, height)) => tauri::LogicalSize::new(width.unsigned_abs(), height.unsigned_abs()),
+        Err(_) => size,
+    };
+    let (x, y) = if PHYSICAL_POSITIONS {
+        (position.x, position.y)
+    } else {
+        position.to_logical::<i32>(scale).into()
+    };
     *slot = Some(WindowGeometry {
-        x: position.x,
-        y: position.y,
+        x,
+        y,
         width: size.width,
         height: size.height,
         maximized: false,
@@ -187,7 +257,7 @@ mod linux {
             let Some(rest) = name.to_str().and_then(|n| n.strip_prefix(PREFIX)) else {
                 continue;
             };
-            // Before 1.1 the name ended at the PID.
+            // Before 1.2 the name ended at the PID.
             let pid = rest.split('-').next().unwrap_or(rest);
             if pid.parse::<u32>().is_ok() && !Path::new("/proc").join(pid).exists() && is_ours(&entry.path()) {
                 let _ = std::fs::remove_dir_all(entry.path());
@@ -231,7 +301,7 @@ mod linux {
         fn the_folder_is_private_and_a_planted_name_does_not_stop_startup() {
             let base = std::env::temp_dir().join(format!("mr-usage-window-test-{}", std::process::id()));
             std::fs::create_dir_all(&base).unwrap();
-            // What another user could prepare for a process id, before 1.1.
+            // What another user could prepare for a process id, before 1.2.
             std::fs::write(base.join(format!("{PREFIX}{}", std::process::id())), b"planted").unwrap();
             // A crashed run's folder. No process has this id: the kernel's limit is lower.
             let stale = base.join(format!("{PREFIX}4294967295-00"));

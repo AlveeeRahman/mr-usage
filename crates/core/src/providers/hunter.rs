@@ -126,7 +126,9 @@ impl Provider for Hunter {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Hunter documents this call as free. On a single-credit-pool plan the search count is Hunter's approximate view of that pool.")
+        Some(
+            "Hunter has no limited key. Any key can also send email from the accounts you connected to Hunter and start your sequences, so make a separate one just for Mr. Usage. Hunter documents this call as free. On a single-credit-pool plan the search count is Hunter's approximate view of that pool.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

@@ -70,7 +70,9 @@ impl Provider for Poe {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Counts Poe points: plan points and add-on points together.")
+        Some(
+            "Poe describes no limited key. Any key can also spend your points and, until January 10, 2027, change or delete API bots you made, so make a separate one just for Mr. Usage. Counts plan points and add-on points together.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

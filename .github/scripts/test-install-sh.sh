@@ -61,7 +61,7 @@ if kill -0 "$OPEN" 2>/dev/null; then echo "FAIL the app is still open"; FAILS=$(
 installed 1.10.0
 check "an older package is refused" 1 "1.10 is installed, and 1.1 is older" run sh "$SCRIPT" --from "$PKGS"
 [[ "$("$WORK/home/.local/bin/mr-usage")" == *1.10.0 ]] && echo "PASS and the newer app is still there" || { echo "FAIL the newer app was replaced"; FAILS=$((FAILS + 1)); }
-check "--version goes back on purpose" 0 "1.10 is installed. Your settings and keys stay." run sh "$SCRIPT" --version v1.1 --from "$PKGS"
+check "--version goes back on purpose" 0 "1.10 is installed. Your keys stay. An older version may start with fresh settings." run sh "$SCRIPT" --version v1.1 --from "$PKGS"
 rm -rf "$WORK/home/.local"
 sums 's/^....../000000/'
 check "a changed package is refused" 1 "nothing installed" run sh "$SCRIPT" --appimage --from "$PKGS"

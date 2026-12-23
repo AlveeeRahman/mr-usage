@@ -90,7 +90,7 @@ impl Provider for Luma {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("For Dream Machine API keys. Luma's newer API Platform keys are documented elsewhere.")
+        Some("Works with Dream Machine API keys only. Keys from the newer Luma Agents API, which start with luma-api-, are not supported.")
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

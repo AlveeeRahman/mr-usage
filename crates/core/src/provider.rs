@@ -19,7 +19,7 @@ pub enum Unit {
     Searches,
     /// Context7 counts requests.
     Requests,
-    /// Elicit reports a percentage of plan usage, not a count.
+    /// Ollama reports a percentage of plan usage, not a count.
     Percent,
     /// Money in US cents.
     Usd,
@@ -27,7 +27,7 @@ pub enum Unit {
     Cny,
     /// Money in euro cents.
     Eur,
-    /// ElevenLabs counts characters.
+    /// ElevenLabs and DeepL count characters.
     Characters,
     /// Quantum services meter job time in seconds.
     Seconds,
@@ -43,8 +43,10 @@ pub enum Category {
     Data,
     /// Model inference and gateways.
     Llm,
-    /// Speech, image and video generation.
+    /// Speech, image and video generation, and translation.
     Media,
+    /// Sending email.
+    Email,
     /// GPU and cloud compute.
     Compute,
     /// Quantum processors and simulators.
@@ -60,6 +62,7 @@ impl Category {
             Self::Data => "Research and data",
             Self::Llm => "LLM inference",
             Self::Media => "Speech and media",
+            Self::Email => "Email",
             Self::Compute => "Compute",
             Self::Quantum => "Quantum",
             Self::Seo => "SEO and marketing",

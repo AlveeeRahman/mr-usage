@@ -3,8 +3,10 @@
 //! already-scrubbed strings.
 
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use mr_usage_core::alerts::{Alerts, Watch};
 use mr_usage_core::keystore::{self, KeyStore};
 use mr_usage_core::net::Http;
 use mr_usage_core::poller::{Poller, ProviderView};
@@ -22,9 +24,12 @@ pub struct AppState {
     pub keystore: Arc<dyn KeyStore>,
     pub settings: Mutex<Settings>,
     pub settings_path: PathBuf,
+    pub watch: Arc<Mutex<Watch>>,
     /// The last size and position the window reported while it was neither
     /// minimized nor full screen. Written to the settings file on exit.
     pub window_geometry: Mutex<Option<WindowGeometry>>,
+    /// Set when the window was moved or resized and not yet looked at.
+    pub window_changed: AtomicBool,
 }
 
 impl AppState {
@@ -59,6 +64,7 @@ impl AppState {
         change(&mut next);
         let next = next.sanitized(&ids);
         *guard = next.clone();
+        crate::notify::lock(&self.watch).alerts = next.alerts;
         self.poller.apply_settings(&next);
         next.save(&self.settings_path).map_err(|e| {
             tracing::warn!(error = %e, "could not save settings");
@@ -134,6 +140,7 @@ impl AppState {
             }
         });
         // The new value is in use from here on even if it could not be written.
+        crate::notify::lock(&self.watch).forget(id);
         self.poller.config_changed(id);
         saved.map(|_| ())
     }
@@ -146,6 +153,8 @@ pub struct SettingsView {
     pub store_label: &'static str,
     pub min_poll_secs: u64,
     pub max_poll_secs: u64,
+    /// False while the credential store has not answered yet.
+    pub keys_known: bool,
 }
 
 #[tauri::command]
@@ -163,6 +172,8 @@ pub async fn save_key(state: State<'_, AppState>, provider_id: String, key: Secr
         .await
         .map_err(|_| "The credential store task failed.".to_owned())?
         .map_err(|e| e.to_string())?;
+    // It may belong to another account.
+    crate::notify::lock(&state.watch).forget(id);
     state.poller.key_saved(id);
     state.update(|s| {
         if !s.enabled.iter().any(|e| e == id) {
@@ -208,26 +219,35 @@ pub fn get_settings(state: State<'_, AppState>) -> SettingsView {
         store_label: keystore::store_label(),
         min_poll_secs: MIN_POLL_SECS,
         max_poll_secs: MAX_POLL_SECS,
+        keys_known: state.poller.keys_known(),
     }
 }
 
-#[tauri::command]
-pub fn update_settings(state: State<'_, AppState>, poll_interval_secs: u64, theme: Theme) -> Result<SettingsView, String> {
+#[tauri::command(async)]
+pub fn update_settings(state: State<'_, AppState>, poll_interval_secs: u64, theme: Theme, alerts: Alerts) -> Result<SettingsView, String> {
     state.update(|s| {
         s.poll_interval_secs = poll_interval_secs;
         s.theme = theme;
+        s.alerts = alerts;
     })?;
     Ok(get_settings(state))
 }
 
 /// Which view is open, which cards are pinned and which are folded. Pure
 /// layout; the poller is not involved.
-#[tauri::command]
-pub fn update_layout(state: State<'_, AppState>, view: View, pinned: Vec<String>, collapsed: Vec<String>) -> Result<SettingsView, String> {
+#[tauri::command(async)]
+pub fn update_layout(
+    state: State<'_, AppState>,
+    view: View,
+    pinned: Vec<String>,
+    collapsed: Vec<String>,
+    tour_seen: bool,
+) -> Result<SettingsView, String> {
     state.update(|s| {
         s.view = view;
         s.pinned = pinned;
         s.collapsed = collapsed;
+        s.tour_seen = tour_seen;
     })?;
     Ok(get_settings(state))
 }
@@ -235,7 +255,7 @@ pub fn update_layout(state: State<'_, AppState>, view: View, pinned: Vec<String>
 /// Set or clear a provider's extra identifier (project id, team id, workspace
 /// name). Not a key: it is stored in the settings file. The provider is
 /// polled again so the new value takes effect at once.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_provider_config(state: State<'_, AppState>, provider_id: String, value: Option<String>) -> Result<ProviderView, String> {
     let id = state.known_provider(&provider_id)?;
     state.change_config(id, value.as_deref())?;
@@ -298,7 +318,9 @@ mod tests {
             keystore: store,
             settings: Mutex::new(settings),
             settings_path: path,
+            watch: Arc::default(),
             window_geometry: Mutex::new(None),
+            window_changed: AtomicBool::new(false),
         }
     }
 
@@ -350,11 +372,13 @@ mod tests {
             .unwrap();
         app.poller.key_saved("tavily");
         // Left by an earlier release, and not deleted at the start.
-        app.keystore.set("xai", &SecretString::from("xai-0123456789".to_owned())).unwrap();
+        for (id, _) in RETIRED {
+            app.keystore.set(id, &SecretString::from("old-0123456789".to_owned())).unwrap();
+        }
         // The settings file cannot be written here. The keys are gone all the same.
         assert!(app.forget_everything().await.unwrap_err().contains("settings file"));
         assert!(app.poller.keyed_ids().is_empty() && app.settings().enabled.is_empty());
-        for id in ["firecrawl", "tavily", "xai"] {
+        for id in ["firecrawl", "tavily", "elicit", "ibmquantum", "mangools", "xai"] {
             assert!(app.keystore.get(id).unwrap().is_none(), "{id}");
         }
     }

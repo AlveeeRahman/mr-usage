@@ -91,7 +91,9 @@ impl Provider for Context7 {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Context7 documents this call as free: it does not count as a request.")
+        Some(
+            "A key without Write access is enough. A key with it can remove members and change the spending limit. Context7 documents this call as free: it does not count as a request.",
+        )
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

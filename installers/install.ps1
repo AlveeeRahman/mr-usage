@@ -26,6 +26,8 @@ param(
   [switch] $Uninstall
 )
 $ErrorActionPreference = 'Stop'
+# Releases are named v1.2. Only the first one has three parts.
+if ($Version -eq 'v1.0') { $Version = 'v1.0.0' }
 # Windows PowerShell 5.1 can still start at TLS 1.0 on an older system.
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $Repo = 'AlveeeRahman/mr-usage'
@@ -81,7 +83,7 @@ if ($Uninstall) {
 # computer, setup.exe for one user, and both together would be two copies.
 $installed = Find-UninstallEntry
 $installedMsi = $installed -and $installed.UninstallString -match 'msiexec'
-if ($installed) { Write-Host "Mr. Usage $($installed.DisplayVersion) is installed. Your settings and keys stay." }
+if ($installed) { Write-Host "Mr. Usage $($installed.DisplayVersion) is installed. Your $(if (-not $Version) { 'settings and ' })keys stay." }
 if ($installedMsi -and -not $Msi) { $Msi = [switch] $true }
 $wasOpen = [bool] (Get-Process -Name 'mr-usage' -ErrorAction SilentlyContinue)
 

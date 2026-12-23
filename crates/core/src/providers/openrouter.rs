@@ -104,7 +104,7 @@ impl Provider for OpenRouter {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Shows this key's credit limit. A key without a limit shows spend only.")
+        Some("Shows this key's credit limit. A key without one shows the workspace's budget, or spend only when there is none.")
     }
 
     async fn fetch(&self, key: &SecretString, _config: Option<&str>, http: &Http) -> Result<Snapshot, ProviderError> {

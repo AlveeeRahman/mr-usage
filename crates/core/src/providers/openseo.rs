@@ -153,7 +153,7 @@ impl Provider for OpenSeo {
 
     fn note(&self) -> Option<&'static str> {
         Some(
-            "For OpenSEO Cloud. The first call on a new account also sets up its billing record, at no cost. A self-hosted OpenSEO spends your DataForSEO account, so use that card instead.",
+            "OpenSEO has no limited key. Any key can do what you can do there, such as start paid jobs and make reports public, so make a separate one just for Mr. Usage. For OpenSEO Cloud. The first call on a new account also sets up its billing record, at no cost. A self-hosted OpenSEO spends your DataForSEO account, so use that card instead.",
         )
     }
 

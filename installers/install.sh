@@ -139,6 +139,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# Releases are named v1.2. Only the first one has three parts.
+[ "$VERSION" != v1.0 ] || VERSION=v1.0.0
 
 OS="$(uname -s)"
 ARCH="$(uname -m)"
@@ -268,7 +270,11 @@ if [ -n "$OLD_VERSION" ] && [ -n "$NEW" ]; then
     [ -n "$VERSION" ] || die "$APP_NAME $OLD_VERSION is installed, and $NEW is older. Nothing was changed. To go back on purpose, add --version v$NEW"
     BACK=1
   fi
-  say "$APP_NAME $OLD_VERSION is installed. Your settings and keys stay."
+  if [ "$BACK" = 1 ]; then
+    say "$APP_NAME $OLD_VERSION is installed. Your keys stay. An older version may start with fresh settings."
+  else
+    say "$APP_NAME $OLD_VERSION is installed. Your settings and keys stay."
+  fi
 fi
 close_app
 
