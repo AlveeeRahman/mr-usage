@@ -45,6 +45,22 @@ sums() { (cd "$PKGS" && sha256sum -- *.AppImage) | sed "$1" >"$PKGS/SHA256SUMS.t
 sums ''
 check "a listed package installs" 0 "Checksum verified." run sh "$SCRIPT" --appimage --from "$PKGS"
 [ -x "$WORK/home/.local/bin/mr-usage" ] || { echo "FAIL nothing was installed"; FAILS=$((FAILS + 1)); }
+
+# --- an update: it says so, closes the app, and never goes back unasked ---
+installed() { printf '#!/bin/sh\necho "mr-usage %s"\n' "$1" >"$WORK/home/.local/bin/mr-usage"; }
+# The stand-in app is open until it is asked to close.
+stub pkill 'echo "asked to close: $*"; rm "$0.open" 2>/dev/null'
+stub pgrep '[ -e "${0%pgrep}pkill.open" ]'
+installed 1.0.0
+check "without --appimage the installed AppImage is updated" 0 "1.0 is installed. Your settings and keys stay." run sh "$SCRIPT" --from "$PKGS"
+installed 1.0.0
+touch "$BIN/pkill.open"
+check "an open app is closed first" 0 "Closing Mr. Usage" run sh "$SCRIPT" --from "$PKGS"
+installed 1.10.0
+check "an older package is refused" 1 "1.10 is installed, and 1.1 is older" run sh "$SCRIPT" --from "$PKGS"
+[[ "$("$WORK/home/.local/bin/mr-usage")" == *1.10.0 ]] && echo "PASS and the newer app is still there" || { echo "FAIL the newer app was replaced"; FAILS=$((FAILS + 1)); }
+check "--version goes back on purpose" 0 "1.10 is installed. Your settings and keys stay." run sh "$SCRIPT" --version v1.1 --from "$PKGS"
+rm -f "$BIN/pkill" "$BIN/pgrep"
 rm -rf "$WORK/home/.local"
 sums 's/^....../000000/'
 check "a changed package is refused" 1 "nothing installed" run sh "$SCRIPT" --appimage --from "$PKGS"

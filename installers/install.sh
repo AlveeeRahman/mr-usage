@@ -4,6 +4,9 @@
 #   curl -fsSL https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.sh | sh
 #   curl -fsSL https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.sh | sh -s -- --uninstall
 #
+# Run it again to update: the first command replaces an older Mr. Usage with the
+# newest one, closes it first if it is open, and keeps your settings and keys.
+#
 # What it does: picks the right package for this machine, downloads it from
 # GitHub Releases together with the release's SHA256SUMS.txt, refuses to
 # install anything whose checksum is not on that list, installs it, and on
@@ -25,10 +28,10 @@ UNINSTALL=0
 
 usage() {
   cat <<'EOF'
-Installs Mr. Usage on macOS or Linux, or removes it.
+Installs or updates Mr. Usage on macOS or Linux, or removes it.
 
 Options:
-  --version TAG   a specific release instead of the latest
+  --version TAG   a specific release instead of the latest, older ones too
   --appimage      Linux: the AppImage instead of the .deb or .rpm
   --from DIR      use package files already in DIR (no download)
   --uninstall     remove Mr. Usage and the keys it stored
@@ -53,6 +56,48 @@ forget_keys() { # path-to-binary
     else say "Could not reach the credential store, so any stored keys were left in place (see the message above)."; fi
   else
     say "Mr. Usage is not installed, so there are no keys to remove through it."
+  fi
+}
+
+# Which copy is installed, if any. KIND_NOW is dmg, package or appimage.
+KIND_NOW=""
+installed_binary() {
+  if [ "$OS" = Darwin ]; then
+    [ ! -x "/Applications/$APP_NAME.app/Contents/MacOS/mr-usage" ] || { KIND_NOW=dmg; BINARY="/Applications/$APP_NAME.app/Contents/MacOS/mr-usage"; }
+  elif [ -x /usr/bin/mr-usage ]; then KIND_NOW=package; BINARY=/usr/bin/mr-usage
+  elif [ -x "$HOME/.local/bin/mr-usage" ]; then KIND_NOW=appimage; BINARY="$HOME/.local/bin/mr-usage"
+  fi
+}
+
+# 1.1.0 and 1.1 are one version.
+version_of() { printf '%s\n' "$1" | sed -n 's/^[^0-9]*\([0-9][0-9]*\.[0-9][0-9.]*\).*/\1/p' | sed 's/\.$//; s/^\([0-9]*\.[0-9]*\)\.0$/\1/'; }
+older_than() { # a b: is a older than b?
+  awk -v a="$1" -v b="$2" 'BEGIN { split(a, x, "."); split(b, y, "."); for (i = 1; i <= 3; i++) { if (x[i] + 0 < y[i] + 0) exit 0; if (x[i] + 0 > y[i] + 0) exit 1 } exit 1 }'
+}
+
+# The old program would go on running after its files are replaced, and opening
+# the app again would only bring that old window forward.
+WAS_OPEN=0
+close_app() {
+  command -v pkill >/dev/null 2>&1 || return 0
+  # Only this user's copy, or everyone's when run as root.
+  if [ "$(id -u)" = 0 ]; then set -- -x mr-usage; else set -- -u "$(id -u)" -x mr-usage; fi
+  pkill -TERM "$@" 2>/dev/null || return 0
+  WAS_OPEN=1
+  say "Closing $APP_NAME for the update..."
+  tries=0
+  while pgrep "$@" >/dev/null 2>&1; do
+    tries=$((tries + 1))
+    [ "$tries" -le 15 ] || die "$APP_NAME is still open. Close it and run this again; nothing was changed"
+    sleep 1
+  done
+}
+open_again() { # command...
+  [ "$WAS_OPEN" = 1 ] || return 0
+  if [ "$(id -u)" = 0 ]; then say "Open $APP_NAME again to use the new version."
+  else
+    nohup "$@" >/dev/null 2>&1 </dev/null &
+    say "$APP_NAME is open again."
   fi
 }
 
@@ -92,8 +137,11 @@ SUDO=""
 if [ "$(id -u)" != "0" ] && command -v sudo >/dev/null 2>&1; then SUDO="sudo"; fi
 
 # ---------------------------------------------------------------- choose ---
-# KIND is one of dmg, deb, rpm, appimage. SUFFIX is the tail of the asset name
+# An update keeps
+# the kind that is installed. KIND is one of dmg, deb, rpm, appimage. SUFFIX is the tail of the asset name
 # that identifies it among the release files.
+installed_binary
+[ "$KIND_NOW" != appimage ] || [ "$UNINSTALL" = 1 ] || WANT_APPIMAGE=1
 case "$OS" in
   Darwin)
     KIND=dmg
@@ -148,6 +196,7 @@ if [ -n "$FROM" ]; then
   FROM="$(cd "$FROM" && pwd)" || die "no such directory: $FROM"
   PKG="$(find "$FROM" -maxdepth 1 -name "*$SUFFIX" | head -n 1)"
   [ -n "$PKG" ] || die "no *$SUFFIX in $FROM"
+  NEW="$PKG"
   SUMS="$FROM/SHA256SUMS.txt"
 elif [ -n "$VERSION" ] && [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
   # The release workflow: `gh` can read a draft release, which the public
@@ -157,6 +206,7 @@ elif [ -n "$VERSION" ] && [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null 2>&
   gh release download "$VERSION" --repo "$REPO" --dir "$TMP" --pattern "*$SUFFIX" --pattern "SHA256SUMS.txt" || die "gh could not download release $VERSION"
   PKG="$(find "$TMP" -maxdepth 1 -name "*$SUFFIX" | head -n 1)"
   [ -n "$PKG" ] || die "release $VERSION has no *$SUFFIX file"
+  NEW="$PKG"
   SUMS="$TMP/SHA256SUMS.txt"
   [ -f "$SUMS" ] || die "release $VERSION has no SHA256SUMS.txt, so the download cannot be verified; nothing installed"
 else
@@ -170,6 +220,7 @@ else
   SUMS_URL="$(printf '%s\n' "$URLS" | grep '/SHA256SUMS.txt$' | head -n 1)"
   [ -n "$PKG_URL" ] || die "this release has no *$SUFFIX file"
   [ -n "$SUMS_URL" ] || die "this release has no SHA256SUMS.txt, so the download cannot be verified; nothing installed"
+  NEW="$PKG_URL"
   PKG="$TMP/package$SUFFIX"
   SUMS="$TMP/SHA256SUMS.txt"
   say "Downloading $(basename "$PKG_URL")..."
@@ -191,6 +242,21 @@ if [ -f "$SUMS" ]; then
 elif [ -n "$FROM" ]; then
   say "No SHA256SUMS.txt next to the package; skipping the checksum (local files)."
 fi
+
+# ---------------------------------------------------------------- update ---
+NEW="$(version_of "$(basename "$NEW" | sed 's/^Mr[. ]*Usage//')")"
+OLD_VERSION=""
+if [ -n "$KIND_NOW" ]; then OLD_VERSION="$(version_of "$("$BINARY" --version 2>/dev/null || true)")"; fi
+BACK=0
+if [ -n "$OLD_VERSION" ] && [ -n "$NEW" ]; then
+  if older_than "$NEW" "$OLD_VERSION"; then
+    # Going back is a choice, and --version is how to make it.
+    [ -n "$VERSION" ] || die "$APP_NAME $OLD_VERSION is installed, and $NEW is older. Nothing was changed. To go back on purpose, add --version v$NEW"
+    BACK=1
+  fi
+  say "$APP_NAME $OLD_VERSION is installed. Your settings and keys stay."
+fi
+close_app
 
 # --------------------------------------------------------------- install ---
 case "$KIND" in
@@ -220,16 +286,22 @@ case "$KIND" in
     # the signature check Gatekeeper would otherwise do.
     xattr -dr com.apple.quarantine "/Applications/$APP_NAME.app" 2>/dev/null || true
     say "Installed /Applications/$APP_NAME.app. Open it from Launchpad or Spotlight."
+    if [ -n "$KIND_NOW" ]; then
+      say "macOS may ask once for each saved key whether the new version can use it. Enter your Mac password and choose Always Allow."
+    fi
+    open_again open "/Applications/$APP_NAME.app"
     ;;
   deb)
     # apt pulls in gnome-keyring (a Recommends) unless the system turned
     # recommends off, in which case the app says what is missing on first run.
-    $SUDO apt-get install -y "$PKG"
+    if [ "$BACK" = 1 ]; then $SUDO apt-get install -y --allow-downgrades "$PKG"; else $SUDO apt-get install -y "$PKG"; fi
     say "Installed. Find $APP_NAME in your application menu, or run mr-usage."
+    open_again /usr/bin/mr-usage
     ;;
   rpm)
-    $SUDO dnf install -y "$PKG"
+    if [ "$BACK" = 1 ]; then $SUDO dnf downgrade -y "$PKG"; else $SUDO dnf install -y "$PKG"; fi
     say "Installed. Find $APP_NAME in your application menu, or run mr-usage."
+    open_again /usr/bin/mr-usage
     ;;
   appimage)
     mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
@@ -244,6 +316,14 @@ Categories=Utility;
 Terminal=false
 EOF
     say "Installed to ~/.local/bin/mr-usage with a menu entry. It needs FUSE (package fuse3 or fuse) to run."
+    # One copy: the system package would be a second one with the same name.
+    if [ "$KIND_NOW" = package ]; then
+      say "Removing the copy that was installed as a system package..."
+      if command -v dpkg >/dev/null 2>&1 && dpkg -s mr-usage >/dev/null 2>&1; then $SUDO apt-get remove -y mr-usage
+      elif command -v dnf >/dev/null 2>&1; then $SUDO dnf remove -y mr-usage
+      fi
+    fi
+    open_again "$HOME/.local/bin/mr-usage"
     ;;
 esac
 

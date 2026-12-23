@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Installing the .msi over a copy that setup.exe installed replaces that copy.
+
+     setup.exe installs for one user and the .msi for the whole computer, so
+     Windows sees two programs. Left alone, both would be listed, and removing
+     one would break the other. The .msi therefore goes to Program Files and runs
+     the other copy's own uninstaller, which closes the app if it is open and
+     leaves settings and keys alone. An older .msi is replaced by Tauri's
+     template itself. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <ComponentGroup Id="OneCopy" />
+    <Property Id="SETUPEXECOPY" Secure="yes">
+      <RegistrySearch Id="SetupExeCopy" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\Mr. Usage" Name="UninstallString" Type="raw" />
+    </Property>
+    <SetProperty Id="INSTALLDIR" Value="[ProgramFiles64Folder]Mr. Usage\" After="AppSearch" Sequence="first">SETUPEXECOPY</SetProperty>
+    <CustomAction Id="RemoveSetupExeCopy" Property="SETUPEXECOPY" ExeCommand="/S" Execute="immediate" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RemoveSetupExeCopy" Before="InstallInitialize">SETUPEXECOPY AND NOT Installed</Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

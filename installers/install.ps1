@@ -1,5 +1,5 @@
 <#
-Installs Mr. Usage on Windows, or removes it.
+Installs or updates Mr. Usage on Windows, or removes it.
 
   irm https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.ps1 | iex
   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlveeeRahman/mr-usage/main/installers/install.ps1))) -Uninstall
@@ -8,12 +8,13 @@ What it does: downloads the per-user installer from GitHub Releases together
 with the release's SHA256SUMS.txt, refuses to run anything whose checksum is
 not on that list, clears the download's mark-of-the-web (the checksum stands
 in for the publisher signature SmartScreen looks for), and runs the installer
-silently. -Uninstall first asks the app to delete the API keys it stored in
+silently. Run it again to update: an older Mr. Usage is closed if it is open and
+replaced, and your settings and keys stay. -Uninstall first asks the app to delete the API keys it stored in
 Credential Manager, then runs the uninstaller and removes the settings folder.
 
 Options:
-  -Version TAG      a specific release instead of the latest
-  -Msi              the per-machine .msi (needs an elevated PowerShell)
+  -Version TAG      a specific release instead of the latest, older ones too
+  -Msi              the per-machine .msi (Windows asks for an administrator)
   -From DIR         use an installer already in DIR (no download)
   -Uninstall        remove Mr. Usage and the keys it stored
 #>
@@ -75,6 +76,14 @@ if ($Uninstall) {
   return
 }
 
+# An update keeps the kind that is installed: the .msi is for the whole
+# computer, setup.exe for one user, and both together would be two copies.
+$installed = Find-UninstallEntry
+$installedMsi = $installed -and $installed.UninstallString -match 'msiexec'
+if ($installed) { Write-Host "Mr. Usage $($installed.DisplayVersion) is installed. Your settings and keys stay." }
+if ($installedMsi -and -not $Msi) { $Msi = [switch] $true }
+$wasOpen = [bool] (Get-Process -Name 'mr-usage' -ErrorAction SilentlyContinue)
+
 $suffix = if ($Msi) { '_x64_en-US.msi' } else { '_x64-setup.exe' }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("mr-usage-install-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
@@ -82,6 +91,7 @@ try {
   if ($From) {
     $pkg = Get-ChildItem -Path $From -Filter "*$suffix" | Select-Object -First 1
     if (-not $pkg) { throw "no *$suffix in $From" }
+    $name = $pkg.Name
     $pkg = $pkg.FullName
     $sums = Join-Path $From 'SHA256SUMS.txt'
   } else {
@@ -106,6 +116,7 @@ try {
     $sumsAsset = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' } | Select-Object -First 1
     if (-not $asset) { throw "this release has no *$suffix file" }
     if (-not $sumsAsset) { throw 'this release has no SHA256SUMS.txt, so the download cannot be verified; nothing installed' }
+    $name = $asset.name
     $pkg = Join-Path $tmp "package$suffix"
     $sums = Join-Path $tmp 'SHA256SUMS.txt'
     Write-Host "Downloading $($asset.name)..."
@@ -130,15 +141,39 @@ try {
     Write-Host 'No SHA256SUMS.txt next to the installer; skipping the checksum (local files).'
   }
 
+  # Going back is a choice, and -Version is how to make it.
+  if ($installed -and -not $Version -and $name -match '_(\d+\.\d+\.\d+)_' -and [version] $Matches[1] -lt [version] $installed.DisplayVersion) {
+    throw "Mr. Usage $($installed.DisplayVersion) is installed, and $($Matches[1]) is older. Nothing was changed. To go back on purpose, add -Version with that release's tag"
+  }
+
   # Remove the mark-of-the-web so SmartScreen does not stop an unsigned,
   # checksum-verified installer.
   Unblock-File -Path $pkg -ErrorAction SilentlyContinue
 
   if ($Msi) {
-    $p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$pkg`"", '/qn', '/norestart' -Wait -PassThru
-    if ($p.ExitCode -ne 0) { throw "msiexec exited with code $($p.ExitCode)" }
+    # AUTOLAUNCHAPP opens the new version at the end, as `/R` does below.
+    $msiArgs = @('/i', "`"$pkg`"", '/qn', '/norestart')
+    if ($wasOpen) { $msiArgs += 'AUTOLAUNCHAPP=True' }
+    $start = @{ FilePath = 'msiexec.exe'; ArgumentList = $msiArgs; PassThru = $true }
+    $admin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if (-not $admin) { $start.Verb = 'RunAs' }
+    # Not -Wait: that would also wait for the app opened at the end.
+    $p = Start-Process @start
+    $null = $p.Handle
+    $p.WaitForExit()
+    # 3010: installed, and Windows wants a restart to finish.
+    if ($p.ExitCode -eq 3010) { Write-Host 'Restart Windows to finish the update.' }
+    elseif ($p.ExitCode -eq 1638 -or $p.ExitCode -eq 1603 -and $installed) { throw "msiexec exited with code $($p.ExitCode). Is the installed version newer? Uninstall it first to go back; settings and keys stay" }
+    elseif ($p.ExitCode -ne 0) { throw "msiexec exited with code $($p.ExitCode)" }
   } else {
-    $p = Start-Process -FilePath $pkg -ArgumentList '/S' -Wait -PassThru
+    # /UPDATE leaves the shortcuts as the user has them.
+    $setupArgs = @('/S')
+    if ($installed) { $setupArgs += '/UPDATE' }
+    if ($wasOpen) { $setupArgs += '/R' }
+    $p = Start-Process -FilePath $pkg -ArgumentList $setupArgs -PassThru
+    $null = $p.Handle
+    $p.WaitForExit()
+    if ($p.ExitCode -ne 0 -and $installed) { throw "the installer exited with code $($p.ExitCode). Is the installed version newer? Uninstall it first to go back; settings and keys stay" }
     if ($p.ExitCode -ne 0) { throw "the installer exited with code $($p.ExitCode)" }
   }
   $exe = $null

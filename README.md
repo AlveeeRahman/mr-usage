@@ -195,6 +195,16 @@ mr-usage --version
 
 Anything else is refused with exit status 2. On Windows the release build has no console, so `--help` prints nothing there. The exit code still applies.
 
+## Update
+
+Run the install command again. It closes the app if it is open, puts the newest version in place of yours and opens it again. Your settings, pins, window and keys stay. The app can tell you when there is something newer: press Check for updates in the settings.
+
+You can also run a downloaded installer over your copy: `setup.exe` or the `.msi` on Windows, the `.deb` or `.rpm` on Linux, or drag the app from the `.dmg` onto Applications and choose Replace. Quit Mr. Usage before you do that on macOS or Linux.
+
+macOS may ask once for each saved key whether the new version can use it, because the builds are not signed with an Apple certificate. Enter your Mac password and choose Always Allow. If you choose Deny, that card says it cannot read its key, and your key stays saved.
+
+An older installer does not replace a newer version. To go back on purpose, add the version to the install command: `| sh -s -- --version v1.0` instead of `| sh`, or `-Version v1.0` on Windows.
+
 ## Uninstall
 
 macOS or Linux:
@@ -230,7 +240,7 @@ This removes the keys from your credential store, then the app, then its setting
 | End to end | The real Linux build driven through WebDriver: save a key, see it land in the Secret Service, watch the first poll |
 | Supply chain | `cargo deny`, `cargo audit`, `npm audit`, lockfiles committed, actions pinned to commit SHAs |
 | Fuzzing | Every provider parser, the error-body reader, the redaction rules and what a user can type, under libFuzzer and AddressSanitizer for a minute each |
-| Installers | Build the `.deb`, `.rpm`, AppImage, `.dmg`, NSIS and MSI packages, then install, start, stop three ways and uninstall each |
+| Installers | Build the `.deb`, `.rpm`, AppImage, `.dmg`, NSIS and MSI packages, then install, start, stop three ways and uninstall each, and update the published 1.0 with each |
 
 ## Layout
 

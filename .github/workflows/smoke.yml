@@ -29,7 +29,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev \
-            rpm xvfb openbox wmctrl xdotool gnome-keyring dbus-x11 file
+            rpm xvfb openbox wmctrl xdotool gnome-keyring dbus-x11 file libsecret-tools jq
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
@@ -39,6 +39,11 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - run: npm ci
+      # The published version is 1.0, and an update needs something newer.
+      # Goes when the files themselves say 1.1.
+      - &newer
+        run: bash .github/scripts/set-version.sh 1.1
+        shell: bash
       - run: npm run tauri -- build --bundles deb,rpm,appimage
       - &collect
         name: The release workflow finds every installer
@@ -66,6 +71,10 @@ jobs:
           test -x "$HOME/.local/bin/mr-usage"
           sh installers/install.sh --uninstall
           ! test -e "$HOME/.local/bin/mr-usage"
+      - name: Update the published 1.0
+        run: |
+          bash .github/scripts/update-linux.sh deb target/release/bundle/deb/*.deb
+          bash .github/scripts/update-linux.sh appimage target/release/bundle/appimage/*.AppImage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-rpm
@@ -84,8 +93,12 @@ jobs:
         with:
           name: linux-rpm
           path: rpm
-      - run: dnf install -y xorg-x11-server-Xvfb openbox wmctrl xdotool dbus-x11 dbus-daemon gnome-keyring procps-ng findutils
+      - run: dnf install -y xorg-x11-server-Xvfb openbox wmctrl xdotool dbus-x11 dbus-daemon gnome-keyring procps-ng findutils libsecret jq
       - run: bash .github/scripts/smoke-linux.sh rpm rpm/*.rpm
+      - name: Update the published 1.0
+        run: |
+          bash .github/scripts/set-version.sh 1.1
+          bash .github/scripts/update-linux.sh rpm rpm/*.rpm
 
   macos:
     runs-on: macos-latest
@@ -103,6 +116,7 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - run: npm ci
+      - *newer
       - run: npm run tauri -- build --bundles app,dmg
       - *collect
       - run: bash .github/scripts/smoke-macos.sh target/release/bundle/dmg/*.dmg
@@ -114,6 +128,18 @@ jobs:
           xattr -p com.apple.quarantine "/Applications/Mr. Usage.app" 2>/dev/null && exit 1
           sh installers/install.sh --uninstall
           ! test -e "/Applications/Mr. Usage.app"
+      - name: Update the published 1.0
+        run: bash .github/scripts/update-macos.sh target/release/bundle/dmg/*.dmg
+      # The build to try on a Mac before a release. Not a release: only someone
+      # signed in to GitHub can fetch it, from the run's page.
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mr-usage-mac-apple-silicon
+          path: |
+            target/release/bundle/dmg/*.dmg
+            target/release/bundle/dmg/SHA256SUMS.txt
+          retention-days: 14
 
   windows:
     runs-on: windows-latest
@@ -131,6 +157,7 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - run: npm ci
+      - *newer
       - run: npm run tauri -- build --bundles nsis,msi
       - *collect
       - name: Smoke test NSIS installer
@@ -150,3 +177,6 @@ jobs:
           $said
           if ($said -notmatch 'API keys removed') { throw 'the uninstaller could not remove the keys' }
           if (Get-ChildItem -Path $env:LOCALAPPDATA -Filter mr-usage.exe -Recurse -Depth 2 -ErrorAction SilentlyContinue) { throw 'still installed' }
+      - name: Update the published 1.0
+        shell: pwsh
+        run: ./.github/scripts/update-windows.ps1
