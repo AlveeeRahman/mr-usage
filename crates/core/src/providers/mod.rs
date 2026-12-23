@@ -43,7 +43,6 @@ pub mod moz;
 pub mod nanogpt;
 pub mod novita;
 pub mod ollama;
-pub mod openai;
 pub mod openrouter;
 pub mod openseo;
 pub mod openuncensored;
@@ -99,7 +98,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(ollama::Ollama),
         Arc::new(poe::Poe),
         Arc::new(nanogpt::NanoGpt),
-        Arc::new(openai::OpenAi),
         Arc::new(elevenlabs::ElevenLabs),
         Arc::new(deepgram::Deepgram),
         Arc::new(did::DId),
@@ -303,7 +301,6 @@ mod tests {
                 "ollama",
                 "poe",
                 "nanogpt",
-                "openai",
                 "elevenlabs",
                 "deepgram",
                 "did",

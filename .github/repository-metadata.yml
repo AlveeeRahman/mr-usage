@@ -19,10 +19,10 @@ sitemap_url: https://alveeerahman.github.io/mr-usage/sitemap.xml
 primary_keyword: "desktop API credit monitor"
 
 title: "Mr. Usage: a desktop API credit monitor"
-description: "A desktop API credit monitor: see what you have left at 59 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain."
+description: "A desktop API credit monitor: see what you have left at 58 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain."
 
 # GitHub's About box takes at most 350 characters; this is the same text, shortened.
-about: "Desktop API credit monitor: see what you have left at 59 paid APIs (Firecrawl, SerpApi, OpenRouter, DeepSeek, ElevenLabs, RunPod, Ahrefs and more). Keys stay in your OS keychain. Rust, Tauri 2."
+about: "Desktop API credit monitor: see what you have left at 58 paid APIs (Firecrawl, SerpApi, OpenRouter, DeepSeek, ElevenLabs, RunPod, Ahrefs and more). Keys stay in your OS keychain. Rust, Tauri 2."
 
 version: "0.1.0"
 license_spdx: MIT OR Apache-2.0
@@ -33,7 +33,7 @@ author:
   url: https://github.com/AlveeeRahman
 
 # Facts that the README, the Pages <head> and the release notes repeat.
-providers: [Firecrawl, SerpApi, Elicit, Context7, Tavily, OpenRouter, Apify, Hunter, Runway, Brave Search, SearchApi.io, ScrapingBee, Bright Data, Linkup, Crawlbase, DeepSeek, Moonshot (Kimi), Vercel AI Gateway, Novita AI, fal.ai, SiliconFlow, xAI, ElevenLabs, Deepgram, D-ID, HeyGen, Stability AI, Black Forest Labs, Luma, Recraft, RunPod, Vast.ai, DigitalOcean, Azure Quantum, IBM Quantum, Ahrefs, Moz, Semrush, SE Ranking, Serpstat, Mangools, DataForSEO, Majestic, Keywords Everywhere, You.com, Venice AI, OpenUncensored, Ollama, Poe, NanoGPT, Higgsfield, Kling AI, WaveSpeedAI, Meshy, OpenSEO, OpenAI, Fish Audio, Soniox, Gradium]
+providers: [Firecrawl, SerpApi, Elicit, Context7, Tavily, OpenRouter, Apify, Hunter, Runway, Brave Search, SearchApi.io, ScrapingBee, Bright Data, Linkup, Crawlbase, DeepSeek, Moonshot (Kimi), Vercel AI Gateway, Novita AI, fal.ai, SiliconFlow, xAI, ElevenLabs, Deepgram, D-ID, HeyGen, Stability AI, Black Forest Labs, Luma, Recraft, RunPod, Vast.ai, DigitalOcean, Azure Quantum, IBM Quantum, Ahrefs, Moz, Semrush, SE Ranking, Serpstat, Mangools, DataForSEO, Majestic, Keywords Everywhere, You.com, Venice AI, OpenUncensored, Ollama, Poe, NanoGPT, Higgsfield, Kling AI, WaveSpeedAI, Meshy, OpenSEO, Fish Audio, Soniox, Gradium]
 tauri: "2.12.4"
 key_storage: macOS Keychain, Windows Credential Manager, Linux Secret Service (service name "mr-usage")
 history: in memory only, wiped at local midnight and on exit
@@ -206,9 +206,6 @@ network_surfaces:
   - component: crates/core/src/providers/openseo.rs
     hosts: [app.openseo.so]
     purpose: "OpenSEO: the documented balance call https://app.openseo.so/mcp (a POST of one fixed request that names the whoami tool), with the user's own key."
-  - component: crates/core/src/providers/openai.rs
-    hosts: [api.openai.com]
-    purpose: "OpenAI: the documented cost report https://api.openai.com/v1/organization/costs?start_time=<first of the month>&bucket_width=1d&limit=31, with the user's own API Platform organization Admin key."
   - component: crates/core/src/providers/fishaudio.rs
     hosts: [api.fish.audio]
     purpose: "Fish Audio: the documented balance call https://api.fish.audio/wallet/self/api-credit, with the user's own key."
