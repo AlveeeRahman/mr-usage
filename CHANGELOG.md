@@ -6,7 +6,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Security
 
-- Your key is taken out of anything a vendor sends back, in an error or in a card's details, before it reaches the window or the log. Until now the app relied on what a key usually looks like.
+- Your key is taken out of anything a vendor sends back, in an error or in a card's details, before it reaches the window or the log.
 - The log filter knows more names for a key, sees through percent-encoding, and covers a value on the line after its name.
 - A crash leaves no copy of the app's memory on macOS either, and on Windows the part that can hold a key stays out of crash reports. macOS release builds refuse debuggers, as Linux already did.
 - The settings file and the Linux scratch folder can be opened only by you.
