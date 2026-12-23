@@ -29,6 +29,7 @@ What changed in each release. The release notes on GitHub are copied from here.
 - The Windows uninstaller said the keys were left in place when it had not waited for the answer.
 - A failed upgrade on macOS could leave no app at all.
 - The installer stopped with an error for anyone who had a `GH_TOKEN` set.
+- The one-line Windows install could stop at a security question that current Windows PowerShell asks.
 - Novita AI counted down from the credit line instead of showing the balance. DeepSeek showed only the first of two currencies. Semrush and Majestic could take an outage for a rejected key. A balance below zero at Bright Data, DeepSeek, Linkup, SiliconFlow and Vercel AI Gateway now shows as zero left and the amount owed.
 
 ### Changed

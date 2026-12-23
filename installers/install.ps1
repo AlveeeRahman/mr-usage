@@ -89,11 +89,12 @@ try {
     # Maintainers and the release workflow set GH_TOKEN so a draft release is
     # visible. A draft has no git tag, so it cannot be fetched by tag; it is
     # found by listing releases and matching tag_name. Its files must then come
-    # through the API asset URL.
-    $token = $env:GH_TOKEN
+    # through the API asset URL. Without -Version this is a user who happens to
+    # have a token set, and the public path is the right one.
+    $token = if ($Version) { $env:GH_TOKEN }
     if ($token) { $headers.Authorization = "Bearer $token" }
     Write-Host 'Looking up the release...'
-    if ($token -and $Version) {
+    if ($token) {
       $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=50" -Headers $headers |
         Where-Object { $_.tag_name -eq $Version } | Select-Object -First 1
       if (-not $release) { throw "no release (draft or published) is tagged $Version" }
@@ -110,11 +111,11 @@ try {
     Write-Host "Downloading $($asset.name)..."
     if ($token) {
       $dl = @{ Accept = 'application/octet-stream'; Authorization = "Bearer $token" }
-      Invoke-WebRequest -Uri $asset.url -Headers $dl -OutFile $pkg
-      Invoke-WebRequest -Uri $sumsAsset.url -Headers $dl -OutFile $sums
+      Invoke-WebRequest -UseBasicParsing -Uri $asset.url -Headers $dl -OutFile $pkg
+      Invoke-WebRequest -UseBasicParsing -Uri $sumsAsset.url -Headers $dl -OutFile $sums
     } else {
-      Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $pkg
-      Invoke-WebRequest -Uri $sumsAsset.browser_download_url -OutFile $sums
+      Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $pkg
+      Invoke-WebRequest -UseBasicParsing -Uri $sumsAsset.browser_download_url -OutFile $sums
     }
   }
 
