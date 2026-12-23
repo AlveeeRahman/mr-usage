@@ -7,7 +7,7 @@
 //! is a decimal string in whole currency units ("110.00"). `total_balance`
 //! is the sum of the granted (promotional, expiring) and topped-up balances.
 //! The currency is per account, so the snapshot overrides the unit to
-//! `Unit::Cny` or `Unit::Usd` from the first entry.
+//! `Unit::Cny` or `Unit::Usd` from the first entry with money in it.
 //!
 //! Cost: the page lists no price and the call is not a model request; the
 //! pricing page prices tokens only. It consumes no balance.
@@ -35,7 +35,7 @@ use reqwest::StatusCode;
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use super::{cents, dollars, error_message, http_status_message, malformed};
+use super::{balance, cents, dollars, error_message, http_status_message, malformed};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -73,6 +73,14 @@ enum Currency {
 /// A documented decimal string such as `"110.00"` as a number.
 fn decimal(raw: Option<&str>) -> Option<f64> {
     raw?.trim().parse::<f64>().ok()
+}
+
+fn currency_unit(info: &BalanceInfo) -> Result<Unit, ProviderError> {
+    match info.currency {
+        Some(Currency::Cny) => Ok(Unit::Cny),
+        Some(Currency::Usd) | None => Ok(Unit::Usd),
+        Some(Currency::Other) => Err(malformed()),
+    }
 }
 
 /// `¥12.34` or `$12.34` from minor units.
@@ -143,19 +151,32 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
     }
     let parsed: Body = serde_json::from_slice(body).map_err(|_| malformed())?;
     let mut snapshot = Snapshot::at(now);
-    if let Some(info) = parsed.balance_infos.first() {
-        let unit = match info.currency {
-            Some(Currency::Cny) => Unit::Cny,
-            Some(Currency::Usd) | None => Unit::Usd,
-            Some(Currency::Other) => return Err(malformed()),
-        };
+    let infos = &parsed.balance_infos;
+    let total = |info: &BalanceInfo| decimal(info.total_balance.as_deref());
+    // One entry per currency. The card counts the first with money in it and
+    // lists the others.
+    let main = infos.iter().position(|i| total(i).is_some_and(|t| t > 0.0)).unwrap_or(0);
+    if let Some(info) = infos.get(main) {
+        let unit = currency_unit(info)?;
         snapshot.unit = Some(unit);
-        snapshot.remaining = cents(decimal(info.total_balance.as_deref()));
+        if let Some((left, owed)) = balance(total(info)) {
+            snapshot.remaining = Some(left);
+            if let Some(owed) = owed {
+                snapshot.extra.push(("Owed".to_owned(), money(unit, owed)));
+            }
+        }
         if let Some(granted) = cents(decimal(info.granted_balance.as_deref())) {
             snapshot.extra.push(("Granted".to_owned(), money(unit, granted)));
         }
         if let Some(topped) = cents(decimal(info.topped_up_balance.as_deref())) {
             snapshot.extra.push(("Topped up".to_owned(), money(unit, topped)));
+        }
+        for (_, other) in infos.iter().enumerate().filter(|(i, _)| *i != main) {
+            if let Some(minor) = cents(total(other)) {
+                snapshot
+                    .extra
+                    .push(("Other balance".to_owned(), money(currency_unit(other)?, minor)));
+            }
         }
     }
     if parsed.is_available == Some(false) {
@@ -247,5 +268,22 @@ mod tests {
     fn unparseable_200_is_malformed() {
         assert_eq!(run(StatusCode::OK, "not json"), Err(malformed()));
         assert_eq!(run(StatusCode::OK, &OK.replace("\"CNY\"", "\"EUR\"")), Err(malformed()));
+    }
+
+    #[test]
+    fn a_second_currency_is_not_dropped() {
+        let body = r#"{"is_available":true,"balance_infos":[
+            {"currency":"CNY","total_balance":"0.00","granted_balance":"0.00","topped_up_balance":"0.00"},
+            {"currency":"USD","total_balance":"12.50","granted_balance":"0.00","topped_up_balance":"12.50"}]}"#;
+        let s = run(StatusCode::OK, body).unwrap();
+        assert_eq!((s.unit, s.remaining), (Some(Unit::Usd), Some(1250)));
+        assert!(s.extra.contains(&("Other balance".to_owned(), "¥0.00".to_owned())));
+    }
+
+    #[test]
+    fn a_debt_shows_as_zero_left_and_the_amount_owed() {
+        let s = run(StatusCode::OK, &OK.replace("\"110.00\"", "\"-3.20\"")).unwrap();
+        assert_eq!(s.remaining, Some(0));
+        assert!(s.extra.contains(&("Owed".to_owned(), "¥3.20".to_owned())));
     }
 }

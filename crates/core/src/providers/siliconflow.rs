@@ -32,7 +32,7 @@ use reqwest::StatusCode;
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use super::{cents, dollars, error_message, http_status_message, malformed};
+use super::{balance, cents, dollars, error_message, http_status_message, malformed};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -127,10 +127,13 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         ));
     }
     let data = parsed.data.ok_or_else(malformed)?;
-    let remaining = cents(decimal(data.total_balance.as_deref())).ok_or_else(malformed)?;
+    let (left, owed) = balance(decimal(data.total_balance.as_deref())).ok_or_else(malformed)?;
     let mut snapshot = Snapshot::at(now);
     snapshot.unit = Some(Unit::Usd);
-    snapshot.remaining = Some(remaining);
+    snapshot.remaining = Some(left);
+    if let Some(owed) = owed {
+        snapshot.extra.push(("Owed".to_owned(), dollars(owed)));
+    }
     if let Some(granted) = cents(decimal(data.balance.as_deref())) {
         snapshot.extra.push(("Granted".to_owned(), dollars(granted)));
     }

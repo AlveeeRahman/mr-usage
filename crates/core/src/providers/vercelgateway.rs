@@ -31,7 +31,7 @@ use reqwest::StatusCode;
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use super::{cents, dollars, error_message, http_status_message, malformed};
+use super::{balance, cents, dollars, error_message, http_status_message, malformed};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 
@@ -111,13 +111,13 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
         _ => {}
     }
     let parsed: Body = serde_json::from_slice(body).map_err(|_| malformed())?;
-    let remaining = cents(decimal(parsed.balance.as_deref()));
-    if remaining.is_none() {
-        return Err(malformed());
-    }
+    let (left, owed) = balance(decimal(parsed.balance.as_deref())).ok_or_else(malformed)?;
     let mut snapshot = Snapshot::at(now);
     snapshot.unit = Some(Unit::Usd);
-    snapshot.remaining = remaining;
+    snapshot.remaining = Some(left);
+    if let Some(owed) = owed {
+        snapshot.extra.push(("Owed".to_owned(), dollars(owed)));
+    }
     // Lifetime spend. Kept in `spent` so the card can show it, and labelled
     // so nobody reads it as this period's figure.
     snapshot.spent = cents(decimal(parsed.total_used.as_deref()));

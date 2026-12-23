@@ -24,8 +24,11 @@ tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(unix)'.dependencies]
 libc.workspace = true
+
+[dev-dependencies]
+mr-usage-core = { path = "../crates/core", features = ["test-util"] }
 
 [lints]
 workspace = true

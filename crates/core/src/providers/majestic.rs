@@ -36,7 +36,7 @@ use reqwest::StatusCode;
 use secrecy::SecretString;
 use serde::Deserialize;
 
-use super::{MAX_VENDOR_TEXT, count, error_message, http_status_message, malformed};
+use super::{MAX_VENDOR_TEXT, blames_key, count, error_message, http_status_message, malformed};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 use crate::redact;
@@ -169,8 +169,7 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
             .map(str::trim)
             .filter(|m| !m.is_empty())
             .unwrap_or(&code);
-        let lower = format!("{code} {message}").to_ascii_lowercase();
-        if lower.contains("key") || lower.contains("auth") {
+        if blames_key(&format!("{code} {message}")) {
             return Err(ProviderError::Unauthorized);
         }
         let text = redact::vendor_text(message, MAX_VENDOR_TEXT);
@@ -300,5 +299,15 @@ mod tests {
             run(StatusCode::BAD_GATEWAY, ""),
             Err(ProviderError::Vendor("The vendor returned HTTP 502.".into()))
         );
+    }
+
+    #[test]
+    fn a_word_like_keyword_or_author_is_not_a_rejected_key() {
+        for message in ["Keyword index is being rebuilt", "Author reports are unavailable"] {
+            let body = format!(r#"{{"Code":"Error","ErrorMessage":"{message}","FullError":""}}"#);
+            assert_eq!(run(StatusCode::OK, &body), Err(ProviderError::Vendor(message.into())));
+        }
+        let body = r#"{"Code":"NotAuthorized","ErrorMessage":"","FullError":""}"#;
+        assert_eq!(run(StatusCode::OK, body), Err(ProviderError::Unauthorized));
     }
 }

@@ -166,6 +166,9 @@ impl Http {
             }
             body.extend_from_slice(&chunk);
         }
+        if is_block_page(status, &body) {
+            return Err(ProviderError::Vendor(BLOCK_PAGE.into()));
+        }
         Ok(RawResponse {
             status,
             retry_after,
@@ -173,6 +176,16 @@ impl Http {
             rate_limit,
         })
     }
+}
+
+const BLOCK_PAGE: &str = "A web page came back instead of an answer (HTTP 403). A firewall, a VPN or the vendor's own protection may be blocking the request. Your key is untouched and the check will be tried again.";
+
+/// A 403 with a web page in it comes from something in front of the API: a
+/// company proxy, a VPN block, the vendor's bot protection. Taken for a
+/// rejected key it would stop polling for good and send the user off to make
+/// a new one.
+fn is_block_page(status: StatusCode, body: &[u8]) -> bool {
+    status == StatusCode::FORBIDDEN && body.trim_ascii_start().starts_with(b"<")
 }
 
 /// `<prefix><key>` as a header value marked sensitive, built in a zeroizing
@@ -296,6 +309,21 @@ mod tests {
         let key = SecretString::from("fc-not-a-real-key-000000".to_owned());
         let result = http.get("https://example.com/", "api.firecrawl.dev", Auth::Bearer(&key)).await;
         assert!(matches!(result, Err(ProviderError::Transport(m)) if m.contains("allowlist")));
+    }
+
+    #[test]
+    fn a_web_page_with_a_403_is_not_a_rejected_key() {
+        assert!(is_block_page(
+            StatusCode::FORBIDDEN,
+            b"\r\n <!DOCTYPE html><title>Access denied</title>"
+        ));
+        for (status, body) in [
+            (StatusCode::FORBIDDEN, &br#"{"error":"bad key"}"#[..]),
+            (StatusCode::FORBIDDEN, b""),
+            (StatusCode::UNAUTHORIZED, b"<html>"),
+        ] {
+            assert!(!is_block_page(status, body));
+        }
     }
 
     #[test]

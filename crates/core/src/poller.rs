@@ -8,11 +8,13 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use jiff::{SignedDuration, Timestamp};
+use secrecy::SecretString;
 use serde::Serialize;
 
 use crate::keystore::{KeyStore, KeystoreError};
 use crate::net::Http;
 use crate::provider::{Category, ConfigField, Provider, ProviderError, Snapshot, Unit};
+use crate::redact;
 use crate::settings::Settings;
 use crate::wipe::{Clock, MidnightWiper};
 
@@ -23,6 +25,10 @@ pub const TICK: Duration = Duration::from_secs(15);
 /// Minimum gap between manual refreshes of one provider.
 pub const MANUAL_COOLDOWN: Duration = Duration::from_secs(60);
 const MAX_BACKOFF: Duration = Duration::from_secs(60 * 60);
+/// Bounds on the vendor's own label/value pairs. The largest real reading has
+/// about a dozen rows of a few words each.
+const MAX_EXTRA_ROWS: usize = 40;
+const MAX_EXTRA_CHARS: usize = 120;
 
 #[derive(Clone, Debug, PartialEq)]
 enum LastError {
@@ -140,6 +146,40 @@ fn millis(ts: Timestamp) -> i64 {
     ts.as_millisecond()
 }
 
+/// The last thing between a vendor's reply and the window. Every provider's
+/// result passes here while the key it was fetched with is still at hand, so
+/// the key itself can be taken out of any text the vendor sent back, whatever
+/// it looks like. Numbers and dates cannot carry it.
+fn without_key_material(outcome: Result<Snapshot, ProviderError>, key: &SecretString) -> Result<Snapshot, ProviderError> {
+    let clean = |text: &str| redact::without_key(text, key);
+    match outcome {
+        Ok(mut snapshot) => {
+            snapshot.extra.truncate(MAX_EXTRA_ROWS);
+            for (label, value) in &mut snapshot.extra {
+                *label = clean(&redact::vendor_text(label, MAX_EXTRA_CHARS));
+                *value = clean(&redact::vendor_text(value, MAX_EXTRA_CHARS));
+            }
+            Ok(snapshot)
+        }
+        Err(ProviderError::RateLimited { retry_after, message }) => Err(ProviderError::RateLimited {
+            retry_after,
+            message: message.as_deref().map(clean),
+        }),
+        Err(ProviderError::Vendor(m)) => Err(ProviderError::Vendor(clean(&m))),
+        Err(ProviderError::Transport(m)) => Err(ProviderError::Transport(clean(&m))),
+        Err(ProviderError::Unsupported(m)) => Err(ProviderError::Unsupported(clean(&m))),
+        Err(ProviderError::Unauthorized) => Err(ProviderError::Unauthorized),
+    }
+}
+
+impl LastError {
+    /// A rejected key or an unsupported account will not fix itself, so
+    /// polling stops until the user does something about it.
+    fn stops_polling(&self) -> bool {
+        matches!(self, Self::Provider(ProviderError::Unauthorized | ProviderError::Unsupported(_)))
+    }
+}
+
 impl Poller {
     pub fn new(
         providers: Vec<Arc<dyn Provider>>,
@@ -190,20 +230,56 @@ impl Poller {
 
     /// Look up which providers have a stored key. Reads each key once and
     /// drops it immediately.
+    ///
+    /// A store that is locked or missing says nothing about the keys in it.
+    /// Providers in use then keep their card, with the error on it, and the
+    /// scheduler tries again. Asking a locked store about every provider in
+    /// turn could also mean one unlock prompt each, so the first such answer
+    /// stands for the rest.
     pub async fn load_key_presence(&self) {
+        let mut unavailable = None;
         for p in &self.providers {
             let id = p.id();
+            if let Some(e) = &unavailable {
+                self.presence_unknown(id, KeystoreError::clone(e));
+                continue;
+            }
+            let Some(generation) = self.lock().runtime.get(id).map(|rt| rt.generation) else {
+                continue;
+            };
             let store = Arc::clone(&self.keystore);
             let present = tokio::task::spawn_blocking(move || store.get(id).map(|k| k.is_some())).await;
-            let mut state = self.lock();
-            if let Some(rt) = state.runtime.get_mut(id) {
-                match present {
-                    Ok(Ok(has)) => rt.has_key = has,
-                    Ok(Err(e)) => rt.last_error = Some(LastError::Keystore(e)),
-                    Err(_) => rt.last_error = Some(LastError::Keystore(KeystoreError::Failure("keystore task failed".into()))),
+            match present.unwrap_or_else(|_| Err(KeystoreError::Failure("keystore task failed".into()))) {
+                Ok(has) => {
+                    // A key saved or forgotten meanwhile is newer than this answer.
+                    if let Some(rt) = self.lock().runtime.get_mut(id).filter(|rt| rt.generation == generation) {
+                        rt.has_key = has;
+                    }
+                }
+                Err(e) => {
+                    self.presence_unknown(id, e.clone());
+                    if matches!(e, KeystoreError::Unavailable(_)) {
+                        unavailable = Some(e);
+                    }
                 }
             }
         }
+    }
+
+    fn presence_unknown(&self, id: &str, error: KeystoreError) {
+        let mut state = self.lock();
+        let in_use = state.enabled.iter().any(|e| e == id);
+        if let Some(rt) = state.runtime.get_mut(id).filter(|rt| !rt.has_key) {
+            rt.has_key = in_use;
+            rt.last_error = Some(LastError::Keystore(error));
+        }
+    }
+
+    /// Providers that have a key.
+    pub fn keyed_ids(&self) -> Vec<&'static str> {
+        let state = self.lock();
+        let keyed = |id: &&str| state.runtime.get(*id).is_some_and(|rt| rt.has_key);
+        self.providers.iter().map(|p| p.id()).filter(|id| keyed(id)).collect()
     }
 
     pub fn views(&self) -> Vec<ProviderView> {
@@ -291,10 +367,7 @@ impl Poller {
                     rt.next_due = None;
                     continue;
                 }
-                let stopped = matches!(
-                    rt.last_error,
-                    Some(LastError::Provider(ProviderError::Unauthorized | ProviderError::Unsupported(_)))
-                );
+                let stopped = rt.last_error.as_ref().is_some_and(LastError::stops_polling);
                 match (rt.next_due, rt.last_attempt) {
                     // Newly enabled providers poll on the next tick.
                     (None, _) if rt.has_key && !stopped => rt.next_due = Some(now),
@@ -331,8 +404,9 @@ impl Poller {
         self.emit(id);
     }
 
-    /// The provider's extra setting changed: the next poll should use it now,
-    /// and an error caused by the old value should not hold polling back.
+    /// The provider's extra setting changed: poll again now. The history and
+    /// any request still out belong to the old project or team, so both go,
+    /// and an error caused by the old value does not hold polling back.
     pub fn config_changed(&self, id: &str) {
         let now = self.clock.now().timestamp();
         {
@@ -340,11 +414,13 @@ impl Poller {
             let enabled = state.enabled.iter().any(|e| e == id);
             if let Some(rt) = state.runtime.get_mut(id)
                 && rt.has_key
-                && enabled
             {
-                rt.failures = 0;
-                rt.last_error = None;
-                rt.next_due = Some(now);
+                *rt = Runtime {
+                    has_key: true,
+                    next_due: enabled.then_some(now),
+                    generation: rt.generation.wrapping_add(1),
+                    ..Runtime::default()
+                };
             }
         }
         self.emit(id);
@@ -364,14 +440,15 @@ impl Poller {
     }
 
     /// Clear every history buffer, latest reading and error. Keys stay in the
-    /// OS store.
+    /// OS store, and so does the reason a provider is no longer polled:
+    /// without it the card would wait for a check that is not coming.
     pub fn wipe(&self) {
         {
             let mut state = self.lock();
             for rt in state.runtime.values_mut() {
                 rt.history = VecDeque::new();
                 rt.last_success = None;
-                rt.last_error = None;
+                rt.last_error = rt.last_error.take().filter(LastError::stops_polling);
             }
         }
         for id in self.provider_ids() {
@@ -394,7 +471,8 @@ impl Poller {
             self.wipe();
         }
         let due: Vec<&'static str> = {
-            let state = self.lock();
+            let mut state = self.lock();
+            self.follow_clock(&mut state, now);
             self.providers
                 .iter()
                 .map(|p| p.id())
@@ -418,6 +496,21 @@ impl Poller {
             // this crate's own code; it is logged rather than dropped.
             if let Err(e) = joined {
                 tracing::warn!(error = %e, "poll task failed");
+            }
+        }
+    }
+
+    /// A last attempt in the future means the clock was set back. Times
+    /// planned on the old clock could then be hours away, so plan again from
+    /// now.
+    fn follow_clock(&self, state: &mut State, now: Timestamp) {
+        let interval = state.interval;
+        for p in &self.providers {
+            let Some(rt) = state.runtime.get_mut(p.id()) else { continue };
+            if rt.last_attempt.is_some_and(|t| t > now) {
+                rt.last_attempt = Some(now);
+                let next = after(now, Self::interval_for(p.as_ref(), interval));
+                rt.next_due = rt.next_due.map(|due| due.min(next));
             }
         }
     }
@@ -471,10 +564,10 @@ impl Poller {
             .unwrap_or_else(|_| Err(KeystoreError::Failure("keystore task failed".into())));
 
         let outcome: Result<Snapshot, LastError> = match key {
-            Ok(Some(key)) => provider
-                .fetch(&key, config.as_deref(), &self.http)
-                .await
-                .map_err(LastError::Provider),
+            Ok(Some(key)) => {
+                let fetched = provider.fetch(&key, config.as_deref(), &self.http).await;
+                without_key_material(fetched, &key).map_err(LastError::Provider)
+            }
             Ok(None) => Err(LastError::Keystore(KeystoreError::Failure("no key is stored".into()))),
             Err(e) => Err(LastError::Keystore(e)),
         };
@@ -511,9 +604,8 @@ impl Poller {
                         .saturating_mul(1u32 << rt.failures.saturating_sub(1).min(16))
                         .min(MAX_BACKOFF.max(interval));
                     rt.next_due = match &err {
-                        // A rejected key or unsupported account will not fix
-                        // itself. Wait for a new key or a manual refresh.
-                        LastError::Provider(ProviderError::Unauthorized | ProviderError::Unsupported(_)) => None,
+                        // Wait for a new key or a manual refresh.
+                        e if e.stops_polling() => None,
                         LastError::Keystore(KeystoreError::Failure(m)) if m == "no key is stored" => {
                             rt.has_key = false;
                             None
@@ -1002,5 +1094,218 @@ mod tests {
         h.poller.tick().await;
         let json = serde_json::to_string(&h.poller.views()).unwrap();
         assert!(!json.contains("mock-key-123"));
+    }
+
+    /// Answers with whatever `reply` makes of the key and the config, after
+    /// waiting on `gate` when there is one.
+    struct Scripted {
+        reply: Reply,
+        entered: tokio::sync::Notify,
+        gate: Option<tokio::sync::Notify>,
+    }
+
+    #[async_trait]
+    impl Provider for Scripted {
+        fn id(&self) -> &'static str {
+            "mock"
+        }
+        fn display_name(&self) -> &'static str {
+            "Mock"
+        }
+        fn docs_url(&self) -> &'static str {
+            "https://example.com/docs"
+        }
+        fn endpoint(&self) -> &'static str {
+            "https://example.com/usage"
+        }
+        fn allowed_host(&self) -> &'static str {
+            "example.com"
+        }
+        fn unit(&self) -> Unit {
+            Unit::Credits
+        }
+        fn category(&self) -> Category {
+            Category::Data
+        }
+        fn min_poll_interval(&self) -> Duration {
+            Duration::from_secs(60)
+        }
+        async fn fetch(&self, key: &SecretString, config: Option<&str>, _http: &Http) -> Result<Snapshot, ProviderError> {
+            self.entered.notify_one();
+            if let Some(gate) = &self.gate {
+                gate.notified().await;
+            }
+            (self.reply)(key.expose_secret(), config)
+        }
+    }
+
+    type Reply = fn(&str, Option<&str>) -> Result<Snapshot, ProviderError>;
+
+    struct LockedStore(AtomicUsize);
+
+    impl KeyStore for LockedStore {
+        fn set(&self, _: &str, _: &SecretString) -> Result<(), KeystoreError> {
+            Err(KeystoreError::Unavailable("locked".into()))
+        }
+        fn get(&self, _: &str) -> Result<Option<SecretString>, KeystoreError> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Err(KeystoreError::Unavailable("locked".into()))
+        }
+        fn delete(&self, _: &str) -> Result<(), KeystoreError> {
+            Err(KeystoreError::Unavailable("locked".into()))
+        }
+    }
+
+    fn scripted(key: &str, gated: bool, reply: Reply) -> (Arc<Poller>, Arc<Scripted>, Arc<FakeClock>, Settings) {
+        let provider = Arc::new(Scripted {
+            reply,
+            entered: tokio::sync::Notify::new(),
+            gate: gated.then(tokio::sync::Notify::new),
+        });
+        let store = Arc::new(MemoryKeyStore::default());
+        store.set("mock", &SecretString::from(key.to_owned())).unwrap();
+        let clock = Arc::new(FakeClock::new("2026-10-16T12:00:00+00:00[UTC]".parse::<Zoned>().unwrap()));
+        let settings = Settings {
+            enabled: vec!["mock".into()],
+            ..Settings::default()
+        };
+        let poller = Poller::new(
+            vec![provider.clone() as Arc<dyn Provider>],
+            store,
+            Http::new().unwrap(),
+            clock.clone(),
+            Arc::new(|_: &ProviderView| {}),
+            &settings,
+        );
+        (poller, provider, clock, settings)
+    }
+
+    #[tokio::test]
+    async fn a_key_the_vendor_echoes_never_reaches_the_window() {
+        // Short and all letters, so no key-shape rule would catch it.
+        const KEY: &str = "plainwordkey";
+        let replies: [Reply; 3] = [
+            |k, _| {
+                let mut s = Snapshot::at(Timestamp::UNIX_EPOCH);
+                s.extra.push(("Plan".into(), format!("Pro ({k})")));
+                s.extra.push((k.to_owned(), "1".into()));
+                Ok(s)
+            },
+            |k, _| Err(ProviderError::Vendor(format!("no account for {k}"))),
+            |k, _| {
+                Err(ProviderError::RateLimited {
+                    retry_after: None,
+                    message: Some(format!("slow down, {}", k.to_uppercase())),
+                })
+            },
+        ];
+        for reply in replies {
+            let (poller, _, _, settings) = scripted(KEY, false, reply);
+            poller.load_key_presence().await;
+            poller.apply_settings(&settings);
+            poller.tick().await;
+            let json = serde_json::to_string(&poller.views()).unwrap().to_ascii_lowercase();
+            assert!(!json.contains(KEY), "{json}");
+        }
+    }
+
+    #[tokio::test]
+    async fn vendor_extras_are_cleaned_and_capped() {
+        let (poller, _, _, settings) = scripted("mock-key-123", false, |_, _| {
+            let mut s = Snapshot::at(Timestamp::UNIX_EPOCH);
+            s.extra.push(("Plan".into(), format!("a\u{202e}b\n{}", "x".repeat(5000))));
+            for n in 0..500 {
+                s.extra.push((format!("row {n}"), "1".into()));
+            }
+            Ok(s)
+        });
+        poller.load_key_presence().await;
+        poller.apply_settings(&settings);
+        poller.tick().await;
+        let extra = poller.view_of("mock").unwrap().latest.unwrap().extra;
+        assert!(extra.len() <= 40, "{} rows", extra.len());
+        assert!(
+            extra[0].1.starts_with("ab x") && extra[0].1.chars().count() <= 121,
+            "{}",
+            extra[0].1
+        );
+    }
+
+    #[tokio::test]
+    async fn a_result_for_the_old_config_is_discarded() {
+        let (poller, provider, _, mut settings) = scripted("mock-key-123", true, |_, config| {
+            let mut s = Snapshot::at(Timestamp::UNIX_EPOCH);
+            s.remaining = Some(if config == Some("new") { 2 } else { 1 });
+            Ok(s)
+        });
+        settings.provider_config.insert("mock".into(), "old".into());
+        poller.load_key_presence().await;
+        poller.apply_settings(&settings);
+        let p = Arc::clone(&poller);
+        let first = tokio::spawn(async move { p.tick().await });
+        provider.entered.notified().await;
+        settings.provider_config.insert("mock".into(), "new".into());
+        poller.apply_settings(&settings);
+        poller.config_changed("mock");
+        provider.gate.as_ref().unwrap().notify_one();
+        first.await.unwrap();
+        let v = poller.view_of("mock").unwrap();
+        assert!(
+            v.latest.is_none() && v.history.is_empty(),
+            "the old project's reading was kept: {:?}",
+            v.latest
+        );
+        assert!(v.next_poll_ms.is_some());
+        provider.gate.as_ref().unwrap().notify_one();
+        poller.tick().await;
+        assert_eq!(poller.view_of("mock").unwrap().latest.unwrap().remaining, Some(2));
+    }
+
+    #[tokio::test]
+    async fn a_rejected_key_still_says_so_after_midnight() {
+        let h = harness(Err(ProviderError::Unauthorized), true, true).await;
+        h.poller.tick().await;
+        h.clock.set("2026-10-17T00:00:01+00:00[UTC]".parse().unwrap());
+        h.poller.tick().await;
+        assert_eq!(h.poller.view_of("mock").unwrap().error.map(|e| e.kind), Some("unauthorized"));
+    }
+
+    #[tokio::test]
+    async fn a_locked_store_at_startup_shows_an_error_and_is_tried_again() {
+        let store = Arc::new(LockedStore(AtomicUsize::new(0)));
+        let settings = Settings {
+            enabled: vec!["mock".into()],
+            ..Settings::default()
+        };
+        let clock = Arc::new(FakeClock::new("2026-10-16T12:00:00+00:00[UTC]".parse::<Zoned>().unwrap()));
+        let poller = Poller::new(
+            vec![Mock::new(Ok(1)) as Arc<dyn Provider>],
+            store.clone(),
+            Http::new().unwrap(),
+            clock.clone(),
+            Arc::new(|_: &ProviderView| {}),
+            &settings,
+        );
+        poller.load_key_presence().await;
+        poller.apply_settings(&settings);
+        let v = poller.view_of("mock").unwrap();
+        assert!(v.has_key, "a locked store was shown as \"no key saved\"");
+        assert_eq!(v.error.unwrap().kind, "keystore");
+        let before = store.0.load(Ordering::SeqCst);
+        poller.tick().await;
+        advance(&clock, 3600);
+        poller.tick().await;
+        assert!(store.0.load(Ordering::SeqCst) > before, "the store was never tried again");
+    }
+
+    #[tokio::test]
+    async fn setting_the_clock_back_does_not_stop_polling() {
+        let h = harness(Ok(1000), true, true).await;
+        h.poller.tick().await;
+        advance(&h.clock, -6 * 3600);
+        h.poller.tick().await;
+        advance(&h.clock, 300);
+        h.poller.tick().await;
+        assert_eq!(h.mock.calls.load(Ordering::SeqCst), 2);
     }
 }

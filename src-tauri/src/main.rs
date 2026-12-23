@@ -34,7 +34,10 @@ fn main() -> ExitCode {
             let _ = std::io::stdout().write_all(cli::version_text().as_bytes());
             return ExitCode::SUCCESS;
         }
-        Ok(cli::Command::ForgetKeys) => return forget_keys(),
+        Ok(cli::Command::ForgetKeys) => {
+            hardening::apply();
+            return forget_keys();
+        }
         Ok(cli::Command::Gui) => {}
         Err(e) => {
             let _ = writeln!(
@@ -160,14 +163,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             });
             let keystore = Arc::new(OsKeyStore);
+            let state_handle = app.handle().clone();
             let poller = Poller::new(providers, keystore.clone(), Http::new()?, Arc::new(SystemClock), sink, &settings);
 
             app.manage(AppState {
                 poller: Arc::clone(&poller),
                 keystore,
-                settings: Mutex::new(settings.clone()),
-                settings_path,
                 window_geometry: Mutex::new(settings.window),
+                settings: Mutex::new(settings),
+                settings_path,
             });
 
             let exit_handle = app.handle().clone();
@@ -180,7 +184,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
             tauri::async_runtime::spawn(async move {
                 poller.load_key_presence().await;
-                poller.apply_settings(&settings);
+                if let Some(state) = state_handle.try_state::<AppState>() {
+                    state.poll_every_stored_key();
+                }
                 poller.run().await;
             });
             Ok(())

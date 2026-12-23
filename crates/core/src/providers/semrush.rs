@@ -25,7 +25,7 @@ use jiff::Timestamp;
 use reqwest::StatusCode;
 use secrecy::SecretString;
 
-use super::{MAX_VENDOR_TEXT, http_status_message, malformed};
+use super::{MAX_VENDOR_TEXT, blames_key, http_status_message, malformed};
 use crate::net::{Auth, Http};
 use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 use crate::redact;
@@ -110,7 +110,7 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
             extra: Vec::new(),
         }),
         None if text.is_empty() => Err(malformed()),
-        None if raw.to_ascii_lowercase().contains("key") => Err(ProviderError::Unauthorized),
+        None if blames_key(&raw) => Err(ProviderError::Unauthorized),
         None => Err(ProviderError::Vendor(text)),
     }
 }
@@ -175,5 +175,15 @@ mod tests {
             run(StatusCode::BAD_GATEWAY, ""),
             Err(ProviderError::Vendor("The vendor returned HTTP 502.".into()))
         );
+    }
+
+    #[test]
+    fn a_web_page_or_a_word_like_keyword_is_not_a_rejected_key() {
+        for body in [
+            "<html><head><meta name=\"keywords\" content=\"seo\"></head>Maintenance</html>",
+            "ERROR 50 :: KEYWORD DATABASE OFFLINE",
+        ] {
+            assert!(matches!(run(StatusCode::OK, body), Err(ProviderError::Vendor(_))), "{body}");
+        }
     }
 }
