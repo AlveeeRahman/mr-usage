@@ -12,7 +12,7 @@ silently. -Uninstall first asks the app to delete the API keys it stored in
 Credential Manager, then runs the uninstaller and removes the settings folder.
 
 Options:
-  -Version vX.Y.Z   a specific release instead of the latest
+  -Version TAG      a specific release instead of the latest
   -Msi              the per-machine .msi (needs an elevated PowerShell)
   -From DIR         use an installer already in DIR (no download)
   -Uninstall        remove Mr. Usage and the keys it stored
@@ -24,6 +24,8 @@ param(
   [switch] $Uninstall
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 can still start at TLS 1.0 on an older system.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $Repo = 'AlveeeRahman/mr-usage'
 $Identifier = 'io.github.alveeerahman.mr-usage'
 
@@ -48,8 +50,9 @@ function Find-Exe {
 if ($Uninstall) {
   $exe = Find-Exe
   if ($exe) {
-    & $exe.FullName --forget-keys
-    if ($LASTEXITCODE -eq 0) { Write-Host 'API keys removed from Credential Manager.' }
+    # A window program: `&` would neither wait for it nor set $LASTEXITCODE.
+    $forget = Start-Process -FilePath $exe.FullName -ArgumentList '--forget-keys' -Wait -PassThru
+    if ($forget.ExitCode -eq 0) { Write-Host 'API keys removed from Credential Manager.' }
     else { Write-Host 'Could not reach Credential Manager, so any stored keys were left in place.' }
   } else {
     Write-Host 'Mr. Usage is not installed, so there are no keys to remove through it.'
@@ -117,8 +120,10 @@ try {
 
   if (Test-Path $sums) {
     $hash = (Get-FileHash -Path $pkg -Algorithm SHA256).Hash.ToLowerInvariant()
-    $listed = Get-Content $sums | Where-Object { $_.ToLowerInvariant().StartsWith("$hash ") }
-    if (-not $listed) { throw "the download's SHA-256 ($hash) is not in SHA256SUMS.txt; nothing installed" }
+    # The line has to name an installer of this kind too: another file of the
+    # same release has a listed checksum as well.
+    $listed = Get-Content $sums | Where-Object { $_.ToLowerInvariant().StartsWith("$hash ") -and $_.TrimEnd().EndsWith($suffix) }
+    if (-not $listed) { throw "the download's SHA-256 ($hash) is not listed for *$suffix in SHA256SUMS.txt; nothing installed" }
     Write-Host 'Checksum verified.'
   } elseif ($From) {
     Write-Host 'No SHA256SUMS.txt next to the installer; skipping the checksum (local files).'
@@ -132,7 +137,8 @@ try {
     $p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$pkg`"", '/qn', '/norestart' -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "msiexec exited with code $($p.ExitCode)" }
   } else {
-    Start-Process -FilePath $pkg -ArgumentList '/S' -Wait
+    $p = Start-Process -FilePath $pkg -ArgumentList '/S' -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw "the installer exited with code $($p.ExitCode)" }
   }
   $exe = $null
   for ($i = 0; $i -lt 30 -and -not $exe; $i++) { $exe = Find-Exe; if (-not $exe) { Start-Sleep 1 } }

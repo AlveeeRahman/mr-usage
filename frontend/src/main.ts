@@ -384,8 +384,11 @@ function renderAll(): void {
 }
 
 function upsert(view: ProviderView): void {
+  const hadKey = views.get(view.id)?.hasKey ?? false;
   views.set(view.id, view);
   if (!view.hasKey) hints.delete(view.id);
+  // The credential store may answer only after the window is up.
+  else if (!hadKey) void loadHint(view.id);
   renderAll();
 }
 
@@ -471,7 +474,13 @@ function showEndpoint(): void {
     $("add-config-hint").textContent = field.hint;
     const input = $<HTMLInputElement>("add-config");
     input.placeholder = field.placeholder;
-    input.value = view?.config ?? "";
+    // This runs on every update from the poller. Only a change of provider or
+    // of the stored value may replace what the user is typing.
+    const shown = `${view?.id}:${view?.config ?? ""}`;
+    if (input.dataset.shown !== shown) {
+      input.dataset.shown = shown;
+      input.value = view?.config ?? "";
+    }
   }
 }
 

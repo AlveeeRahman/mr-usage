@@ -49,8 +49,7 @@ pub fn apply() {
 /// On Windows, keep the heap, where a key lives while it is in use, out of the
 /// crash reports Windows Error Reporting collects (`WerSetFlags`,
 /// https://learn.microsoft.com/windows/win32/api/werapi/nf-werapi-wersetflags,
-/// read 2026-12-23). An administrator can still turn on full dumps for a
-/// program by hand (docs/FOLLOWUPS.md).
+/// read 2026-12-23).
 #[cfg(target_os = "windows")]
 #[allow(unsafe_code)]
 pub fn apply() {

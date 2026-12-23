@@ -10,7 +10,8 @@
 //! into its base data directory whether or not incognito is on (observed
 //! 2026-10-16 with WebKitGTK 4.1), so the whole base directory is a
 //! per-launch folder in `$XDG_RUNTIME_DIR` (a user-only tmpfs cleared at
-//! logout), removed when the app exits. Incognito is left off there: it adds
+//! logout), or in the temp folder when there is none, that only this user can
+//! open and that is removed when the app exits. Incognito is left off there: it adds
 //! nothing on top of a throwaway directory, and wry 0.57 disables WebKit
 //! automation for incognito contexts, which would make the WebDriver
 //! end-to-end test impossible.

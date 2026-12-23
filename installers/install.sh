@@ -11,12 +11,8 @@
 # detour. `--uninstall` first asks the app to delete the API keys it stored in
 # your credential store, then removes the app and its settings folder.
 #
-# Options:
-#   --version vX.Y.Z   a specific release instead of the latest
-#   --appimage         Linux: the AppImage instead of the .deb or .rpm
-#   --from DIR         use package files already in DIR (no download)
-#   --uninstall        remove Mr. Usage and the keys it stored
-#   --help
+# Everything runs from `main`, called on the last line, so a download that
+# breaks off half way runs nothing.
 set -eu
 
 REPO="AlveeeRahman/mr-usage"
@@ -27,9 +23,50 @@ FROM=""
 WANT_APPIMAGE=0
 UNINSTALL=0
 
+usage() {
+  cat <<'EOF'
+Installs Mr. Usage on macOS or Linux, or removes it.
+
+Options:
+  --version TAG   a specific release instead of the latest
+  --appimage      Linux: the AppImage instead of the .deb or .rpm
+  --from DIR      use package files already in DIR (no download)
+  --uninstall     remove Mr. Usage and the keys it stored
+  --help
+EOF
+}
+
 say() { printf '%s\n' "$*"; }
 die() { printf 'install.sh: %s\n' "$*" >&2; exit 1; }
+# HTTPS only, redirects included, TLS 1.2 or newer.
+fetch() { curl --proto '=https' --tlsv1.2 -fsSL "$@"; }
 
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+  else die "need sha256sum or shasum to verify the download"; fi
+}
+
+forget_keys() { # path-to-binary
+  if [ -x "$1" ]; then
+    if "$1" --forget-keys; then say "API keys removed from the credential store."
+    else say "Could not reach the credential store, so any stored keys were left in place (see the message above)."; fi
+  else
+    say "Mr. Usage is not installed, so there are no keys to remove through it."
+  fi
+}
+
+# Whatever happens, leave no mounted disk image and no temporary files.
+TMP=""
+MNT=""
+STAGED=""
+clean_up() {
+  [ -z "$MNT" ] || hdiutil detach "$MNT" >/dev/null 2>&1 || true
+  [ -z "$STAGED" ] || rm -rf "$STAGED"
+  [ -z "$TMP" ] || rm -rf "$TMP"
+}
+
+main() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION="${2:?--version needs a value}"; shift ;;
@@ -38,7 +75,7 @@ while [ $# -gt 0 ]; do
     --from) FROM="${2:?--from needs a directory}"; shift ;;
     --from=*) FROM="${1#*=}" ;;
     --uninstall) UNINSTALL=1 ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
   shift
@@ -74,15 +111,6 @@ case "$OS" in
 esac
 
 # ------------------------------------------------------------- uninstall ---
-forget_keys() { # path-to-binary
-  if [ -x "$1" ]; then
-    if "$1" --forget-keys; then say "API keys removed from the credential store."
-    else say "Could not reach the credential store, so any stored keys were left in place (see the message above)."; fi
-  else
-    say "Mr. Usage is not installed, so there are no keys to remove through it."
-  fi
-}
-
 if [ "$UNINSTALL" = 1 ]; then
   case "$OS" in
     Darwin)
@@ -111,13 +139,9 @@ fi
 
 # -------------------------------------------------------------- download ---
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-
-sha256_of() {
-  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
-  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
-  else die "need sha256sum or shasum to verify the download"; fi
-}
+trap clean_up EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [ -n "$FROM" ]; then
   # Absolute, because apt-get only treats a path as a file when it starts with / or ./
@@ -125,10 +149,10 @@ if [ -n "$FROM" ]; then
   PKG="$(find "$FROM" -maxdepth 1 -name "*$SUFFIX" | head -n 1)"
   [ -n "$PKG" ] || die "no *$SUFFIX in $FROM"
   SUMS="$FROM/SHA256SUMS.txt"
-elif [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
-  # Maintainers and the release workflow: `gh` can read a draft release,
-  # which the public download URLs cannot. Users never take this branch.
-  [ -n "$VERSION" ] || die "set --version when installing through gh"
+elif [ -n "$VERSION" ] && [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
+  # The release workflow: `gh` can read a draft release, which the public
+  # download URLs cannot. Without --version this is a user who happens to have
+  # a token set, and the public path below is the right one.
   say "Downloading $VERSION through gh..."
   gh release download "$VERSION" --repo "$REPO" --dir "$TMP" --pattern "*$SUFFIX" --pattern "SHA256SUMS.txt" || die "gh could not download release $VERSION"
   PKG="$(find "$TMP" -maxdepth 1 -name "*$SUFFIX" | head -n 1)"
@@ -140,7 +164,7 @@ else
   if [ -n "$VERSION" ]; then API="https://api.github.com/repos/$REPO/releases/tags/$VERSION"
   else API="https://api.github.com/repos/$REPO/releases/latest"; fi
   say "Looking up the release..."
-  curl -fsSL -H "Accept: application/vnd.github+json" "$API" >"$TMP/release.json" || die "could not read $API (no release published yet, or no network)"
+  fetch -H "Accept: application/vnd.github+json" "$API" >"$TMP/release.json" || die "could not read $API (no release published yet, or no network)"
   URLS="$(grep -o '"browser_download_url": *"[^"]*"' "$TMP/release.json" | sed 's/.*"\(https[^"]*\)"/\1/')"
   PKG_URL="$(printf '%s\n' "$URLS" | grep "$SUFFIX\$" | head -n 1)"
   SUMS_URL="$(printf '%s\n' "$URLS" | grep '/SHA256SUMS.txt$' | head -n 1)"
@@ -149,15 +173,21 @@ else
   PKG="$TMP/package$SUFFIX"
   SUMS="$TMP/SHA256SUMS.txt"
   say "Downloading $(basename "$PKG_URL")..."
-  curl -fsSL -o "$PKG" "$PKG_URL"
-  curl -fsSL -o "$SUMS" "$SUMS_URL"
+  fetch -o "$PKG" "$PKG_URL"
+  fetch -o "$SUMS" "$SUMS_URL"
 fi
 
 # ---------------------------------------------------------------- verify ---
 if [ -f "$SUMS" ]; then
   HASH="$(sha256_of "$PKG")"
-  if grep -qi "^$HASH " "$SUMS"; then say "Checksum verified."
-  else die "the download's SHA-256 ($HASH) is not in SHA256SUMS.txt; nothing installed"; fi
+  # The line has to name a package of this kind too: another file of the same
+  # release has a listed checksum as well.
+  LISTED="$(grep -i "^$HASH " "$SUMS" || true)"
+  case "$LISTED" in
+    *"$SUFFIX") say "Checksum verified." ;;
+    "") die "the download's SHA-256 ($HASH) is not in SHA256SUMS.txt; nothing installed" ;;
+    *) die "SHA256SUMS.txt lists the download as another file ($LISTED); nothing installed" ;;
+  esac
 elif [ -n "$FROM" ]; then
   say "No SHA256SUMS.txt next to the package; skipping the checksum (local files)."
 fi
@@ -167,10 +197,24 @@ case "$KIND" in
   dmg)
     MNT="$TMP/mnt"
     mkdir -p "$MNT"
-    hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$PKG" >/dev/null
-    rm -rf "/Applications/$APP_NAME.app"
-    cp -R "$MNT/$APP_NAME.app" /Applications/
-    hdiutil detach "$MNT" >/dev/null
+    hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$PKG" >/dev/null || die "could not open the disk image"
+    # Copy first, swap after: a full disk or a refused copy must not leave
+    # the user with no app at all.
+    STAGED="/Applications/.$APP_NAME.installing.app"
+    rm -rf "$STAGED"
+    cp -R "$MNT/$APP_NAME.app" "$STAGED" || die "could not copy the app to /Applications; the installed version, if any, is untouched"
+    APP="/Applications/$APP_NAME.app"
+    OLD="/Applications/.$APP_NAME.old.app"
+    rm -rf "$OLD"
+    if [ -e "$APP" ]; then mv "$APP" "$OLD" || die "could not replace $APP; it is untouched"; fi
+    if ! mv "$STAGED" "$APP"; then
+      if [ -e "$OLD" ]; then mv "$OLD" "$APP"; fi
+      die "could not put the new version in /Applications; the installed version, if any, is untouched"
+    fi
+    STAGED=""
+    rm -rf "$OLD"
+    hdiutil detach "$MNT" >/dev/null || true
+    MNT=""
     # The build is not notarized. Clearing the quarantine flag is what
     # "Open Anyway" in System Settings does; the checksum above stands in for
     # the signature check Gatekeeper would otherwise do.
@@ -206,3 +250,6 @@ esac
 if [ "$OS" = Linux ] && ! command -v gnome-keyring-daemon >/dev/null 2>&1 && ! command -v kwalletd6 >/dev/null 2>&1 && ! command -v kwalletd5 >/dev/null 2>&1 && ! command -v keepassxc >/dev/null 2>&1; then
   say "Note: no Secret Service provider was found (GNOME Keyring, KWallet or KeePassXC). Mr. Usage needs one to store keys."
 fi
+}
+
+main "$@"

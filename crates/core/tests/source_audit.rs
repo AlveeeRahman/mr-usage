@@ -33,12 +33,69 @@ fn sources() -> Vec<(PathBuf, String)> {
         .collect()
 }
 
-/// Drop `#[cfg(test)] mod tests { ... }` blocks, which may print or unwrap.
-fn without_tests(text: &str) -> &str {
-    match text.find("#[cfg(test)]\nmod tests") {
-        Some(i) => &text[..i],
-        None => text,
+/// Blank out `#[cfg(test)] mod tests { ... }` blocks, which may print or
+/// unwrap. The code after such a block is still checked, and line numbers stay
+/// what they are. rustfmt puts a block's closing brace at the block's own
+/// indent, which CI enforces.
+fn without_tests(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut lines = text.lines().peekable();
+    let mut closing: Option<String> = None;
+    while let Some(line) = lines.next() {
+        if let Some(end) = &closing {
+            if line == end.as_str() {
+                closing = None;
+            }
+        } else if line.trim() == "#[cfg(test)]" && lines.peek().is_some_and(|l| l.trim_start().starts_with("mod ") && l.ends_with('{')) {
+            let indent = &line[..line.len() - line.trim_start().len()];
+            closing = Some(format!("{indent}}}"));
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
     }
+    assert!(closing.is_none(), "a test module without an end");
+    out
+}
+
+/// The text of every call of one of `macros` in `code`, over as many lines as
+/// it takes, with the line it starts on.
+fn macro_calls<'a>(code: &'a str, macros: &[&str]) -> Vec<(usize, &'a str)> {
+    let mut calls = Vec::new();
+    for name in macros {
+        for (at, _) in code.match_indices(name) {
+            let rest = &code[at..];
+            let mut depth = 0usize;
+            let end = rest.char_indices().find_map(|(i, c)| {
+                match c {
+                    '(' | '[' | '{' => depth += 1,
+                    ')' | ']' | '}' => {
+                        depth = depth.saturating_sub(1);
+                        if depth == 0 {
+                            return Some(i + 1);
+                        }
+                    }
+                    _ => {}
+                }
+                None
+            });
+            let line = code[..at].lines().count().max(1);
+            calls.push((line, &rest[..end.unwrap_or(rest.len())]));
+        }
+    }
+    calls
+}
+
+#[test]
+fn the_audit_sees_split_calls_and_code_after_tests() {
+    let code = "fn a() {\n    format!(\n        \"{}\",\n        key.expose_secret()\n    );\n}\n";
+    let calls = macro_calls(code, &["format!"]);
+    assert_eq!(calls.len(), 1);
+    assert!(calls[0].1.contains("expose_secret"), "{calls:?}");
+    let text = "fn a() {}\n\n#[cfg(test)]\nmod tests {\n    fn t() { println!() }\n}\n\nfn b() { println!() }\n";
+    let kept = without_tests(text);
+    assert!(!kept.contains("fn t()") && kept.contains("fn b() { println!() }"), "{kept}");
+    assert_eq!(kept.lines().count(), text.lines().count());
 }
 
 const SECRET_TYPES: &[&str] = &["SecretString", "SecretBox", "Zeroizing"];
@@ -126,12 +183,13 @@ fn exposed_secrets_never_reach_format_or_log_macros() {
         "anyhow!",
     ];
     for (path, text) in sources() {
-        for (n, line) in without_tests(&text).lines().enumerate() {
-            if line.contains("expose_secret") {
-                for m in macros {
-                    assert!(!line.contains(m), "{}:{}: expose_secret() next to `{m}`", path.display(), n + 1);
-                }
-            }
+        let code = without_tests(&text);
+        for (line, call) in macro_calls(&code, &macros) {
+            assert!(
+                !call.contains("expose_secret"),
+                "{}:{line}: expose_secret() inside {call}",
+                path.display()
+            );
         }
     }
 }

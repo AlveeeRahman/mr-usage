@@ -18,6 +18,7 @@ permissions:
 jobs:
   sign:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write # upload the signature bundle
       id-token: write # Sigstore keyless signing

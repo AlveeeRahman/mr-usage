@@ -65,6 +65,14 @@ try:
     check("window.__TAURI__ global is absent", js("return typeof window.__TAURI__") == "undefined")
     shot("01-empty.png")
 
+    # A provider with an extra setting: updates from the poller must not wipe
+    # what the user is typing. Changing the interval sends one per provider.
+    js("const s=document.getElementById('add-provider'); s.value='azurequantum'; s.dispatchEvent(new Event('change'));")
+    js("document.getElementById('add-config').value = 'half typed';")
+    js("const i=document.getElementById('poll-interval'); i.value='900'; i.dispatchEvent(new Event('change'));")
+    wait_for("return document.getElementById('settings-status').textContent==='Saved.'", 10)
+    time.sleep(1)
+    check("an update keeps a half-typed identifier", js("return document.getElementById('add-config').value") == "half typed")
     js("const s=document.getElementById('add-provider'); s.value='serpapi'; s.dispatchEvent(new Event('change'));")
     check("endpoint shown before saving", js("return document.getElementById('add-endpoint').textContent") == "https://serpapi.com/account.json")
     req("POST", f"/session/{sid}/element/{el('#add-key')}/value", {"text": KEY})

@@ -40,7 +40,8 @@ function Get-Helpers {
 
 # --- install ---
 if ($Kind -eq 'nsis') {
-  Start-Process -FilePath $Installer -ArgumentList '/S' -Wait
+  $p = Start-Process -FilePath $Installer -ArgumentList '/S' -Wait -PassThru
+  if ($p.ExitCode -ne 0) { Fail "installer exit code $($p.ExitCode)" }
 } else {
   $p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$Installer`"", '/qn', '/norestart' -Wait -PassThru
   if ($p.ExitCode -ne 0) { Fail "msiexec install exit code $($p.ExitCode)" }
@@ -90,7 +91,8 @@ foreach ($how in 'close', 'taskkill', 'close') {
 # --- uninstall ---
 if ($Kind -eq 'nsis') {
   $uninstaller = ($entry.UninstallString -replace '"', '')
-  Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait
+  $p = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+  if ($p.ExitCode -ne 0) { Fail "uninstaller exit code $($p.ExitCode)" }
 } else {
   $p = Start-Process -FilePath msiexec.exe -ArgumentList '/x', "`"$Installer`"", '/qn', '/norestart' -Wait -PassThru
   if ($p.ExitCode -ne 0) { Fail "msiexec uninstall exit code $($p.ExitCode)" }

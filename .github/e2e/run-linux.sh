@@ -58,6 +58,10 @@ dbus-run-session -- bash -c '
   echo -n "e2e-only-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null || exit 70
   MR_USAGE_LOG=debug tauri-driver --native-driver "$(command -v WebKitWebDriver)" >"'"$OUT"'/app.log" 2>&1 &
   DRIVER=$!
+  # Another program on the port would answer in its place, and the run would
+  # test that program.
+  sleep 1
+  kill -0 $DRIVER 2>/dev/null || { echo "tauri-driver did not start:"; cat "'"$OUT"'/app.log"; exit 71; }
   # tauri-driver takes a moment to listen; a cold runner takes longer than a warm laptop.
   for _ in $(seq 1 60); do
     curl -fsS http://127.0.0.1:4444/status >/dev/null 2>&1 && break
@@ -70,6 +74,7 @@ dbus-run-session -- bash -c '
   exit $rc
 ' || DRIVE_RC=$?
 [ "$DRIVE_RC" = 70 ] && fail "gnome-keyring-daemon did not start or unlock"
+[ "$DRIVE_RC" = 71 ] && fail "tauri-driver did not start, or port 4444 is taken"
 [ "$DRIVE_RC" = 0 ] || fail "drive.py exited with code $DRIVE_RC"
 
 FAILED="$(python3 -I - "$OUT/results.json" <<'PY' || true

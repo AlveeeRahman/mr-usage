@@ -24,3 +24,7 @@ reason = "zbus_names unmaintained, folded into zbus 6; same path as RUSTSEC-2026
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0372"
 reason = "zvariant_derive unmaintained, folded into zbus 6; same path as RUSTSEC-2026-0370 (FOLLOWUPS 17)"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+reason = "chrono unmaintained; in Cargo.lock only as an optional dependency of serde_with (via tauri-utils) and never compiled; no patched version (FOLLOWUPS 17)"
