@@ -41,15 +41,17 @@ pub fn create_main(app: &mut App, saved: Option<WindowGeometry>) -> tauri::Resul
     let areas = work_areas(app);
     let spot = saved.map_or_else(|| first(&areas), |g| place(g, &areas));
     let maximized = saved.is_some_and(|g| g.maximized);
+    // The builder only takes logical positions, which can mean two places when
+    // Windows scales screens differently. There the window is moved after it
+    // is made, and shown then. Without a place to go back to it shows at once,
+    // because the very first start can take the webview several seconds.
+    let move_first = PHYSICAL_POSITIONS && (spot.at.is_some() || maximized);
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("Mr. Usage")
         .inner_size(spot.width, spot.height)
         .min_inner_size(f64::from(MIN_WINDOW_WIDTH), f64::from(MIN_WINDOW_HEIGHT));
     if PHYSICAL_POSITIONS {
-        // The builder only takes logical positions, which can mean two places
-        // when screens are scaled differently. The window is moved below,
-        // before it is shown.
-        builder = builder.visible(false);
+        builder = builder.visible(!move_first);
     } else {
         if let Some((x, y)) = spot.at {
             builder = builder.position(x, y);
@@ -70,7 +72,7 @@ pub fn create_main(app: &mut App, saved: Option<WindowGeometry>) -> tauri::Resul
     };
 
     let window = builder.build()?;
-    if PHYSICAL_POSITIONS {
+    if move_first {
         if let Some((x, y)) = spot.at {
             #[allow(clippy::cast_possible_truncation)]
             log_failure(
