@@ -58,9 +58,11 @@ function Stop-App {
 
 # A copy in use: a saved key, every setting changed, the window open.
 function Use-Old($version) {
+  # 1.0 had xAI, and later versions do not.
+  & cmdkey.exe /generic:xai.mr-usage /user:xai /pass:left-over | Out-Null
   Is '1.0 is installed' ((Entries).DisplayVersion -join ',') $version
   New-Item -ItemType Directory -Force (Split-Path (Settings)) | Out-Null
-  '{"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],"view":"pinned","providerConfig":{"azurequantum":"kept/as/typed"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}' |
+  '{"pollIntervalSecs":900,"enabled":["serpapi","xai"],"theme":"dark","pinned":["tavily","xai","serpapi"],"collapsed":["tavily","xai"],"view":"pinned","providerConfig":{"azurequantum":"kept/as/typed","xai":"team"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}' |
     Set-Content (Settings) -NoNewline
   Start-App
 }
@@ -74,6 +76,7 @@ function Check-New($where) {
   Is 'and it is the new version' ($x[0].VersionInfo.ProductVersion) $Want
   $s = Get-Content (Settings) -Raw | ConvertFrom-Json
   Is 'settings are unchanged' "$($s.pollIntervalSecs) $($s.theme) $($s.view) $($s.pinned -join ',') $($s.collapsed -join ',') $($s.providerConfig.azurequantum) $($s.enabled -join ',')" '900 dark pinned tavily,serpapi tavily kept/as/typed serpapi'
+  Is 'the key of a provider that left is gone' (Until 20 { -not ((& cmdkey.exe /list) -match 'xai\.mr-usage') }) $true
   # With nothing enabled, a start turns on the providers whose key it can read.
   if ((Running).Count) { Stop-App }
   $s = Get-Content (Settings) -Raw | ConvertFrom-Json
@@ -86,6 +89,9 @@ function Check-New($where) {
 
 # Credential Manager, under the name the app uses.
 & cmdkey.exe /generic:serpapi.mr-usage /user:serpapi "/pass:update-$([guid]::NewGuid().ToString('N'))" | Out-Null
+
+# An earlier setup.exe leaves its folder in the registry, and an .msi goes there.
+Remove-Item 'HKCU:\Software\github\Mr. Usage' -Recurse -ErrorAction SilentlyContinue
 
 $script:Case = 'msi over msi'
 Start-Process -FilePath msiexec.exe -ArgumentList '/i', "`"$Work\old\Mr.Usage_1.0.0_x64_en-US.msi`"", '/qn', '/norestart' -Wait
