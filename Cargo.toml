@@ -17,12 +17,12 @@ repository = "https://github.com/AlveeeRahman/mr-usage"
 async-trait = "=0.1.92"
 base64 = "=0.23.1"
 gtk = "=0.18.2"
-jiff = { version = "=0.2.38", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo", "tzdb-concatenated"] }
+jiff = { version = "=1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo", "tzdb-concatenated"] }
 keyring = { version = "=4.2.0", default-features = false, features = ["v1"] }
 libc = "=0.2.190"
 notify-rust = "=4.18.2"
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider"] }
-rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 secrecy = { version = "=0.10.3", features = ["serde"] }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
@@ -30,10 +30,10 @@ tauri = { version = "=2.12.4", features = [] }
 tauri-plugin-single-instance = "=2.5.5"
 tauri-build = { version = "=2.7.3", features = [] }
 thiserror = "=2.0.21"
-tokio = { version = "=1.53.3", features = ["rt-multi-thread", "macros", "time", "sync", "signal"] }
-tracing = { version = "=0.1.44", default-features = false, features = ["std"] }
-tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "std"] }
-zeroize = { version = "=1.9.1", features = ["std"] }
+tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "time", "sync", "signal"] }
+tracing = { version = "=0.1.45", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "=0.3.24", default-features = false, features = ["fmt", "std"] }
+zeroize = { version = "=1.9.2", features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
