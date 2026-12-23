@@ -102,6 +102,6 @@ Do not push a change to any file under `.github/workflows/` to `main` while a re
 
 ### Delivery rehearsal
 
-Run the same workflow by hand (Actions → release → Run workflow, or `gh workflow run release.yml --ref main`). It builds a throwaway draft named `v0.0.0-ci.<run number>`, runs the checksum and install jobs against it, and deletes the draft at the end. Nothing is published and no git tag is created. Use it after changing the bundler config, the install scripts or the release workflow itself. It costs four build runners, two of them macOS.
+Run the same workflow by hand (Actions → release → Run workflow, or `gh workflow run release.yml --ref main`). It builds a throwaway draft named `v0.0.0-ci.<run number>`, runs the checksum and install jobs against it, and deletes the draft and the built files at the end. No release is published and no git tag is created. The provenance and signing steps are skipped, because both write to a public log that cannot be edited, so they first run on the real draft, before anyone publishes it. The run's page and its log are public like every other run, and a signed-in GitHub user can fetch the built files from it until the last job removes them. Use it after changing the bundler config, the install scripts or the release workflow itself. It costs four build runners, two of them macOS.
 
 The scripts find a draft through `GH_TOKEN`: `install.sh` then downloads with `gh`, and `install.ps1` reads the API asset URLs. Users never set that variable and take the public download path.
