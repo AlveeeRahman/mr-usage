@@ -6,11 +6,21 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ### Added
 
+- Fifteen more providers, fifty-nine in all.
+  - LLM inference: OpenAI (spend this month), Venice AI, OpenUncensored, Ollama, Poe and NanoGPT.
+  - Speech and media: Higgsfield, Kling AI, WaveSpeedAI, Meshy, Fish Audio, Soniox and Gradium.
+  - Search and scraping: You.com.
+  - SEO and marketing: OpenSEO.
 - Signed downloads. The checksum list of every release is signed, and each installer carries a build attestation. SECURITY.md shows how to verify a download.
 
 ### Fixed
 
 - A web address nested inside another one could reach the log with its credentials and query string intact.
+- The README said no provider needs a special key. xAI needs a Management key for its balance, and the new OpenAI card needs an API Platform organization Admin key.
+
+### Security
+
+- vite, serde and serde_json are updated past published advisories and a withdrawn release.
 
 ## [1.0.0] - 2026-10-17
 

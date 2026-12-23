@@ -1,0 +1,24 @@
+{
+  "code": 0,
+  "message": "string",
+  "request_id": "string",
+  "data": {
+    "code": 0,
+    "msg": "string",
+    "resource_pack_subscribe_infos": [
+      {
+        "resource_pack_name": "Video Generation - 10,000 entries",
+        "resource_pack_id": "509f3fd3d4ab4a3f9eec5db27aa44f27",
+        "resource_pack_type": "decreasing_total",
+        "resource_pack_tier": "flagship",
+        "resource_pack_applicable_models": "Available only for Kling 4.0 and Kling 4.0 Flash",
+        "total_quantity": 200.0,
+        "remaining_quantity": 118.0,
+        "purchase_time": 1726124664368,
+        "effective_time": 1726124664368,
+        "invalid_time": 1727366400000,
+        "status": "expired"
+      }
+    ]
+  }
+}

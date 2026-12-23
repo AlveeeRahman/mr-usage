@@ -1,6 +1,6 @@
 # Test fixtures
 
-Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers and 2026-10-17 for the rest. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
+Every file here is a response body copied verbatim from the vendor's own documentation, on 2026-10-16 for the first nine providers, 2026-10-17 for the next thirty-five and 2026-12-23 for the fifteen after `keywordseverywhere_200.json`. Where a vendor publishes no example, the file is the smallest body that matches the documented schema, and the table says so. If a vendor changes its documented example, replace the file and update `docs/SOURCES.md`.
 
 | File | Source |
 | --- | --- |
@@ -66,5 +66,20 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `dataforseo_200.json`, `dataforseo_200_40100.json` | https://docs.dataforseo.com/v3/appendix/user_data/ documents the fields but its example is drawn by a script and is not copyable, so the 200 is the smallest body matching the field table (built 2026-10-17); the 40100 body pairs the documented envelope with the message from https://docs.dataforseo.com/v3/appendix/errors/. The 200 carries `login` `demo@example.com` and a task UUID; a test asserts neither survives. |
 | `majestic_200.json` | https://developer-support.majestic.com/api/commands/get-subscription-info.shtml ("JSON response"). Contains `ServerName`, `UniqueIndexID`, `CustomerID`, `SubscriptionID`, plan codes and titles; a test asserts none survive parsing. |
 | `keywordseverywhere_200.json` | https://api.keywordseverywhere.com/docs/miscellaneous/get_credits.md ("Sample Success Response"). |
+| `youcom_200.json` | https://you.com/docs/api-reference/billing/get-account-balance (200 example). `data.id` identifies the account; a test asserts it does not survive. |
+| `venice_200.json` | https://docs.venice.ai/api-reference/endpoint/api_keys/rate_limits gives an example for each field and no whole body, so this is those examples assembled to the schema. |
+| `openuncensored_200.json` | https://openuncensored.com/docs ("credits" example response). No example error body is published; the tests build one from the documented schema. |
+| `ollama_200.json`, `ollama_200_legacy.json` | https://docs.ollama.com/api/balance (the two example responses). |
+| `poe_200.json` | https://creator.poe.com/api-reference/getCurrentBalance (200 example). |
+| `nanogpt_200.json` | https://docs.nano-gpt.com/api-reference/endpoint/check-balance gives an example for each field and no whole body, so this is those examples assembled to the schema. Contains a `nanoDepositAddress`; a test asserts it does not survive. |
+| `higgsfield_200.json`, `higgsfield_401.json` | https://docs.higgsfield.ai/docs/enterprise/usage-and-billing (example response) and https://docs.higgsfield.ai/docs/concepts/errors (401 body). The 200 carries a key id in `auth_method`; a test asserts it does not survive. |
+| `kling_200.json`, `kling_400.json` | https://kling.ai/document-api/api/assets/account-usage (response and error examples). The page annotates both with `//` comments, which JSON does not allow, so the comments are removed and nothing else is changed. A test asserts the pack id and name do not survive. |
+| `wavespeed_200.json` | https://wavespeed.ai/docs/check-balance (example response). |
+| `meshy_200.json` | https://docs.meshy.ai/api/v2/balance (example response). |
+| `openseo_200.json`, `openseo_403.json` | Not from the docs, which publish no example. Built from OpenSEO's own source at commit 0c8af8d: the 200 is what its MCP library answers for a `whoami` result, the 403 is the body `api-key-auth.ts` builds. The 200 carries an account email twice; a test asserts it does not survive. |
+| `openai_200.json` | https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs/ (keys and values of the default example). |
+| `fishaudio_200.json`, `fishaudio_401.json` | https://docs.fish.audio/api-reference/endpoint/wallet/get-api-credit (keys and values of the 200 and 401 examples). The 200 carries `_id` and `user_id`; a test asserts neither survives. |
+| `soniox_200.json`, `soniox_401.json` | https://docs.soniox.com/api-reference/other/get_usage_summary (200 example) and https://docs.soniox.com/api-reference/errors (401 example). |
+| `gradium_200.json` | https://docs.gradium.ai/api-reference/endpoint/get-credits shows the schema and no example, so this is the smallest body matching it. |
 
 `serpapi_200.json` contains the strings `SECRET_API_KEY` and `demo@serpapi.com` exactly as SerpApi documents them. A test asserts that neither string survives parsing.

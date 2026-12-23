@@ -1,0 +1,7 @@
+{
+  "remaining_credits": 42000,
+  "allocated_credits": 100000,
+  "billing_period": "2026-12",
+  "next_rollover_date": "2027-01-01",
+  "plan_name": "Example"
+}

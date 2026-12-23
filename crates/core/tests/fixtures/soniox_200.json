@@ -1,0 +1,235 @@
+{
+  "total": {
+    "model": null,
+    "days": [
+      "2026-04-01",
+      "2026-04-02"
+    ],
+    "total_cost_usd": "0.2567250000",
+    "total_input_cost_usd": "0.0415500000",
+    "total_output_cost_usd": "0.2151750000",
+    "total_duration_cost_usd": "0.0000000000",
+    "total_api_cost_usd": "0.2567250000",
+    "total_playground_cost_usd": "0.0000000000",
+    "cost_usd": [
+      "0.1711500000",
+      "0.0855750000"
+    ],
+    "input_cost_usd": [
+      "0.0277000000",
+      "0.0138500000"
+    ],
+    "output_cost_usd": [
+      "0.1434500000",
+      "0.0717250000"
+    ],
+    "duration_cost_usd": [
+      "0.0000000000",
+      "0.0000000000"
+    ],
+    "api_cost_usd": [
+      "0.1711500000",
+      "0.0855750000"
+    ],
+    "playground_cost_usd": [
+      "0.0000000000",
+      "0.0000000000"
+    ],
+    "total_num_requests": 285,
+    "total_input_text_tokens": 4800,
+    "total_input_audio_tokens": 15000,
+    "total_input_audio_duration_ms": 1800000,
+    "total_output_text_tokens": 10800,
+    "total_output_audio_tokens": 8250,
+    "total_output_audio_duration_ms": 990000,
+    "total_duration_ms": 0,
+    "num_requests": [
+      190,
+      95
+    ],
+    "input_text_tokens": [
+      3200,
+      1600
+    ],
+    "input_audio_tokens": [
+      10000,
+      5000
+    ],
+    "input_audio_duration_ms": [
+      1200000,
+      600000
+    ],
+    "output_text_tokens": [
+      7200,
+      3600
+    ],
+    "output_audio_tokens": [
+      5500,
+      2750
+    ],
+    "output_audio_duration_ms": [
+      660000,
+      330000
+    ],
+    "duration_ms": [
+      0,
+      0
+    ]
+  },
+  "models": [
+    {
+      "model": "stt-async-v6",
+      "days": [
+        "2026-04-01",
+        "2026-04-02"
+      ],
+      "total_cost_usd": "0.0613500000",
+      "total_input_cost_usd": "0.0235500000",
+      "total_output_cost_usd": "0.0378000000",
+      "total_duration_cost_usd": "0.0000000000",
+      "total_api_cost_usd": "0.0613500000",
+      "total_playground_cost_usd": "0.0000000000",
+      "cost_usd": [
+        "0.0409000000",
+        "0.0204500000"
+      ],
+      "input_cost_usd": [
+        "0.0157000000",
+        "0.0078500000"
+      ],
+      "output_cost_usd": [
+        "0.0252000000",
+        "0.0126000000"
+      ],
+      "duration_cost_usd": [
+        "0.0000000000",
+        "0.0000000000"
+      ],
+      "api_cost_usd": [
+        "0.0409000000",
+        "0.0204500000"
+      ],
+      "playground_cost_usd": [
+        "0.0000000000",
+        "0.0000000000"
+      ],
+      "total_num_requests": 60,
+      "total_input_text_tokens": 300,
+      "total_input_audio_tokens": 15000,
+      "total_input_audio_duration_ms": 1800000,
+      "total_output_text_tokens": 10800,
+      "total_output_audio_tokens": 0,
+      "total_output_audio_duration_ms": 0,
+      "total_duration_ms": 0,
+      "num_requests": [
+        40,
+        20
+      ],
+      "input_text_tokens": [
+        200,
+        100
+      ],
+      "input_audio_tokens": [
+        10000,
+        5000
+      ],
+      "input_audio_duration_ms": [
+        1200000,
+        600000
+      ],
+      "output_text_tokens": [
+        7200,
+        3600
+      ],
+      "output_audio_tokens": [
+        0,
+        0
+      ],
+      "output_audio_duration_ms": [
+        0,
+        0
+      ],
+      "duration_ms": [
+        0,
+        0
+      ]
+    },
+    {
+      "model": "tts-rt-v1",
+      "days": [
+        "2026-04-01",
+        "2026-04-02"
+      ],
+      "total_cost_usd": "0.1953750000",
+      "total_input_cost_usd": "0.0180000000",
+      "total_output_cost_usd": "0.1773750000",
+      "total_duration_cost_usd": "0.0000000000",
+      "total_api_cost_usd": "0.1953750000",
+      "total_playground_cost_usd": "0.0000000000",
+      "cost_usd": [
+        "0.1302500000",
+        "0.0651250000"
+      ],
+      "input_cost_usd": [
+        "0.0120000000",
+        "0.0060000000"
+      ],
+      "output_cost_usd": [
+        "0.1182500000",
+        "0.0591250000"
+      ],
+      "duration_cost_usd": [
+        "0.0000000000",
+        "0.0000000000"
+      ],
+      "api_cost_usd": [
+        "0.1302500000",
+        "0.0651250000"
+      ],
+      "playground_cost_usd": [
+        "0.0000000000",
+        "0.0000000000"
+      ],
+      "total_num_requests": 225,
+      "total_input_text_tokens": 4500,
+      "total_input_audio_tokens": 0,
+      "total_input_audio_duration_ms": 0,
+      "total_output_text_tokens": 0,
+      "total_output_audio_tokens": 8250,
+      "total_output_audio_duration_ms": 990000,
+      "total_duration_ms": 0,
+      "num_requests": [
+        150,
+        75
+      ],
+      "input_text_tokens": [
+        3000,
+        1500
+      ],
+      "input_audio_tokens": [
+        0,
+        0
+      ],
+      "input_audio_duration_ms": [
+        0,
+        0
+      ],
+      "output_text_tokens": [
+        0,
+        0
+      ],
+      "output_audio_tokens": [
+        5500,
+        2750
+      ],
+      "output_audio_duration_ms": [
+        660000,
+        330000
+      ],
+      "duration_ms": [
+        0,
+        0
+      ]
+    }
+  ]
+}
