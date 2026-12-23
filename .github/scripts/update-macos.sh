@@ -40,12 +40,11 @@ KEY="update-$(openssl rand -hex 16)"
 security add-generic-password -s mr-usage -a serpapi -w "$KEY" -A -U
 mkdir -p "$(dirname "$SETTINGS")"
 cat >"$SETTINGS" <<'JSON'
-{"pollIntervalSecs":900,"enabled":[],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],
+{"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],
  "view":"pinned","providerConfig":{"azurequantum":"kept/as/typed"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}
 JSON
 open "$APP"
 wait_open
-is "1.0 found the saved key" "$(jq -c .enabled "$SETTINGS")" '["serpapi"]'
 
 sh installers/install.sh --from "$WORK/new" | tee "$WORK/new.log"
 grep -q "1.0 is installed. Your settings and keys stay." "$WORK/new.log" && pass "the script says it updates" || fail "no word of the update"

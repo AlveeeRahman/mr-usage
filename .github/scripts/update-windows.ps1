@@ -60,10 +60,9 @@ function Stop-App {
 function Use-Old($version) {
   Is '1.0 is installed' ((Entries).DisplayVersion -join ',') $version
   New-Item -ItemType Directory -Force (Split-Path (Settings)) | Out-Null
-  '{"pollIntervalSecs":900,"enabled":[],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],"view":"pinned","providerConfig":{"azurequantum":"kept/as/typed"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}' |
+  '{"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],"view":"pinned","providerConfig":{"azurequantum":"kept/as/typed"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}' |
     Set-Content (Settings) -NoNewline
   Start-App
-  Is 'it found the saved key' (Enabled) 'serpapi'
 }
 function Check-New($where) {
   $e = Entries

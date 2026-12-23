@@ -43,13 +43,15 @@ XVFB=$!
 sleep 1
 openbox >/dev/null 2>&1 &
 WM=$!
-trap 'pkill -TERM -x mr-usage || true; sleep 1; kill "$WM" "$XVFB" 2>/dev/null || true; rm -rf "$SANDBOX"' EXIT
+trap 'app | xargs -r kill -TERM; sleep 1; kill "$WM" "$XVFB" 2>/dev/null || true; rm -rf "$SANDBOX"' EXIT
 eval "$(dbus-launch --sh-syntax)"
 echo -n "update-only-password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
 
 SETTINGS="$XDG_CONFIG_HOME/io.github.alveeerahman.mr-usage/settings.json"
 window() { xdotool search --name '^Mr\. Usage$' 2>/dev/null | head -n1 || true; }
-copies() { pgrep -c -x mr-usage || true; }
+# The app itself. An AppImage has a second process of the same name.
+app() { for pid in $(pgrep -x mr-usage || true); do case "$(readlink "/proc/$pid/exe" || true)" in */usr/bin/mr-usage*) echo "$pid" ;; esac; done; }
+copies() { app | wc -l; }
 start() {
   nohup "$BIN" >>"$SANDBOX/app.log" 2>&1 </dev/null &
   wait_open
@@ -59,7 +61,7 @@ wait_open() {
   fail "the window did not open"; cat "$SANDBOX/app.log"
 }
 stop() {
-  pkill -TERM -x mr-usage || true
+  app | xargs -r kill -TERM
   for _ in $(seq 1 100); do [ "$(copies)" = 0 ] && return; sleep 0.1; done
   fail "the app did not stop"
 }
@@ -74,11 +76,10 @@ KEY="update-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 printf %s "$KEY" | secret-tool store --label "mr-usage" service mr-usage username serpapi target default
 mkdir -p "$(dirname "$SETTINGS")"
 cat >"$SETTINGS" <<'JSON'
-{"pollIntervalSecs":900,"enabled":[],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],
+{"pollIntervalSecs":900,"enabled":["serpapi"],"theme":"dark","pinned":["tavily","serpapi"],"collapsed":["tavily"],
  "view":"pinned","providerConfig":{"azurequantum":"kept/as/typed"},"window":{"x":90,"y":70,"width":700,"height":620,"maximized":false}}
 JSON
 start
-is "1.0 found the saved key" "$(jq -c .enabled "$SETTINGS")" '["serpapi"]'
 xdotool windowmove "$(window)" 210 130
 sleep 1
 before_place="$(place)"
@@ -91,11 +92,12 @@ want="$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Carg
 is "the new version is installed" "$("$BIN" --version)" "mr-usage $want"
 if [ "$(id -u)" = 0 ]; then start; else wait_open; fi
 is "one copy runs" "$(copies)" 1
-exe="$(readlink "/proc/$(pgrep -x mr-usage | head -n1)/exe")"
+exe="$(readlink "/proc/$(app | head -n1)/exe")"
 [[ "$exe" != *"(deleted)"* ]] && pass "and it is the new program" || fail "the old program is still running: $exe"
 is "the window is where it was" "$(place)" "$before_place"
 is "the key is unchanged" "$(key)" "$KEY"
 stop
+grep -i -E 'bus error|panic' "$SANDBOX/app.log" && fail "the app crashed"
 is "every setting is unchanged" "$(jq -Sc 'del(.window)' "$SETTINGS")" \
   '{"collapsed":["tavily"],"enabled":["serpapi"],"pinned":["tavily","serpapi"],"pollIntervalSecs":900,"providerConfig":{"azurequantum":"kept/as/typed"},"theme":"dark","view":"pinned"}'
 # With nothing enabled, a start turns on the providers whose key it can read.

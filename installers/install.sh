@@ -78,15 +78,28 @@ older_than() { # a b: is a older than b?
 # The old program would go on running after its files are replaced, and opening
 # the app again would only bring that old window forward.
 WAS_OPEN=0
-close_app() {
-  command -v pkill >/dev/null 2>&1 || return 0
+app_pids() {
+  command -v pgrep >/dev/null 2>&1 || return 0
   # Only this user's copy, or everyone's when run as root.
   if [ "$(id -u)" = 0 ]; then set -- -x mr-usage; else set -- -u "$(id -u)" -x mr-usage; fi
-  pkill -TERM "$@" 2>/dev/null || return 0
+  for pid in $(pgrep "$@" || true); do
+    # An installed AppImage runs a second process with the same name, which
+    # holds the app's files. Stopping that one would crash the app.
+    if [ "$OS" = Linux ]; then
+      case "$(readlink "/proc/$pid/exe" 2>/dev/null)" in */usr/bin/mr-usage*) ;; *) continue ;; esac
+    fi
+    printf '%s\n' "$pid"
+  done
+}
+close_app() {
+  PIDS="$(app_pids)"
+  [ -n "$PIDS" ] || return 0
   WAS_OPEN=1
   say "Closing $APP_NAME for the update..."
+  # shellcheck disable=SC2086 # one word per process
+  kill -TERM $PIDS 2>/dev/null || true
   tries=0
-  while pgrep "$@" >/dev/null 2>&1; do
+  while [ -n "$(app_pids)" ]; do
     tries=$((tries + 1))
     [ "$tries" -le 15 ] || die "$APP_NAME is still open. Close it and run this again; nothing was changed"
     sleep 1
