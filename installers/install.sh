@@ -84,9 +84,10 @@ app_pids() {
   if [ "$(id -u)" = 0 ]; then set -- -x mr-usage; else set -- -u "$(id -u)" -x mr-usage; fi
   for pid in $(pgrep "$@" || true); do
     # An installed AppImage runs a second process with the same name, which
-    # holds the app's files. Stopping that one would crash the app.
+    # holds the app's files. Stopping that one would crash the app. The app
+    # itself lets nobody but root see where its program is, so no answer is it.
     if [ "$OS" = Linux ]; then
-      case "$(readlink "/proc/$pid/exe" 2>/dev/null)" in */usr/bin/mr-usage*) ;; *) continue ;; esac
+      case "$(readlink "/proc/$pid/exe" 2>/dev/null)" in "" | */usr/bin/mr-usage*) ;; *) continue ;; esac
     fi
     printf '%s\n' "$pid"
   done
