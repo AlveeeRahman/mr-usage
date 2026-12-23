@@ -11,8 +11,9 @@
 //! 200 body `{data: {accessPermitted, apiTier: {id, isCharged}, balances: {USD,
 //! DIEM, BUNDLED_CREDITS}, keyExpiration, nextEpochBegins, rateLimits: [...]}}`.
 //! `USD` and `BUNDLED_CREDITS` are dollars. `DIEM` is Venice's own token balance,
-//! renewed each epoch, so it is a line and never added to the dollars. None of
-//! the three is marked required.
+//! renewed each epoch, so it is a line and never added to the dollars. It is
+//! the main number only when there are no dollars. None of the three is marked
+//! required.
 //!
 //! Cost: the page states no price. It is a lookup, not inference.
 //!
@@ -128,18 +129,19 @@ pub(crate) fn parse(status: StatusCode, retry_after: Option<Duration>, body: &[u
     let mut snapshot = Snapshot::at(now);
     let bundled = balances.bundled_credits.and_then(signed_cents).map(|(left, _)| left);
     let diem = balances.diem.filter(|d| d.is_finite() && *d >= 0.0);
-    if balances.usd.is_some() || bundled.is_some() {
-        let (left, owed) = balances.usd.and_then(signed_cents).unwrap_or_default();
-        snapshot.remaining = Some(left.saturating_add(bundled.unwrap_or(0)));
-        if owed > 0 {
-            snapshot.extra.push(("Owed".to_owned(), dollars(owed)));
-        }
-    } else if diem.is_some() {
-        // A DIEM-only account has no dollars to show.
+    let (left, owed) = balances.usd.and_then(signed_cents).unwrap_or_default();
+    let dollars_left = left.saturating_add(bundled.unwrap_or(0));
+    if dollars_left == 0 && diem.is_some_and(|d| d > 0.0) {
+        // An account that runs on DIEM alone reads zero dollars.
         snapshot.unit = Some(Unit::Credits);
         snapshot.remaining = count(diem);
+    } else if balances.usd.is_some() || bundled.is_some() || diem.is_some() {
+        snapshot.remaining = Some(dollars_left);
     } else {
         return Err(malformed());
+    }
+    if owed > 0 {
+        snapshot.extra.push(("Owed".to_owned(), dollars(owed)));
     }
     if let Some(bundled) = bundled.filter(|b| *b > 0) {
         snapshot.extra.push(("Bundled credits".to_owned(), dollars(bundled)));
@@ -201,6 +203,10 @@ mod tests {
         let s = run(StatusCode::OK, r#"{"data":{"balances":{"DIEM":12.75}}}"#).unwrap();
         assert_eq!((s.remaining, s.unit), (Some(12), Some(Unit::Credits)));
         assert_eq!(extra(&s, "DIEM left"), Some("12.75"));
+        let s = run(StatusCode::OK, r#"{"data":{"balances":{"USD":0,"DIEM":12.75}}}"#).unwrap();
+        assert_eq!((s.remaining, s.unit), (Some(12), Some(Unit::Credits)));
+        let s = run(StatusCode::OK, r#"{"data":{"balances":{"USD":0,"DIEM":0}}}"#).unwrap();
+        assert_eq!((s.remaining, s.unit), (Some(0), None));
     }
 
     #[test]

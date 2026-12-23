@@ -4,8 +4,8 @@ Last reviewed 2026-10-16. Update this file in the same commit as any change that
 
 ## What the app protects
 
-1. API keys for the 44 providers in the registry. A leaked key lets someone spend the user's credits.
-2. Account details the vendors echo back. SerpApi's account call returns the key and the account email in its response body. Hunter's returns the owner's name and email. OpenRouter's returns the first and last characters of the key as a label, plus user and workspace identifiers. The parsers leave these fields out of their structs, and `crates/core/tests/source_audit.rs` fails the build if a struct names one of them.
+1. API keys for the 55 providers in the registry. A leaked key lets someone spend the user's credits. Two do more: an xAI Management key can manage the team's keys, and an OpenSEO key can do what the user can do in OpenSEO through its MCP server. The app sends each to one fixed, read-only call.
+2. Account details the vendors echo back. SerpApi's account call returns the key and the account email in its response body. Hunter's returns the owner's name and email. OpenRouter's returns the first and last characters of the key as a label, plus user and workspace identifiers. OpenSEO's returns the account email and NanoGPT's a wallet address. The parsers leave these fields out of their structs, and `crates/core/tests/source_audit.rs` fails the build if a struct names one of them.
 3. Usage numbers. They are low value, but no record of them should outlive the day.
 
 ## Trust boundaries

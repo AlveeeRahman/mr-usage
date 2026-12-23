@@ -19,10 +19,10 @@ sitemap_url: https://alveeerahman.github.io/mr-usage/sitemap.xml
 primary_keyword: "desktop API credit monitor"
 
 title: "Mr. Usage: a desktop API credit monitor"
-description: "A desktop API credit monitor: see what you have left at 44 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain."
+description: "A desktop API credit monitor: see what you have left at 55 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain."
 
 # GitHub's About box takes at most 350 characters; this is the same text, shortened.
-about: "Desktop API credit monitor: see what you have left at 44 paid APIs (Firecrawl, SerpApi, OpenRouter, DeepSeek, ElevenLabs, RunPod, Ahrefs and more). Keys stay in your OS keychain. Rust, Tauri 2."
+about: "Desktop API credit monitor: see what you have left at 55 paid APIs (Firecrawl, SerpApi, OpenRouter, DeepSeek, ElevenLabs, RunPod, Ahrefs and more). Keys stay in your OS keychain. Rust, Tauri 2."
 
 version: "0.1.0"
 license_spdx: MIT OR Apache-2.0
@@ -33,7 +33,7 @@ author:
   url: https://github.com/AlveeeRahman
 
 # Facts that the README, the Pages <head> and the release notes repeat.
-providers: [Firecrawl, SerpApi, Elicit, Context7, Tavily, OpenRouter, Apify, Hunter, Runway, Brave Search, SearchApi.io, ScrapingBee, Bright Data, Linkup, Crawlbase, DeepSeek, Moonshot (Kimi), Vercel AI Gateway, Novita AI, fal.ai, SiliconFlow, xAI, ElevenLabs, Deepgram, D-ID, HeyGen, Stability AI, Black Forest Labs, Luma, Recraft, RunPod, Vast.ai, DigitalOcean, Azure Quantum, IBM Quantum, Ahrefs, Moz, Semrush, SE Ranking, Serpstat, Mangools, DataForSEO, Majestic, Keywords Everywhere]
+providers: [Firecrawl, SerpApi, Elicit, Context7, Tavily, OpenRouter, Apify, Hunter, Runway, Brave Search, SearchApi.io, ScrapingBee, Bright Data, Linkup, Crawlbase, DeepSeek, Moonshot (Kimi), Vercel AI Gateway, Novita AI, fal.ai, SiliconFlow, xAI, ElevenLabs, Deepgram, D-ID, HeyGen, Stability AI, Black Forest Labs, Luma, Recraft, RunPod, Vast.ai, DigitalOcean, Azure Quantum, IBM Quantum, Ahrefs, Moz, Semrush, SE Ranking, Serpstat, Mangools, DataForSEO, Majestic, Keywords Everywhere, You.com, Venice AI, OpenUncensored, Ollama, Poe, NanoGPT, Higgsfield, Kling AI, WaveSpeedAI, Meshy, OpenSEO]
 tauri: "2.12.4"
 key_storage: macOS Keychain, Windows Credential Manager, Linux Secret Service (service name "mr-usage")
 history: in memory only, wiped at local midnight and on exit
@@ -173,6 +173,39 @@ network_surfaces:
   - component: crates/core/src/providers/keywordseverywhere.rs
     hosts: [api.keywordseverywhere.com]
     purpose: "Keywords Everywhere: the documented usage endpoint https://api.keywordseverywhere.com/v1/account/credits, with the user's own key."
+  - component: crates/core/src/providers/youcom.rs
+    hosts: [api.you.com]
+    purpose: "You.com: the documented balance call https://api.you.com/v1/billing/account_balance, with the user's own key."
+  - component: crates/core/src/providers/venice.rs
+    hosts: [api.venice.ai]
+    purpose: "Venice AI: the documented balance call https://api.venice.ai/api/v1/api_keys/rate_limits, with the user's own key."
+  - component: crates/core/src/providers/openuncensored.rs
+    hosts: [api.openuncensored.com]
+    purpose: "OpenUncensored: the documented balance call https://api.openuncensored.com/v1/credits, with the user's own key."
+  - component: crates/core/src/providers/ollama.rs
+    hosts: [ollama.com]
+    purpose: "Ollama: the documented balance call https://ollama.com/api/balance, with the user's own key."
+  - component: crates/core/src/providers/poe.rs
+    hosts: [api.poe.com]
+    purpose: "Poe: the documented balance call https://api.poe.com/usage/current_balance, with the user's own key."
+  - component: crates/core/src/providers/nanogpt.rs
+    hosts: [api.nano-gpt.com]
+    purpose: "NanoGPT: the documented balance call https://api.nano-gpt.com/api/check-balance, with the user's own key."
+  - component: crates/core/src/providers/higgsfield.rs
+    hosts: [api.higgsfield.ai]
+    purpose: "Higgsfield: the documented usage call https://api.higgsfield.ai/models/usage?start=<first of the month>&end=<now>&timeframe=month&bound_to_timeframe=false&limit=100, with the user's own key."
+  - component: crates/core/src/providers/kling.rs
+    hosts: [api-singapore.klingai.com]
+    purpose: "Kling AI: the documented balance call https://api-singapore.klingai.com/account/costs?start_time=<a year ago>&end_time=<now>, with the user's own key."
+  - component: crates/core/src/providers/wavespeed.rs
+    hosts: [api.wavespeed.ai]
+    purpose: "WaveSpeedAI: the documented balance call https://api.wavespeed.ai/api/v3/balance, with the user's own key."
+  - component: crates/core/src/providers/meshy.rs
+    hosts: [api.meshy.ai]
+    purpose: "Meshy: the documented balance call https://api.meshy.ai/openapi/v2/balance, with the user's own key."
+  - component: crates/core/src/providers/openseo.rs
+    hosts: [app.openseo.so]
+    purpose: "OpenSEO: the documented balance call https://app.openseo.so/mcp (a POST of one fixed request that names the whoami tool), with the user's own key."
 # GitHub allows 20. Lowercase words separated by hyphens, describing what the software
 # is rather than how good it is.
 topics:

@@ -48,6 +48,9 @@ use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 pub struct Higgsfield;
 
 const ENDPOINT: &str = "https://api.higgsfield.ai/models/usage";
+/// What the add form shows: the whole query, with the dates left open.
+const SHOWN: &str =
+    "https://api.higgsfield.ai/models/usage?start=<first of the month>&end=<now>&timeframe=month&bound_to_timeframe=false&limit=100";
 const HOST: &str = "api.higgsfield.ai";
 
 #[derive(Deserialize)]
@@ -94,7 +97,7 @@ impl Provider for Higgsfield {
     }
 
     fn endpoint(&self) -> &'static str {
-        ENDPOINT
+        SHOWN
     }
 
     fn allowed_host(&self) -> &'static str {

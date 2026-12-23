@@ -53,4 +53,9 @@ Recorded here instead of implemented. Anything that adds persistence or a networ
 
 ## Providers considered and not added
 
-29. Exa: usage is only in the Team Management API, which needs a service key and a key id and is enabled per team. ElevenLabs: `GET /v1/user/subscription` is documented but the page has no example response to use as a fixture. Bright Data, Zyte, Browser Use, You.com, Higgsfield: no documented endpoint returns the account's remaining balance.
+29. Checked on 2026-12-23 and not added:
+    - Admin, service or organization key needed: Exa, MiniMax, Cartesia, Parallel, OpenAI (its Costs endpoint reports spend and no balance). Anthropic's usage and cost pages say keys scoped to a single workspace do not work for those endpoints.
+    - No documented endpoint for what is left: Browser Use (the current v4 API has none), Browserbase and Together AI (usage or spend lines only).
+    - Response carries billing address and card details: DeepInfra.
+    - Documented, but with no example response: World Labs, Hedra, AI/ML API. World Labs is the next one to add.
+    - Not checked in full: Zyte, Groq, Replicate, Perplexity, Mistral, Fireworks, AssemblyAI, Leonardo, ScraperAPI, Scrapingdog.

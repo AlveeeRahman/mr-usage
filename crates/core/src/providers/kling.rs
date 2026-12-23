@@ -44,6 +44,8 @@ use crate::provider::{Category, Provider, ProviderError, Snapshot, Unit};
 pub struct Kling;
 
 const ENDPOINT: &str = "https://api-singapore.klingai.com/account/costs";
+/// What the add form shows: the whole query, with the times left open.
+const SHOWN: &str = "https://api-singapore.klingai.com/account/costs?start_time=<a year ago>&end_time=<now>";
 const HOST: &str = "api-singapore.klingai.com";
 const LOOKBACK: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 
@@ -101,7 +103,7 @@ impl Provider for Kling {
     }
 
     fn endpoint(&self) -> &'static str {
-        ENDPOINT
+        SHOWN
     }
 
     fn allowed_host(&self) -> &'static str {

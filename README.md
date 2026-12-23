@@ -16,12 +16,13 @@
 
 **Documentation**: [alveeerahman.github.io/mr-usage](https://alveeerahman.github.io/mr-usage/)
 
-**mr-usage** is one window that shows how much of each paid API you have left: 44 providers
+**mr-usage** is one window that shows how much of each paid API you have left: 55 providers
 across search and scraping, research and data, LLM inference, speech and media, compute,
 quantum and SEO, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod,
 Azure Quantum and Ahrefs. Every card reads the vendor's own documented usage endpoint with
-your ordinary key: no admin keys, no cookies, no private endpoints, and no call that costs
-money. Paste a key once.
+an API key you create there: no cookies, no private endpoints, and no call that costs money.
+An ordinary key is enough for every provider but xAI, which shows a balance only to a
+separate Management key. Paste a key once.
 It goes into the credential store your operating system already has (Keychain on macOS,
 Credential Manager on Windows, GNOME Keyring or KWallet on Linux) and never comes back to
 the window. The app has no account, no server and no analytics. The only thing it talks to
@@ -105,6 +106,7 @@ Every card has the same layout. The big figure is the main number: what you have
 | Bright Data | Main number: available funds in dollars. Details: usage costs pending for the next invoice (shown as spend), plus any credit and any prepayment on the account. |
 | Linkup | Main number: prepaid credit balance in dollars. Linkup reports no limit and no renewal date, so there are no details. |
 | Crawlbase | Main number: on a subscription, Crawling API credits left this month; on pay as you go, this month's bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month. |
+| You.com | Main number: API credit balance in dollars, shared by the whole organization when the key belongs to one. You.com reports no limit and no renewal date, so there are no details. |
 
 **Research and data**
 
@@ -125,6 +127,11 @@ Every card has the same layout. The big figure is the main number: what you have
 | Novita AI | Main number: spendable balance in dollars. When the account has a credit line, the main number counts down from that line. Details: the topped-up balance and any amount owed. |
 | SiliconFlow | Main number: total balance in dollars. Details: how much of it was granted by SiliconFlow and how much you topped up. |
 | xAI | Main number: the team's prepaid credit balance in dollars. Details: any amount owed. Postpaid usage and spending limits are not shown. The card needs your team id as a setting. |
+| Venice AI | Main number: dollars left, which is your US dollar balance plus any bundled plan credits. Details: the bundled credits, your DIEM balance and when it renews, when the key expires, and any amount owed. An account with DIEM and no dollars shows DIEM as the main number. |
+| OpenUncensored | Main number: dollars left to spend, after usage that has not been billed yet. Details: that unbilled usage, and any amount owed when the balance is below zero. |
+| Ollama | Main number: dollars left, which is the plan's included credits plus any you bought. With none bought, it counts down from the plan's allowance. Details: included and purchased credits separately, and when the period ends. An older plan shows the percentage left on its session or weekly limit, whichever is lower. |
+| Poe | Main number: points left, plan points and add-on points together. Poe reports no limit and no renewal date, so there are no details. |
+| NanoGPT | Main number: account balance in dollars. Details: the Nano (XNO) balance when you hold any, and any amount owed. |
 
 **Speech and media**
 
@@ -140,6 +147,10 @@ Every card has the same layout. The big figure is the main number: what you have
 | Black Forest Labs | Main number: credit balance, rounded down to a whole number. Details: the exact balance with its fraction, when it is not a whole number. |
 | Luma | Main number: Dream Machine credit balance in US dollars. Luma reports it in cents and the card converts it. |
 | Recraft | Main number: Recraft credits left. Recraft reports no limit or renewal date. |
+| Higgsfield | Main number: estimated spend this month in dollars, because Higgsfield documents no way to read a balance. Details: how many units were generated. Paste the key as KEY_ID:KEY_SECRET. |
+| Kling AI | Main number: units left, out of the total, across every resource pack in effect. Details: the first pack to expire, how many packs are in effect, and how many have not started yet. |
+| WaveSpeedAI | Main number: account balance in dollars. Details: any amount owed when the balance is below zero. |
+| Meshy | Main number: credits left to spend. Details: monthly credits, credits that do not expire, and when the monthly credits refresh. |
 
 **Compute**
 
@@ -169,8 +180,9 @@ Every card has the same layout. The big figure is the main number: what you have
 | DataForSEO | Main number: account balance in dollars. Details: how much you have deposited in total, how much you spent today, and the daily and per-minute spending limits. Paste your API login and password as one key in the form login:password. |
 | Majestic | Main number: retrieval units left, the units spent whenever backlinks are returned. The renewal date is the earliest subscription expiry. Details: analysis units, index item units, detailed reports left, how many subscriptions the account has, and whether one is active. |
 | Keywords Everywhere | Main number: prepaid credits left. Credits do not reset, so there is no limit and no renewal date. |
+| OpenSEO | Main number: credits left, plan and purchased together. Details: what they are worth in dollars. |
 
-Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to 24 hours, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7 and Hunter document the call as free, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
+Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to 24 hours, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI and Meshy document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
 
 ## What it keeps, and where
 
@@ -224,7 +236,7 @@ This removes the keys from your credential store, then the app, then its setting
 | Gate | What runs |
 | --- | --- |
 | Lints | `cargo fmt --check` and `cargo clippy -D warnings`, with `unwrap`, `expect`, `panic!` and print macros denied outside tests |
-| Tests on three operating systems | 308 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
+| Tests on three operating systems | 361 tests: provider parsers against the vendors' own documented responses, log redaction, settings, an allocator that scans every freed block for the key, a source audit, and the binary's command line |
 | Minimum Rust version | The core crate on Rust 1.90 with the locked dependency graph |
 | Real keystore | Round trip and a core-dump leak scan against GNOME Keyring |
 | End to end | The real Linux build driven through WebDriver: save a key, see it land in the Secret Service, watch the first poll |
