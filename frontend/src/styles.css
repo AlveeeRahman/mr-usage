@@ -624,6 +624,8 @@ mark { background: none; color: inherit; text-decoration: underline 2px var(--go
 .step-hint { display: none; padding: 8px 0 4px; color: var(--muted); font-size: 14px; }
 /* Room for the focus ring, which the clipped box would cut. */
 .step-body > div { margin: 0 -6px; padding: 0 6px; }
+#add-key { scroll-margin: 12px; }
+.key-note { padding: 12px 14px; border-radius: 14px; background: var(--chip); font-size: 14px; line-height: 1.45; }
 .step-content { display: flex; flex-direction: column; gap: 12px; padding: 14px 0 6px; }
 .search-field { position: relative; display: block; }
 .search-field .icon { position: absolute; top: 13px; left: 16px; color: var(--muted); }

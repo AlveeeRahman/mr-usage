@@ -153,7 +153,6 @@ function keyForm(view: ProviderView, problem = ""): HTMLElement {
   key.autocomplete = "off";
   key.spellcheck = false;
   key.setAttribute("autocapitalize", "off");
-  key.setAttribute("aria-describedby", "add-error add-where");
   const keyLabel = h("label", "", "API key");
   keyLabel.htmlFor = key.id;
   const where = h("p", "", `It goes straight to ${storeName()}. This window never shows it again.`);
@@ -185,16 +184,22 @@ function keyForm(view: ProviderView, problem = ""): HTMLElement {
   const save = button(view.hasKey ? "Replace key" : "Save key", "gold", null);
   save.type = "submit";
   save.id = "add-save";
+  // Which kind of key to make belongs here, before one is pasted.
+  const note = view.note ? h("p", "key-note", view.note) : null;
+  if (note) note.id = "add-note";
+  key.setAttribute("aria-describedby", ["add-error", note && "add-note", "add-where"].filter(Boolean).join(" "));
   const form = h(
     "form",
     "step-content",
+    note,
     h("div", "field", keyLabel, key, where),
     configField,
     error,
     save,
     h("p", "fine", "The only address this key is sent to:"),
     h("span", "address", view.endpoint),
-    h("p", "fine", `Checked against the docs at ${view.docsUrl.replace(/^https?:\/\//, "").split("/")[0]}.`),
+    h("p", "fine", "The docs page this was checked against:"),
+    h("span", "address", view.docsUrl.replace(/^https?:\/\//, "")),
   );
   form.noValidate = true;
   form.addEventListener("submit", (ev) => {
@@ -356,8 +361,16 @@ function go(at: Run["at"]): void {
 
 function focusStep(): void {
   if (!run) return;
-  if (run.at < 3) document.getElementById(run.at === 1 ? "add-search" : "add-key")?.focus({ preventScroll: true });
   run.steps[run.at - 1]?.node.scrollIntoView({ block: "nearest" });
+  if (run.at === 3) return;
+  const field = document.getElementById(run.at === 1 ? "add-search" : "add-key");
+  field?.focus({ preventScroll: true });
+  const show = () => {
+    if (field === document.activeElement) field?.scrollIntoView({ block: "nearest" });
+  };
+  show();
+  // The step is still opening, so in a low window the field is not where it ends up yet.
+  field?.closest(".step-body")?.addEventListener("transitionend", show, { once: true });
 }
 
 function paint(): void {

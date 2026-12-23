@@ -6,6 +6,7 @@ export const CATEGORIES: readonly { id: Category; label: string; short: string }
   { id: "data", label: "Research and data", short: "Research" },
   { id: "llm", label: "LLM inference", short: "LLM" },
   { id: "media", label: "Speech and media", short: "Media" },
+  { id: "email", label: "Email", short: "Email" },
   { id: "compute", label: "Compute", short: "Compute" },
   { id: "quantum", label: "Quantum", short: "Quantum" },
   { id: "seo", label: "SEO and marketing", short: "SEO" },
@@ -50,7 +51,7 @@ export const unitOf = (view: ProviderView): Unit => view.latest?.unit ?? view.un
 /** The noun after a number, or "" for money, time and percentages. */
 function unitWord(view: ProviderView): string {
   const unit = unitOf(view);
-  return unit === "credits" || unit === "searches" || unit === "requests" || unit === "characters" ? unit : "";
+  return unit === "credits" || unit === "searches" || unit === "requests" || unit === "emails" || unit === "characters" ? unit : "";
 }
 
 /** A length of time, never rounded up: "1 min 30 s", "9 h 5 min", "3 days 4 h". */
