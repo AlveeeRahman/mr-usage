@@ -39,6 +39,7 @@ pub const REQUESTS: &[(&str, &str, &str, &str)] = &[
     ("linkup", "GET", "api.linkup.so", "/v1/credits/balance"),
     ("crawlbase", "GET", "api.crawlbase.com", "/account"),
     ("youcom", "GET", "api.you.com", "/v1/billing/account_balance"),
+    ("contextdev", "GET", "api.context.dev", "/v1/org/usage"),
     ("deepseek", "GET", "api.deepseek.com", "/user/balance"),
     ("moonshot", "GET", "api.moonshot.ai", "/v1/users/me/balance"),
     ("vercelgateway", "GET", "ai-gateway.vercel.sh", "/v1/credits"),

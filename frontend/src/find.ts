@@ -12,6 +12,7 @@ const ALSO: Readonly<Record<string, string>> = {
   brevo: "sendinblue mail newsletter",
   brightdata: "luminati proxy",
   context7: "upstash docs mcp",
+  contextdev: "brand.dev web search scraper crawler",
   crawlbase: "proxycrawl scraper",
   dataforseo: "data for seo serp",
   deepgram: "voice speech transcription stt",

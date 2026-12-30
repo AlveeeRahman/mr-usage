@@ -605,6 +605,16 @@ PROVIDERS = [
         cost='Similarweb says that this call is free and uses no quota.',
         note='Similarweb has no key that can only read this, so the key can also pull reports, which uses credits. Make a separate one just for Mr. Usage. An admin can also cap the credits of the user who owns it, but this card shows the account total and not that cap.',
     ),
+    dict(
+        id='contextdev', name='Context.dev',
+        head='Check how many Context.dev credits you have left',
+        lead="Mr. Usage reads Context.dev's documented usage endpoint with your own key and keeps a card refreshed on its own. Main number: credits left, out of the credits left and used this period together. Details: when the credits refill and by how many, and the plan name. Without monthly credits, the card shows the balance alone.",
+        card='Main number: credits left, out of the credits left and used this period together. Details: when the credits refill and by how many, and the plan name. Without monthly credits, the card shows the balance alone.',
+        endpoint='GET https://api.context.dev/v1/org/usage', auth='Authorization: Bearer <key>',
+        docs='https://docs.context.dev/api-reference/usage/retrieve',
+        cost='Context.dev documents this call as costing 0 credits.',
+        note='Make a Restricted key with only Account logs, usage, and browser profiles set to Read. It cannot spend credits, but it can also read your request logs. A Full access key can spend your credits.',
+    ),
 ]
 # fmt: on
 

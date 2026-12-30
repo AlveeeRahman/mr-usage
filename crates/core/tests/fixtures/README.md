@@ -75,5 +75,6 @@ Every file here is a response body copied verbatim from the vendor's own documen
 | `sendgrid_200.json` | https://www.twilio.com/docs/sendgrid/api-reference/users-api/retrieve-your-credit-balance (values of the example). `sendgrid_403.json` is the documented error shape with the message from https://support.sendgrid.com/hc/en-us/articles/18322114821403. |
 | `brevo_200.json` | https://developers.brevo.com/reference/get-account (the `plan` example). The name, email, address, ids, relay login and key are made up in the documented shape. A test asserts none survive. |
 | `similarweb_200.json` | https://developers.similarweb.com/reference/get-credits (200 example). |
+| `contextdev_200.json` | https://docs.context.dev/api-reference/usage/retrieve (200 example). |
 
 `serpapi_200.json` contains the strings `SECRET_API_KEY` and `demo@serpapi.com` exactly as SerpApi documents them. A test asserts that neither string survives parsing.

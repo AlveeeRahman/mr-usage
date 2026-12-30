@@ -41,9 +41,10 @@ const AUTH_SCHEMES: &[&str] = &["basic", "digest", "negotiate", "ntlm"];
 
 /// Prefixes of vendor key formats. Tavily documents `tvly-`, Context7
 /// `ctx7sk` and OpenRouter `sk-or-v1-` (docs/SOURCES.md, 2026-10-16),
-/// OpenUncensored `ou-` and OpenSEO `oseo_` (same file, 2026-12-23).
+/// OpenUncensored `ou-` and OpenSEO `oseo_` (same file, 2026-12-23),
+/// Context.dev `ctxt_secret_` (same file, 2026-12-30).
 /// TODO(verify): the Firecrawl `fc-` prefix has no recorded source.
-const KEY_PREFIXES: &[&str] = &["fc-", "tvly-", "ctx7sk", "sk-or-v1-", "ou-", "oseo_"];
+const KEY_PREFIXES: &[&str] = &["fc-", "tvly-", "ctx7sk", "sk-or-v1-", "ou-", "oseo_", "ctxt_secret_"];
 
 /// A bare token at least this long that mixes letters and digits is treated as
 /// a key. SerpApi keys are 64 hex characters. TODO(verify): no source is

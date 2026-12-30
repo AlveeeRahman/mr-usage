@@ -16,7 +16,7 @@
 
 **Documentation**: [alveeerahman.github.io/mr-usage](https://alveeerahman.github.io/mr-usage/)
 
-**mr-usage** is one window that shows how much of each paid API you have left: 58 providers
+**mr-usage** is one window that shows how much of each paid API you have left: 59 providers
 across search and scraping, research and data, LLM inference, speech and media, email,
 compute, quantum and SEO, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod,
 Azure Quantum and Ahrefs. Every card reads the vendor's own documented usage endpoint with
@@ -129,6 +129,7 @@ Every card has the same layout. The big figure is the main number: what you have
 | Linkup | Main number: prepaid credit balance in dollars. Linkup reports no limit and no renewal date, so there are no details. |
 | Crawlbase | Main number: on a subscription, Crawling API credits left this month. On pay as you go, this month's bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month. |
 | You.com | Main number: API credit balance in dollars, shared by the whole organization when the key belongs to one. You.com reports no limit and no renewal date, so there are no details. |
+| Context.dev | Main number: credits left, out of the credits left and used this period together. Details: when the credits refill and by how many, and the plan name. Without monthly credits, the card shows the balance alone. |
 
 **Research and data**
 
@@ -212,7 +213,7 @@ Every card has the same layout. The big figure is the main number: what you have
 | OpenSEO | Main number: credits left, plan and purchased together. Details: what they are worth in dollars. |
 | Similarweb | Main number: data credits left for the whole account. Similarweb reports no limit and no renewal date, so there are no details. |
 
-Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to an hour, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb and Venice AI document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
+Each card is refreshed every 5 minutes. Settings lets you pick anything from 1 minute to an hour, and the new interval is measured from the last refresh, so dropping from an hour to a minute refreshes within a minute. Every one of these calls reads your account's own usage page and costs nothing: SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb, Venice AI and Context.dev document the call as free, OpenSEO's source says it uses no credits, Firecrawl's open-source server shows it bills nothing (a live account confirmed it), and none of the other vendors list it as a billable call.
 
 ## What it keeps, and where
 

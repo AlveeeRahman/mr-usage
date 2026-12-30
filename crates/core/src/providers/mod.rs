@@ -16,6 +16,7 @@ pub mod brave;
 pub mod brevo;
 pub mod brightdata;
 pub mod context7;
+pub mod contextdev;
 pub mod crawlbase;
 pub mod dataforseo;
 pub mod deepgram;
@@ -85,6 +86,7 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(linkup::Linkup),
         Arc::new(crawlbase::Crawlbase),
         Arc::new(youcom::YouCom),
+        Arc::new(contextdev::ContextDev),
         Arc::new(deepseek::DeepSeek),
         Arc::new(moonshot::Moonshot),
         Arc::new(vercelgateway::VercelGateway),
@@ -299,6 +301,7 @@ mod tests {
                 "linkup",
                 "crawlbase",
                 "youcom",
+                "contextdev",
                 "deepseek",
                 "moonshot",
                 "vercelgateway",

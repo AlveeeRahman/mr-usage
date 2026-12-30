@@ -33,6 +33,7 @@ const PARSERS: &[Parser] = &[
     brevo::parse,
     brightdata::parse,
     context7::parse,
+    contextdev::parse,
     crawlbase::parse,
     dataforseo::parse,
     deepgram::parse,
