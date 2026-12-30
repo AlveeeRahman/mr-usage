@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#121214">
 <title>Mr. Usage: a desktop API credit monitor</title>
-<meta name="description" content="A desktop API credit monitor: see what you have left at 58 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
+<meta name="description" content="A desktop API credit monitor: see what you have left at 59 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
 <link rel="canonical" href="https://alveeerahman.github.io/mr-usage/">
 <link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mr. Usage">
 <meta property="og:title" content="Mr. Usage: a desktop API credit monitor">
-<meta property="og:description" content="A desktop API credit monitor: see what you have left at 58 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
+<meta property="og:description" content="A desktop API credit monitor: see what you have left at 59 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.">
 <meta property="og:url" content="https://alveeerahman.github.io/mr-usage/">
 <meta property="og:image" content="https://alveeerahman.github.io/mr-usage/assets/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -25,7 +25,7 @@
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "name": "Mr. Usage",
-  "description": "A desktop API credit monitor: see what you have left at 58 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.",
+  "description": "A desktop API credit monitor: see what you have left at 59 paid APIs, from Firecrawl, SerpApi and OpenRouter to DeepSeek, ElevenLabs, RunPod, Azure Quantum and Ahrefs, in one window. Keys stay in your OS keychain.",
   "url": "https://alveeerahman.github.io/mr-usage/",
   "codeRepository": "https://github.com/AlveeeRahman/mr-usage",
   "programmingLanguage": ["Rust", "TypeScript"],
@@ -93,7 +93,7 @@
       "name": "Does checking usage cost credits?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No vendor here lists it as billable. SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb and Venice AI document the call as free. OpenSEO's source says it uses no credits. Firecrawl's open-source server bills nothing for it, and a live account confirmed that. The page for each provider says what its vendor writes about the call."
+        "text": "No vendor here lists it as billable. SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb, Venice AI and Context.dev document the call as free. OpenSEO's source says it uses no credits. Firecrawl's open-source server bills nothing for it, and a live account confirmed that. The page for each provider says what its vendor writes about the call."
       }
     },
     {
@@ -200,7 +200,7 @@
 
   <header class="hero">
     <h1>What you have left on each paid API</h1>
-    <p class="tag">One window for what you have left at 58 paid APIs: search and scraping, research and data, LLM inference, speech and media, email, compute, quantum and SEO. How much is left, when each plan renews, what you have spent. Keys go into your operating system's credential store and never come back to the window.</p>
+    <p class="tag">One window for what you have left at 59 paid APIs: search and scraping, research and data, LLM inference, speech and media, email, compute, quantum and SEO. How much is left, when each plan renews, what you have spent. Keys go into your operating system's credential store and never come back to the window.</p>
     <div class="ctas">
       <a class="cta primary" href="#install">Install</a>
       <a class="cta" href="https://github.com/AlveeeRahman/mr-usage/releases/latest">Latest release</a>
@@ -249,6 +249,7 @@
     <tr><td><a href="providers/linkup.html">Linkup</a></td><td>Main number: prepaid credit balance in dollars. Linkup reports no limit and no renewal date, so there are no details.</td></tr>
     <tr><td><a href="providers/crawlbase.html">Crawlbase</a></td><td>Main number: on a subscription, Crawling API credits left this month. On pay as you go, this month&#x27;s bill in dollars instead. Details: successful and failed requests this month, and on a subscription the amount due this month.</td></tr>
     <tr><td><a href="providers/youcom.html">You.com</a></td><td>Main number: API credit balance in dollars, shared by the whole organization when the key belongs to one. You.com reports no limit and no renewal date, so there are no details.</td></tr>
+    <tr><td><a href="providers/contextdev.html">Context.dev</a></td><td>Main number: credits left, out of the credits left and used this period together. Details: when the credits refill and by how many, and the plan name. Without monthly credits, the card shows the balance alone.</td></tr>
     </table>
     <h3>Research and data</h3>
     <table>
@@ -429,7 +430,7 @@
   <h3>How do I check my OpenRouter balance?</h3>
   <p>Add your OpenRouter key to Mr. Usage. It reads the key's own record and shows the dollars left on its credit limit, the workspace budget where the key has no limit, and this month's spend.</p>
   <h3>Does checking usage cost credits?</h3>
-  <p>No vendor here lists it as billable. SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb and Venice AI document the call as free. OpenSEO's source says it uses no credits. Firecrawl's open-source server bills nothing for it, and a live account confirmed that. The page for each provider says what its vendor writes about the call.</p>
+  <p>No vendor here lists it as billable. SerpApi, Context7, Hunter, Kling AI, Meshy, Similarweb, Venice AI and Context.dev document the call as free. OpenSEO's source says it uses no credits. Firecrawl's open-source server bills nothing for it, and a live account confirmed that. The page for each provider says what its vendor writes about the call.</p>
   <h3>Where are my API keys stored?</h3>
   <p>In your operating system's credential store under the service name mr-usage: Keychain on macOS, Credential Manager on Windows, the Secret Service on Linux. The app reads a key at the moment it calls the vendor and drops it afterwards. It never writes a key to a file of its own and never sends one back to the window.</p>
   <h3>Is Mr. Usage free?</h3>

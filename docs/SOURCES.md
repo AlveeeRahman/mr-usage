@@ -623,9 +623,22 @@ All pages below were read on 2026-10-16. Crate versions and feature flags were r
 | `GET /capabilities?api_key=<key>` gives the same number and puts the key in the address | Verified, not used 2026-12-23 | https://developers.similarweb.com/docs/check-capabilities |
 | Fixture `similarweb_200.json` | Verbatim copy of the example | the endpoint's page |
 
+## Context.dev
+
+| Fact | State | Source |
+| --- | --- | --- |
+| Endpoint `GET https://api.context.dev/v1/org/usage`, `Authorization: Bearer <key>` | Verified 2026-12-30 | https://docs.context.dev/api-reference/usage/retrieve |
+| 200 body `{credits_remaining, period, next_refill, auto_topup, plan, key_metadata, request_id}`; `period`, `next_refill` and `plan` can be null | Verified 2026-12-30 | same page |
+| No plan limit is reported. The card adds `credits_remaining` and `period.credits_used` | Inferred | same page. In its example they add up to the refill of 100,000 |
+| The call costs 0 credits, 60 requests per minute per organization | Verified 2026-12-30 | same page |
+| 401 bad key, 403 `INSUFFICIENT_PERMISSIONS` without `logs:read`, 429, 500. No example body is published | Verified 2026-12-30 | same page |
+| `logs:read` is Account logs, usage, and browser profiles set to Read on a Restricted key. It also opens the request logs | Verified 2026-12-30 | https://docs.context.dev/account/api-keys |
+| Keys start with `ctxt_secret_` | Verified 2026-12-30 | https://docs.context.dev/authentication |
+| Fixture `contextdev_200.json` | Verbatim copy of the 200 example | the endpoint's page |
+
 ## Key permissions
 
-Which permission opens the usage call. DeepL, SendGrid, Brevo and Similarweb are in their own sections above. All read 2026-12-23.
+Which permission opens the usage call. DeepL, SendGrid, Brevo, Similarweb and Context.dev are in their own sections above. All others read 2026-12-23.
 
 | Provider | Permission that opens the call | Source |
 | --- | --- | --- |

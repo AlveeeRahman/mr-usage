@@ -4,6 +4,10 @@ What changed in each release. The release notes on GitHub are copied from here.
 
 ## [Unreleased]
 
+### Added
+
+- Context.dev, under Search and scraping.
+
 ## [1.2] - 2026-12-23
 
 ### Security
